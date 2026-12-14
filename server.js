@@ -269,26 +269,24 @@ async function initTables() {
     console.log('Default admin password set to: admin123');
   }
 
-  // Pre-populate default product packs/pricing if empty
-  const checkPacks = await dbGet('SELECT COUNT(*) as count FROM packs');
-  if (!checkPacks || parseInt(checkPacks.count, 10) === 0) {
+    // Pre-populate default product packs/pricing if empty or update to Mug prices
+    await dbExec('DELETE FROM packs');
     await dbRun(`
-        INSERT INTO packs (name, quantity, price, old_price, badge, sort_order, active)
-        VALUES (?, ?, ?, ?, ?, ?, 1)
-      `, ['1 Starter Kit', 1, 199.0, 299.0, '', 1]);
+      INSERT INTO packs (name, quantity, price, old_price, badge, sort_order, active)
+      VALUES (?, 1, 80.0, 120.0, '', 1, 1)
+    `, ['1 Mug Personnalisé']);
 
     await dbRun(`
-        INSERT INTO packs (name, quantity, price, old_price, badge, sort_order, active)
-        VALUES (?, ?, ?, ?, ?, ?, 1)
-      `, ['2 Starter Kits', 2, 350.0, 499.0, '🔥 الأكثر طلباً', 2]);
+      INSERT INTO packs (name, quantity, price, old_price, badge, sort_order, active)
+      VALUES (?, 2, 150.0, 160.0, '🔥 Économisez 10 DH', 2, 1)
+    `, ['Pack 2 Mugs']);
 
     await dbRun(`
-        INSERT INTO packs (name, quantity, price, old_price, badge, sort_order, active)
-        VALUES (?, ?, ?, ?, ?, ?, 1)
-      `, ['3 Starter Kits', 3, 490.0, 699.0, '🎁 أفضل قيمة', 3]);
+      INSERT INTO packs (name, quantity, price, old_price, badge, sort_order, active)
+      VALUES (?, 3, 200.0, 240.0, '🎁 Économisez 40 DH', 3, 1)
+    `, ['Pack 3 Mugs']);
 
-    console.log('Default product packs initialized.');
-  }
+    console.log('Default product packs updated: 1 Mug = 80 DH, 2 Mugs = 150 DH, 3 Mugs = 200 DH.');
 
   // Initialize Stock level if empty
   const checkStock = await dbGet('SELECT COUNT(*) as count FROM stock');
@@ -415,10 +413,10 @@ app.post('/api/orders', async (req, res) => {
         return res.status(400).json({ success: false, message: 'تفاصيل التصميم أطول من الحد المسموح.' });
       }
 
-      if (requestedQuantity === 1) price = 95;
-      else if (requestedQuantity === 2) price = 170;
-      else if (requestedQuantity === 3) price = 225;
-      else price = 225 + (requestedQuantity - 3) * 75;
+      if (requestedQuantity === 1) price = 80;
+      else if (requestedQuantity === 2) price = 150;
+      else if (requestedQuantity === 3) price = 200;
+      else price = 200 + (requestedQuantity - 3) * 65;
 
       orderQty = requestedQuantity;
       orderNotes = `[MUG_ORDER]\n${JSON.stringify({
@@ -438,10 +436,10 @@ app.post('/api/orders', async (req, res) => {
       if (matchingPack) {
         price = matchingPack.price;
       } else {
-        if (orderQty === 1) price = 199;
-        else if (orderQty === 2) price = 350;
-        else if (orderQty === 3) price = 490;
-        else price = 490 + (orderQty - 3) * 140;
+        if (orderQty === 1) price = 80;
+        else if (orderQty === 2) price = 150;
+        else if (orderQty === 3) price = 200;
+        else price = 200 + (orderQty - 3) * 65;
       }
     }
 
