@@ -350,18 +350,29 @@ async function initTables() {
   }
 }
 
-const databaseReady = initTables();
-databaseReady.catch(error => {
-  console.error('Database initialization failed:', error.message);
-});
+// Un échec passager (réseau, deux instances qui démarrent ensemble) ne doit pas bloquer
+// l'instance : la requête réessaie, et un nouvel essai repart à la requête suivante.
+let databaseReady = null;
+function whenDatabaseReady() {
+  if (!databaseReady) {
+    databaseReady = initTables().catch(error => {
+      databaseReady = null;
+      console.error('Database initialization failed:', error.message);
+      throw error;
+    });
+  }
+  return databaseReady;
+}
+whenDatabaseReady().catch(() => {});
 
 app.use('/api', async (req, res, next) => {
   try {
-    await databaseReady;
-    next();
+    await whenDatabaseReady().catch(() => new Promise(done => setTimeout(done, 300)).then(whenDatabaseReady));
   } catch (error) {
     res.status(503).json({ success: false, message: 'قاعدة البيانات غير متاحة حالياً. يرجى المحاولة لاحقاً.' });
+    return;
   }
+  next();
 });
 
 app.get('/api/health', async (req, res) => {
