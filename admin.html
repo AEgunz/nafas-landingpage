@@ -92,6 +92,10 @@
     .parcel .acts:empty { display: none; }
     .parcel summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--blue); }
     .alert { margin: 0 0 16px; padding: 12px 16px; border-radius: 14px; background: var(--sun-pale); }
+    .alert:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .alert p { flex: 1 1 300px; }
+    .claim { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 600; }
+    .claim .btn { min-height: 44px; padding: 0 14px; background: #fff; }
     .opts { display: flex; flex-wrap: wrap; gap: 8px; }
     .opts button { flex: 1 1 auto; min-height: 44px; padding: 6px 12px; border: 2px solid var(--line); border-radius: 12px; background: #fff; color: inherit; font: inherit; font-size: 15px; cursor: pointer; }
     .opts button[aria-pressed="true"] { border-color: var(--blue); background: var(--sky); font-weight: 600; }
@@ -190,7 +194,15 @@
         <div><b id="t-done">0</b>توصلو</div>
         <div><b id="t-money">0</b>درهم باقي كتسالهم</div>
       </div>
-      <p class="alert" id="t-alert" hidden></p>
+      <div class="alert" id="t-alert" hidden>
+        <p></p>
+        <div class="claim" role="group" aria-labelledby="claim-label">
+          <span id="claim-label">انسخ رسالة لـ Shiplayer بـ:</span>
+          <button class="btn" data-claim="ar" lang="ar">العربية</button>
+          <button class="btn" data-claim="fr" lang="fr">Français</button>
+          <button class="btn" data-claim="en" lang="en">English</button>
+        </div>
+      </div>
       <input type="search" id="t-search" placeholder="قلب بالسمية، النمرة ولا رقم الطرد" aria-label="قلب على طرد">
       <div class="tabs" id="t-tabs"></div>
       <div id="t-list"></div>
@@ -409,6 +421,9 @@
     "نقص بوحدو مع الطلبات": "Reduce automatically with orders",
     "هاد الأثمنة كيتعمرو بوحدهم ملي كتزيد طلب بيدك. الأثمنة اللي فالموقع ما كيتبدلوش من هنا.": "These prices fill in automatically when you add an order by hand. Website prices are not changed from here.",
     "واتساب": "WhatsApp",
+    "انسخ رسالة لـ Shiplayer بـ:": "Copy a message to Shiplayer in:",
+    "الرسالة تنسخات. لصقها فالإيميل ولا الشات ديال Shiplayer.": "Message copied. Paste it in an email or chat to Shiplayer.",
+    "الرسالة ما تنسخاتش. عاود جرب.": "The message was not copied. Try again.",
     "واش بغيتي تخرج؟": "Sign out?",
     "واش متأكد بغيتي تمسح": "Are you sure you want to delete",
     "واش متأكد بغيتي تمسح الطلب": "Are you sure you want to delete order",
@@ -453,7 +468,7 @@
   (function () {
     var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
     while ((n = w.nextNode())) {
-      if (/[\u0600-\u06ff]/.test(n.data) && !n.parentElement.closest('script, .lang')) fixed.push({ node: n, ar: n.data });
+      if (/[\u0600-\u06ff]/.test(n.data) && !n.parentElement.closest('script, .lang, [data-claim]')) fixed.push({ node: n, ar: n.data });
     }
     document.querySelectorAll('[placeholder], [aria-label]').forEach(function (el) {
       ['placeholder', 'aria-label'].forEach(function (a) {
@@ -687,6 +702,55 @@
     if (data.moved) load();
   }
 
+  // Message pour le support de Shiplayer : montants, colis et dates. Aucune donnée des clients.
+  var CLAIM = {
+    ar: {
+      cur: 'درهم', hello: 'السلام عليكم،', list: 'الطرود المعنية:', thanks: 'شكرا،',
+      intro: 'أنا تاجر عندكم في Shiplayer (متجر ShriShop). لم أتوصل بعد بمبلغ {n} من الدفع عند الاستلام (COD)، رغم أن تاريخ الأداء قد فات.',
+      late: '، التأخير بالأيام: {n}', delivered: '، تاريخ التسليم: ', due: '، آخر أجل للأداء: ',
+      ask: 'المرجو التحقق مع شركة التوصيل وإخباري متى سأتوصل بالمبلغ.'
+    },
+    fr: {
+      cur: 'DH', hello: 'Bonjour,', list: 'Colis concernés :', thanks: 'Merci,',
+      intro: 'Je suis marchand sur Shiplayer (boutique ShriShop). Je n\'ai pas encore reçu {n} de paiement à la livraison (COD), alors que la date de versement est dépassée.',
+      late: ', jours de retard : {n}', delivered: ', livré le ', due: ', à payer au plus tard le ',
+      ask: 'Pouvez-vous vérifier avec le transporteur et me dire quand je serai payé ?'
+    },
+    en: {
+      cur: 'MAD', hello: 'Hello,', list: 'Parcels concerned:', thanks: 'Thank you,',
+      intro: 'I am a merchant on Shiplayer (shop: ShriShop). I have not yet received {n} of my cash on delivery (COD) money, and its payment date has passed.',
+      late: ', days late: {n}', delivered: ', delivered on ', due: ', payment due by ',
+      ask: 'Could you please check with the carrier and tell me when I will be paid?'
+    }
+  };
+  function claimText(l) {
+    var c = CLAIM[l];
+    var mad = function (n) { return Math.round(n * 100) / 100 + ' ' + c.cur; };
+    var day = function (d) { return d.split('-').reverse().join('/'); };
+    var out = [c.hello, '', c.intro.replace('{n}', mad(track.overdue)), ''];
+    track.overdue_by.forEach(function (x) {
+      out.push('- ' + (CARRIERS[x.carrier] || x.carrier) + ': ' + mad(x.amount) + (x.days > 0 ? c.late.replace('{n}', x.days) : ''));
+    });
+    if (track.overdue_parcels.length) {
+      out.push('', c.list);
+      track.overdue_parcels.forEach(function (p) {
+        out.push('- ' + p.ref + ' (' + p.order_ref + '): ' + mad(p.amount) + c.delivered + day(p.delivered_on) + c.due + day(p.due_date));
+      });
+    }
+    return out.concat(['', c.ask, '', c.thanks, 'ShriShop']).join('\n');
+  }
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    var t = document.createElement('textarea'), ok = false;
+    t.value = text; document.body.appendChild(t); t.select();
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    t.remove(); return ok;
+  }
+  $('t-alert').addEventListener('click', async function (e) {
+    var b = e.target.closest('[data-claim]'); if (!b) return;
+    toast(await copy(claimText(b.dataset.claim)) ? tr('الرسالة تنسخات. لصقها فالإيميل ولا الشات ديال Shiplayer.') : tr('الرسالة ما تنسخاتش. عاود جرب.'));
+  });
+
   function renderTrack() {
     if (!track) return;
     var count = {};
@@ -695,7 +759,7 @@
     $('t-done').textContent = track.counts ? track.counts.delivered : count.done || 0;
     $('t-money').textContent = track.to_pay == null ? tr('؟') : Number(track.to_pay).toLocaleString('fr-FR');
     $('t-alert').hidden = !track.overdue;
-    $('t-alert').textContent = track.overdue ? tr('كاين') + ' ' + track.overdue.toLocaleString('fr-FR') + ' ' + tr('درهم فات الوقت ديالها وباقي ما خلصوكش عليها. شوف Cash collection عند Shiplayer.') : '';
+    $('t-alert').querySelector('p').textContent = track.overdue ? tr('كاين') + ' ' + track.overdue.toLocaleString('fr-FR') + ' ' + tr('درهم فات الوقت ديالها وباقي ما خلصوكش عليها. شوف Cash collection عند Shiplayer.') : '';
     $('t-tabs').innerHTML = GROUPS.map(function (g) {
       return '<button data-group="' + g[0] + '" aria-pressed="' + (trackFilter === g[0]) + '">' + tr(g[1]) + '<b>' + (g[0] ? count[g[0]] || 0 : track.parcels.length) + '</b></button>';
     }).join('');

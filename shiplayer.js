@@ -76,11 +76,12 @@ async function remove(remoteId) {
 let cache = null;
 async function tracking() {
   if (cache && Date.now() - cache.at < 45000) return cache.data;
-  const [list, overview, positions, failed] = await Promise.all([
+  const [list, overview, positions, failed, obligations] = await Promise.all([
     call('/shipments?limit=200'),
     call('/merchants/me/overview?period=all').catch(() => ({})),
     call('/cod/positions').catch(() => ({})),
-    call('/ndr').catch(() => ({}))
+    call('/ndr').catch(() => ({})),
+    call('/cod/obligations').catch(() => ({}))
   ]);
   if (!list.ok) throw new Error(explain(list));
   const reasons = new Map((failed.ok ? failed.data : []).filter(c => c.needs_action).map(c => [c.shiplayer_ref, c.reason_label || c.reason]));
@@ -104,11 +105,24 @@ async function tracking() {
       url: `${BASE}/t/${encodeURIComponent(s.shiplayer_ref)}`
     };
   });
+  // Argent en retard : le total par transporteur, et les colis concernés.
+  const late = (positions.ok ? positions.data : []).filter(p => Number(p.overdue_mad) > 0);
+  const overdue = late.reduce((n, p) => n + Number(p.overdue_mad), 0);
+  const today = new Date().toISOString().slice(0, 10);
+  const unpaid = (obligations.ok && Array.isArray(obligations.data) ? obligations.data : [])
+    .filter(o => Number(o.outstanding_mad) > 0 && o.due_date < today);
+  // Les colis ne sont donnés que si leur somme tombe juste, pour ne jamais réclamer un détail faux.
+  const exact = Math.abs(unpaid.reduce((n, o) => n + Number(o.outstanding_mad), 0) - overdue) < 0.01;
   const data = {
     parcels,
     counts: overview.ok ? overview.data.counts : null,
     to_pay: overview.ok ? overview.data.cod.to_pay_mad : null,
-    overdue: positions.ok ? positions.data.reduce((n, p) => n + Number(p.overdue_mad || 0), 0) : 0
+    overdue,
+    overdue_by: late.map(p => ({ carrier: p.carrier_code, amount: Number(p.overdue_mad), days: p.oldest_overdue_days })),
+    overdue_parcels: exact ? unpaid.map(o => ({
+      ref: o.shiplayer_ref, order_ref: o.order_id, carrier: o.carrier_code,
+      amount: Number(o.outstanding_mad), delivered_on: o.delivered_on, due_date: o.due_date
+    })) : []
   };
   cache = { at: Date.now(), data };
   return data;
