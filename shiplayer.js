@@ -76,15 +76,18 @@ async function remove(remoteId) {
 let cache = null;
 async function tracking() {
   if (cache && Date.now() - cache.at < 45000) return cache.data;
-  const [list, overview, positions, failed, obligations] = await Promise.all([
+  const [list, overview, positions, failed, obligations, claims] = await Promise.all([
     call('/shipments?limit=200'),
     call('/merchants/me/overview?period=all').catch(() => ({})),
     call('/cod/positions').catch(() => ({})),
     call('/ndr').catch(() => ({})),
-    call('/cod/obligations').catch(() => ({}))
+    call('/cod/obligations').catch(() => ({})),
+    call('/claims').catch(() => ({}))
   ]);
   if (!list.ok) throw new Error(explain(list));
   const reasons = new Map((failed.ok ? failed.data : []).filter(c => c.needs_action).map(c => [c.shiplayer_ref, c.reason_label || c.reason]));
+
+  const open = openClaims(claims);
 
   const parcels = list.data.map(s => {
     const ours = /^SHRI-(\d+)(-\d+)*$/.exec(s.order_id);
@@ -102,6 +105,7 @@ async function tracking() {
       cod: s.cod_amount_mad, fee: s.total_price_mad, created_at: utc(s.created_at),
       updated_at: utc(s.events.reduce((m, e) => e.at > m ? e.at : m, s.created_at)),
       needs_action: reasons.get(s.shiplayer_ref) || '', events,
+      claim: open.has(s.shiplayer_ref) ? { unread: Boolean(open.get(s.shiplayer_ref).unread) } : null,
       url: `${BASE}/t/${encodeURIComponent(s.shiplayer_ref)}`
     };
   });
@@ -130,6 +134,23 @@ async function tracking() {
 
 function utc(at) { return /Z|[+-]\d\d:\d\d$/.test(at) ? at : at + 'Z'; }
 
+// Réclamations encore ouvertes, par colis
+function openClaims(res) {
+  const list = res.ok && Array.isArray(res.data) ? res.data : [];
+  // S'il y en a plusieurs sur un colis, une réponse non lue l'emporte
+  return new Map(list.filter(c => c.is_open && c.shiplayer_ref).sort((x, y) => Boolean(x.unread) - Boolean(y.unread)).map(c => [c.shiplayer_ref, c]));
+}
+
+// Réclamation sur un colis, envoyée au support de Shiplayer. Une seule ouverte à la fois par colis.
+async function claim(ref, body) {
+  const res = await call('/claims');
+  if (!res.ok) throw new Error(explain(res));
+  if (openClaims(res).has(ref)) { cache = null; throw new Error('كاينة شكاية محلولة على هاد الطرد من قبل.'); }
+  const sent = await call('/claims', 'POST', { category: 'parcel', subject: `Colis ${ref}`, body, shiplayer_ref: ref });
+  if (!sent.ok) throw new Error(explain(sent));
+  cache = null;
+}
+
 async function label(ref) {
   const res = await fetch(`${BASE}/shipments/${encodeURIComponent(ref)}/label.pdf`, {
     headers: { Authorization: `Bearer ${KEY}` }, signal: AbortSignal.timeout(9000)
@@ -138,4 +159,4 @@ async function label(ref) {
   return Buffer.from(await res.arrayBuffer());
 }
 
-module.exports = { enabled: Boolean(KEY), create, remove, tracking, label };
+module.exports = { enabled: Boolean(KEY), create, remove, tracking, label, claim };

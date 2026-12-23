@@ -677,6 +677,20 @@ app.get('/api/admin/shipments/:ref/label', authenticateAdmin, async (req, res) =
   }
 });
 
+// Complaint about one parcel, sent to Shiplayer's support
+app.post('/api/admin/shipments/:ref/claim', authenticateAdmin, async (req, res) => {
+  const text = req.body && req.body.text;
+  if (!shiplayer.enabled || !/^SHP[A-Z0-9]+$/.test(req.params.ref)) return res.status(404).json({ success: false, message: 'الطرد ما كاينش.' });
+  if (typeof text !== 'string' || text.trim().length < 10 || text.length > 4000) return res.status(400).json({ success: false, message: 'كتب الشكاية قبل ما تصيفطها.' });
+  try {
+    await shiplayer.claim(req.params.ref, text.trim());
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Shiplayer claim failed:', error.message);
+    res.status(502).json({ success: false, message: error.message });
+  }
+});
+
 // Fragile / customer may open / insurance choice. An order already at Shiplayer is sent again with the new choice.
 app.put('/api/admin/orders/:id/parcel-options', authenticateAdmin, async (req, res) => {
   try {

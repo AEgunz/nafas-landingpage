@@ -89,6 +89,8 @@
     .late { min-height: 44px; margin: -6px 0 16px; padding: 0 16px; border: 2px solid var(--red); border-radius: 12px; background: #fff; color: var(--red); font-weight: 600; }
     .late[aria-pressed="true"] { background: var(--rose); }
     .late b { margin-inline-start: 6px; }
+    #d-report .claim .btn { border: 2px solid var(--line); }
+    #d-report .claim .btn[aria-pressed="true"] { border-color: var(--blue); background: var(--sky); }
     .steps { list-style: none; padding: 0; display: grid; gap: 10px; margin-top: 10px; }
     .steps li { position: relative; padding-inline-start: 22px; font-size: 15px; }
     .steps li::before { content: ""; position: absolute; inset-inline-start: 2px; top: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
@@ -266,6 +268,21 @@
   </form>
 </dialog>
 
+<dialog id="d-report">
+  <h2>شكاية على الطرد</h2>
+  <form>
+    <div class="claim" role="group" aria-labelledby="report-lang">
+      <span id="report-lang">لغة الشكاية:</span>
+      <button type="button" class="btn" data-report-lang="ar" lang="ar">العربية</button>
+      <button type="button" class="btn" data-report-lang="fr" lang="fr">Français</button>
+      <button type="button" class="btn" data-report-lang="en" lang="en">English</button>
+    </div>
+    <label>الرسالة <textarea name="text" rows="11" minlength="10" maxlength="4000" required></textarea><span class="hint">تقدر تبدل فيها قبل ما تصيفطها. كتمشي ديريكت لـ Shiplayer.</span></label>
+    <p class="err" role="alert"></p>
+    <div class="foot"><button class="btn main">صيفط الشكاية</button><button type="button" class="btn" data-close>رجع</button></div>
+  </form>
+</dialog>
+
 <dialog id="d-pass">
   <h2>بدل كلمة السر</h2>
   <form>
@@ -428,6 +445,18 @@
     "نقص بوحدو مع الطلبات": "Reduce automatically with orders",
     "هاد الأثمنة كيتعمرو بوحدهم ملي كتزيد طلب بيدك. الأثمنة اللي فالموقع ما كيتبدلوش من هنا.": "These prices fill in automatically when you add an order by hand. Website prices are not changed from here.",
     "واتساب": "WhatsApp",
+    "دير شكاية": "File a complaint",
+    "شكاية على الطرد": "Complaint about the parcel",
+    "لغة الشكاية:": "Language:",
+    "الرسالة": "Message",
+    "تقدر تبدل فيها قبل ما تصيفطها. كتمشي ديريكت لـ Shiplayer.": "You can edit it before sending. It goes straight to Shiplayer.",
+    "صيفط الشكاية": "Send complaint",
+    "الشكاية تصيفطات لـ Shiplayer.": "Complaint sent to Shiplayer.",
+    "الشكاية عند Shiplayer، كنتسناو الجواب.": "Complaint sent, waiting for Shiplayer to reply.",
+    "Shiplayer جاوبوك على الشكاية. شوفها فـ Réclamations عندهم.": "Shiplayer replied to your complaint. Read it under Claims on their site.",
+    "كاينة شكاية محلولة على هاد الطرد من قبل.": "There is already an open complaint about this parcel.",
+    "كتب الشكاية قبل ما تصيفطها.": "Write the complaint before sending it.",
+    "الطرد ما كاينش.": "Parcel not found.",
     "غير المتأخرين": "Late only",
     "تعطل:": "Late:",
     "أيام": "days",
@@ -482,7 +511,7 @@
   (function () {
     var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
     while ((n = w.nextNode())) {
-      if (/[\u0600-\u06ff]/.test(n.data) && !n.parentElement.closest('script, .lang, [data-claim]')) fixed.push({ node: n, ar: n.data });
+      if (/[\u0600-\u06ff]/.test(n.data) && !n.parentElement.closest('script, .lang, [data-claim], [data-report-lang]')) fixed.push({ node: n, ar: n.data });
     }
     document.querySelectorAll('[placeholder], [aria-label]').forEach(function (el) {
       ['placeholder', 'aria-label'].forEach(function (a) {
@@ -715,6 +744,69 @@
       ' <bdi dir="ltr">' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + '</bdi></span></div>';
   }
   $('t-late').addEventListener('click', function () { hot = {}; lateOnly = !lateOnly; renderTrack(); });
+  // Réclamation : texte proposé dans la langue choisie, modifiable, envoyé seulement au clic
+  var REPORT = {
+    ar: {
+      hello: 'السلام عليكم،', thanks: 'شكرا،', parcel: 'الطرد {ref} ({order}) مع {carrier} إلى {city}',
+      late: ' متأخر: عدد الأيام {n}، منذ {date}.', problem: ' فيه مشكل.', last: 'آخر حالة: {status} ({date}).', reason: 'السبب المذكور: ',
+      ask: 'المرجو التواصل مع شركة التوصيل وإخباري بما وقع ومتى سيتم الحل.',
+      st: { created: 'لم تأخذه شركة التوصيل بعد', picked_up: 'تم أخذه', carrier_received: 'وصل إلى شركة التوصيل', in_transit: 'في الطريق', at_handoff: 'ينتقل إلى شركة أخرى', out_for_delivery: 'خرج للتوصيل', attempt_failed: 'فشلت محاولة التوصيل', returning: 'في طريق الرجوع', lost: 'ضائع' }
+    },
+    fr: {
+      hello: 'Bonjour,', thanks: 'Merci,', parcel: 'Le colis {ref} ({order}) avec {carrier} pour {city}',
+      late: ' est en retard : {n} jours depuis le {date}.', problem: ' a un problème.', last: 'Dernier statut : {status} ({date}).', reason: 'Motif indiqué : ',
+      ask: 'Pouvez-vous contacter le transporteur et me dire ce qui se passe et quand ce sera réglé ?',
+      st: { created: 'pas encore ramassé', picked_up: 'ramassé', carrier_received: 'reçu par le transporteur', in_transit: 'en transit', at_handoff: 'en transfert vers un autre transporteur', out_for_delivery: 'en cours de livraison', attempt_failed: 'tentative de livraison échouée', returning: 'en retour', lost: 'perdu' }
+    },
+    en: {
+      hello: 'Hello,', thanks: 'Thank you,', parcel: 'Parcel {ref} ({order}) with {carrier} to {city}',
+      late: ' is late: {n} days since {date}.', problem: ' has a problem.', last: 'Last status: {status} ({date}).', reason: 'Reason given: ',
+      ask: 'Could you please contact the carrier and tell me what is happening and when it will be solved?',
+      st: { created: 'not picked up yet', picked_up: 'picked up', carrier_received: 'received by the carrier', in_transit: 'in transit', at_handoff: 'moving to another carrier', out_for_delivery: 'out for delivery', attempt_failed: 'delivery attempt failed', returning: 'being returned', lost: 'lost' }
+    }
+  };
+  var rf = $('d-report').querySelector('form'), reporting = null;
+  function dmy(d) { return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); }
+  function canReport(p) { return groupOf(p) === 'fix' || lateDays(p) > 0; }
+  function reportText(p, l) {
+    var r = REPORT[l], n = lateDays(p);
+    var put = function (s, o) { return s.replace(/\{(\w+)\}/g, function (m, k) { return o[k]; }); };
+    var out = [r.hello, '', put(r.parcel, { ref: p.ref, order: p.order_ref, carrier: CARRIERS[p.carrier] || p.carrier, city: p.city }) +
+      (n ? put(r.late, { n: n, date: dmy(startOf(p)) }) : r.problem),
+      put(r.last, { status: r.st[p.status] || p.status, date: dmy(new Date(p.updated_at)) })];
+    if (p.needs_action) out.push(r.reason + p.needs_action);
+    return out.concat(['', r.ask, '', r.thanks, 'ShriShop']).join('\n');
+  }
+  function setReportLang(l) {
+    localStorage.setItem('admin_report_lang', l);
+    rf.elements.text.value = reportText(reporting, l);
+    rf.elements.text.dir = l === 'ar' ? 'rtl' : 'ltr';
+    rf.querySelectorAll('[data-report-lang]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.reportLang === l); });
+  }
+  rf.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-report-lang]'); if (b) setReportLang(b.dataset.reportLang);
+  });
+  $('t-list').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-report]'); if (!b) return;
+    var ref = b.closest('[data-ref]').dataset.ref;
+    reporting = track.parcels.find(function (p) { return p.ref === ref; });
+    rf.querySelector('.err').textContent = '';
+    setReportLang(REPORT[localStorage.getItem('admin_report_lang')] ? localStorage.getItem('admin_report_lang') : 'fr');
+    $('d-report').showModal();
+  });
+  rf.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var btn = rf.querySelector('.main'), err = rf.querySelector('.err'); if (btn.disabled) return; err.textContent = ''; btn.disabled = true;
+    try {
+      await api('shipments/' + reporting.ref + '/claim', 'POST', { text: rf.elements.text.value });
+      $('d-report').close(); toast(tr('الشكاية تصيفطات لـ Shiplayer.'));
+    } catch (x) { err.textContent = x.message; }
+    btn.disabled = false; loadTrack();
+  });
+  function reportLine(p) {
+    if (p.claim) return '<div class="ship' + (p.claim.unread ? '' : ' none') + '"><span>' + tr(p.claim.unread ? 'Shiplayer جاوبوك على الشكاية. شوفها فـ Réclamations عندهم.' : 'الشكاية عند Shiplayer، كنتسناو الجواب.') + '</span></div>';
+    return canReport(p) ? '<button class="btn" data-report>' + tr('دير شكاية') + '</button>' : '';
+  }
   function parcelOf(o) {
     var ref = track && track.by_order[o.id];
     var p = ref && track.parcels.find(function (x) { return x.ref === ref; });
@@ -877,7 +969,7 @@
       '<div class="who"><div><h2>' + esc(p.name) + '</h2><p>' + esc(p.city) + '</p><p><bdi dir="ltr">' + esc(p.phone) + '</bdi></p></div>' +
       '<div class="sum"><b>' + esc(Number(p.cod || 0)) + ' ' + tr('درهم') + '</b>' + tr('التوصيل:') + ' ' + esc(Number(p.fee || 0)) + '</div></div>' +
       '<div class="ship ' + TONE[g] + '"><span>' + tr(step(p.status).t) + (p.needs_action ? '. ' + tr('خاصك تجاوب عند') + ' Shiplayer: ' + esc(p.needs_action) : '') + '</span><span>' + when(p.updated_at) + '</span></div>' +
-      lateLine(p) +
+      lateLine(p) + reportLine(p) +
       '<details' + (openSteps[p.ref] ? ' open' : '') + '><summary>' + tr('المراحل ديالو') + '</summary><ol class="steps">' + p.events.slice().reverse().map(function (e) {
         return '<li>' + tr(step(e.status).t) + '<small>' + when(e.at) + (e.location ? tr('،') + ' ' + esc(e.location) : '') + '</small></li>';
       }).join('') + '</ol></details>' +
