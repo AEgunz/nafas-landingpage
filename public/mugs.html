@@ -1,1684 +1,561 @@
 <!DOCTYPE html>
-<html lang="fr" dir="ltr" class="scroll-smooth">
+<!-- Texte : la darija est dans le HTML, le français dans data-fr / data-fr-placeholder / data-fr-alt.
+     Cette page existe en 4 copies identiques : public/index.html, public/mugs.html, index.html, mugs.html. -->
+<html lang="ar-MA" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Créez votre mug personnalisé avec un design graphique offert. Livraison partout au Maroc et paiement à la réception.">
-  <title>shrishop.online | Mugs personnalisés et design offert</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShriShop | تصويرتك فوق الكاس</title>
+  <meta name="description" content="صيفط لينا تصويرتك، نصاوبو ليك الديزاين فابور ونوصلو ليك الكاس حتى للدار. كتخلص ملي يوصلك.">
+  <meta name="theme-color" content="#0B2A4A">
+  <link rel="icon" href="/assets/favicon-32x32.png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 
-  <!-- Meta Pixel Code -->
   <script>
-    !function(f,b,e,v,n,t,s)
-    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-    n.queue=[];t=b.createElement(e);t.async=!0;
-    t.src=v;s=b.getElementsByTagName(e)[0];
-    s.parentNode.insertBefore(t,s)}(window, document,'script',
-    'https://connect.facebook.net/en_US/fbevents.js');
+    // Langue : 1) lien ?lang=  2) dernier choix du client  3) langue du téléphone  4) darija
+    window.pageLang = (function () {
+      var q = new URLSearchParams(location.search).get('lang'), saved = null;
+      if (q === 'fr' || q === 'ar') return q;
+      try { saved = localStorage.getItem('lang'); } catch (e) {}
+      if (saved === 'fr' || saved === 'ar') return saved;
+      var list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+      for (var i = 0; i < list.length; i++) {
+        var l = list[i].toLowerCase();
+        if (l.indexOf('ar') === 0) return 'ar';
+        if (l.indexOf('fr') === 0) return 'fr';
+      }
+      return 'ar';
+    })();
+    if (window.pageLang === 'fr') { document.documentElement.lang = 'fr'; document.documentElement.dir = 'ltr'; }
+  </script>
+
+  <!-- Meta Pixel (désactivé en local pour ne pas fausser les statistiques) -->
+  <script>
+    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+      window.fbq = function () { console.log('[pixel local]', JSON.stringify([].slice.call(arguments))); };
+    } else {
+      !function(f,b,e,v,n,t,s)
+      {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+      n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+      if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+      n.queue=[];t=b.createElement(e);t.async=!0;
+      t.src=v;s=b.getElementsByTagName(e)[0];
+      s.parentNode.insertBefore(t,s)}(window, document,'script',
+      'https://connect.facebook.net/en_US/fbevents.js');
+    }
     fbq('init', '1004196072707813');
     fbq('track', 'PageView');
   </script>
-  <noscript><img height="1" width="1" style="display:none" alt=""
-  src="https://www.facebook.com/tr?id=1004196072707813&ev=PageView&noscript=1"
-  /></noscript>
-  <!-- End Meta Pixel Code -->
 
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,700;1,600&display=swap" rel="stylesheet">
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              50: '#F0F9FF',
-              100: '#E0F2FE',
-              200: '#BAE6FD',
-              300: '#7DD3FC',
-              400: '#38BDF8',
-              500: '#00A8E8', // Cyan accent from logo
-              600: '#0284C7',
-              700: '#0369A1',
-              800: '#0A2540', // Deep Navy from logo
-              900: '#051329',
-              950: '#020B18'
-            },
-            accent: {
-              cyan: '#00d2ff',
-              gold: '#F59E0B'
-            }
-          },
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-            serif: ['"Playfair Display"', 'serif']
-          }
-        }
-      }
-    }
-  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;800&family=Readex+Pro:wght@400;600&display=swap" rel="stylesheet">
 
   <style>
-    html[lang="ar"] body,
-    html[lang="ar"] button,
-    html[lang="ar"] input,
-    html[lang="ar"] textarea {
-      font-family: "Cairo", sans-serif;
+    :root {
+      --ink: #0B2A4A;
+      --soft: #4A6179;
+      --blue: #0A6EBD;
+      --sky: #DDEFFB;
+      --sun: #FFCB2E;
+      --sun-pale: #FFF0BF;
+      --mint: #D6F2E2;
+      --wa: #0E7A43;
+      --line: #C9D8E5;
+      --display: "Baloo Bhaijaan 2", sans-serif;
+      --body: "Readex Pro", sans-serif;
     }
+    * { box-sizing: border-box; margin: 0; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    body { font: 400 17px/1.7 var(--body); color: var(--ink); background: #fff; padding-bottom: 84px; }
+    img, svg { display: block; max-width: 100%; }
+    img { height: auto; }
+    button, input { font: inherit; color: inherit; }
+    a { color: inherit; }
+    h1, h2, h3 { font-family: var(--display); font-weight: 800; line-height: 1.2; text-wrap: balance; }
+    h2 { font-size: clamp(30px, 5vw, 44px); margin-bottom: 28px; }
+    :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    .wrap { width: min(1080px, 100% - 40px); margin-inline: auto; }
+    section { padding-block: 64px; scroll-margin-top: 60px; }
 
-    html[lang="ar"] .text-left,
-    html[lang="ar"] [class~="sm:text-left"],
-    html[lang="ar"] [class~="lg:text-left"] {
-      text-align: start;
-    }
+    /* Haut de page */
+    header { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); }
+    header .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+    header img { height: 50px; width: auto; }
+    .lang { display: flex; padding: 4px; border-radius: 99px; background: var(--sky); }
+    .lang button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 99px; background: none; cursor: pointer; font-size: 15px; font-weight: 600; }
+    .lang button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 
-    html[lang="ar"] .text-right,
-    html[lang="ar"] [class~="sm:text-right"],
-    html[lang="ar"] [class~="lg:text-right"] {
-      text-align: end;
-    }
+    /* Boutons */
+    .btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; padding: 8px 28px; border: 0; border-radius: 16px; cursor: pointer; font: 800 20px/1.3 var(--display); text-decoration: none; text-align: center; background: var(--sun); color: var(--ink); transition: transform .15s; }
+    .btn:active { transform: scale(.98); }
+    .btn[disabled] { opacity: .6; cursor: wait; }
+    .btn.wa { background: var(--wa); color: #fff; }
+    .btn.line { background: none; box-shadow: inset 0 0 0 2px var(--wa); color: var(--wa); }
+    .btn svg { width: 24px; height: 24px; flex: none; }
 
-    html[lang="ar"] #floating-whatsapp-link {
-      right: 1.25rem;
-      left: auto;
-    }
+    /* Accueil */
+    .hero { background: var(--sky); padding-block: 0 44px; }
+    .hero .wrap { display: grid; gap: 26px; }
+    .hero-pic { position: relative; margin-inline: -20px; }
+    .hero-pic img { width: 100%; height: min(86vw, 40vh); min-height: 250px; object-fit: cover; object-position: 50% 45%; }
+    .tag { position: absolute; bottom: -20px; inset-inline-end: 20px; display: grid; place-content: center; width: 92px; height: 92px; border-radius: 50%; background: var(--sun); font: 800 34px/.9 var(--display); text-align: center; transform: rotate(-8deg); }
+    .tag small { font-size: 17px; line-height: 1.1; }
+    h1 { font-size: clamp(42px, 8vw, 76px); line-height: 1.1; }
+    .hero p { margin: 10px 0 22px; font-size: 18px; max-width: 32em; }
+    .cta { display: grid; gap: 12px; }
 
-    html[lang="ar"] #floatingCommander {
-      right: auto;
-      left: 1.25rem;
-    }
+    /* Étapes */
+    .steps { list-style: none; padding: 0; display: grid; gap: 32px; }
+    .steps svg { width: 100%; border-radius: 24px; margin-bottom: 16px; }
+    .steps h3 { font-size: 25px; }
+    .steps h3 b { color: var(--blue); margin-inline-end: 6px; }
+    .steps p { color: var(--soft); }
 
-    html[lang="ar"] #salesToastMugs {
-      right: 1.25rem;
-      left: auto;
-    }
+    /* Idées */
+    .ideas { background: var(--sun-pale); }
+    .pics { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: -20px; padding: 0 20px 8px; scroll-padding-inline: 20px; }
+    figure { flex: 0 0 72%; scroll-snap-align: start; }
+    figure img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 20px; }
+    figcaption { margin-top: 10px; font: 600 20px/1.3 var(--display); }
 
-    html[lang="ar"] #concept [class~="right-6"] {
-      right: auto;
-      left: 1.5rem;
-    }
+    /* Commande */
+    .order { background: var(--ink); }
+    .order h2 { color: #fff; }
+    form { background: #fff; border-radius: 28px; padding: 24px 18px; display: grid; gap: 22px; max-width: 720px; margin-inline: auto; }
+    fieldset { border: 0; padding: 0; min-width: 0; }
+    legend, label.f > span { font-weight: 600; margin-bottom: 8px; padding: 0; display: block; }
+    .packs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .packs label { position: relative; display: flex; flex-direction: column; align-items: center; padding: 14px 4px 12px; border: 2px solid var(--line); border-radius: 18px; cursor: pointer; text-align: center; line-height: 1.35; }
+    .packs input { position: absolute; opacity: 0; }
+    .packs label:has(:checked) { border-color: var(--blue); background: var(--sky); }
+    .packs label:has(:focus-visible) { outline: 3px solid var(--blue); outline-offset: 2px; }
+    .packs svg { height: 52px; margin-bottom: 8px; }
+    .packs label > span { font-size: 15px; white-space: nowrap; }
+    .packs strong { font: 800 19px/1.3 var(--display); white-space: nowrap; }
+    .packs em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--wa); }
+    .more { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+    .step { display: flex; align-items: center; }
+    .step button { width: 46px; height: 46px; border: 2px solid var(--line); border-radius: 14px; background: #fff; font-size: 24px; line-height: 1; cursor: pointer; }
+    .step output { width: 52px; text-align: center; font: 800 24px/1 var(--display); }
+    .fields { display: grid; gap: 16px; }
+    label.f input { width: 100%; height: 54px; padding: 0 16px; border: 2px solid var(--line); border-radius: 14px; background: #fff; font-size: 17px; }
+    label.f input:focus { outline: none; border-color: var(--blue); }
+    label.f input::placeholder { color: #6B8096; }
+    label.f input[aria-invalid="true"] { border-color: #C32222; }
+    .err { color: #B01919; font-weight: 600; font-size: 15px; }
+    .err:empty { display: none; }
+    .note { text-align: center; color: var(--soft); font-size: 15px; }
+    form .btn { width: 100%; }
 
-    html[lang="ar"] .hero-gradient .absolute.bottom-2.right-2 {
-      right: auto;
-      left: 0.5rem;
-    }
+    /* Questions */
+    .faq .wrap { max-width: 720px; }
+    details { border-bottom: 1px solid var(--line); }
+    summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 64px; padding: 10px 0; cursor: pointer; font: 600 21px/1.35 var(--display); }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; font-size: 30px; line-height: 1; color: var(--blue); }
+    details[open] summary::after { content: "−"; }
+    details p { padding-bottom: 20px; color: var(--soft); }
 
-    html[lang="ar"] [data-lucide="arrow-right"] {
-      transform: rotate(180deg);
-    }
+    footer { border-top: 1px solid var(--line); padding-block: 32px; font-size: 15px; color: var(--soft); }
+    footer .wrap { display: grid; gap: 6px; }
+    footer a { color: var(--ink); font-weight: 600; }
 
-    .glass-nav {
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-    }
+    /* Barre fixe sur téléphone */
+    .bar { position: fixed; inset: auto 0 0; z-index: 6; display: grid; grid-template-columns: 1fr 58px; gap: 10px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); transition: transform .25s, visibility .25s; }
+    .bar.off { transform: translateY(100%); visibility: hidden; }
+    .bar .btn { padding-inline: 12px; }
 
-    .hero-gradient {
-      background: radial-gradient(circle at 85% 20%, rgba(0, 210, 255, 0.12) 0%, rgba(10, 37, 64, 0.03) 50%, transparent 100%);
-    }
+    /* Confirmation */
+    dialog { margin: auto; width: min(420px, 100% - 32px); border: 0; border-radius: 28px; padding: 28px 22px; text-align: center; color: var(--ink); }
+    dialog::backdrop { background: rgba(11, 42, 74, .75); }
+    dialog svg.big { width: 190px; margin: 0 auto 12px; }
+    dialog h2 { font-size: 32px; margin-bottom: 8px; }
+    dialog p { margin-bottom: 20px; }
+    dialog .close { margin-top: 10px; min-height: 48px; padding: 0 20px; border: 0; background: none; cursor: pointer; color: var(--soft); text-decoration: underline; }
 
-    .shri-glow {
-      box-shadow: 0 10px 30px -5px rgba(0, 168, 232, 0.35);
+    @media (min-width: 800px) {
+      body { padding-bottom: 0; }
+      section { padding-block: 92px; }
+      .bar { display: none; }
+      .hero { padding-block: 56px; }
+      .hero .wrap { grid-template-columns: 1fr 1fr; align-items: center; gap: 56px; }
+      .hero-pic { order: 2; margin: 0; }
+      .hero-pic img { height: auto; aspect-ratio: 1; border-radius: 32px; }
+      .tag { width: 128px; height: 128px; font-size: 48px; bottom: -22px; inset-inline-end: -16px; }
+      .tag small { font-size: 22px; }
+      .cta { justify-items: start; }
+      .steps { grid-template-columns: repeat(3, 1fr); gap: 28px; }
+      .pics { display: grid; grid-template-columns: repeat(6, 1fr); gap: 28px 20px; overflow: visible; margin: 0; padding: 0; }
+      figure { grid-column: span 2; }
+      figure.wide { grid-column: span 3; }
+      figure.wide img { aspect-ratio: 16 / 10; }
+      form { padding: 40px; }
+      .fields { grid-template-columns: 1fr 1fr; }
+      .packs svg { height: 76px; }
+      .packs strong { font-size: 24px; }
+      .packs em { font-size: 14px; }
+      .btn:hover { transform: translateY(-2px); }
     }
-
-    .pulse-glow {
-      box-shadow: 0 0 0 0 rgba(0, 168, 232, 0.5);
-      animation: pulse-ring 2.2s infinite cubic-bezier(0.66, 0, 0, 1);
-    }
-
-    @keyframes pulse-ring {
-      to {
-        box-shadow: 0 0 0 18px rgba(0, 168, 232, 0);
-      }
-    }
-
-    /* Custom ceramic glossy effect */
-    .mug-ceramic {
-      background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 60%, #e2e8f0 100%);
-      box-shadow: inset -6px 0 12px rgba(0, 0, 0, 0.06), 0 20px 30px -10px rgba(10, 37, 64, 0.15);
-    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
   </style>
 </head>
-
-<body class="bg-slate-50 text-slate-800 font-sans antialiased overflow-x-hidden selection:bg-brand-500 selection:text-white">
-
-  <!-- Top Announcement Bar -->
-  <div class="bg-brand-800 text-white text-xs sm:text-sm py-2.5 px-4 text-center font-medium tracking-wide flex items-center justify-center gap-2 border-b border-brand-700">
-    <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-accent-cyan text-brand-900 text-xs font-black">✦</span>
-    <span data-i18n="topBar"><strong>Conception Graphique 100% Offerte :</strong> Envoyez votre idée ou photo, nos designers préparent votre design avant toute impression !</span>
-  </div>
-
-  <!-- Live Scarcity & Countdown Timer Banner -->
-  <div class="bg-gradient-to-r from-amber-500 via-rose-500 to-amber-600 text-white text-xs sm:text-sm py-2 px-4 text-center font-bold tracking-wide flex items-center justify-center flex-wrap gap-2 shadow-sm">
-    <span class="flex items-center gap-1" data-i18n="scarcityBanner">🔥 <strong>Ne ratez pas l'opportunité !</strong> Commandez votre Mug avec le Design de votre choix — Conception Graphique Offerte !</span>
-    <span class="bg-black/20 px-3 py-1 rounded-full text-[11px] font-mono flex items-center gap-1.5 border border-white/20">
-      <span data-i18n="expireLabel">⏱️ Expire dans :</span>
-      <span id="countdown-timer" class="font-black text-amber-200">00:14:52</span>
-    </span>
-  </div>
-
-  <!-- Header / Nav -->
-  <header class="sticky top-0 z-40 glass-nav border-b border-slate-200 transition-all duration-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-
-      <!-- Logo Shrishop.online -->
-      <a href="#" class="flex items-center gap-3 group">
-        <img src="assets/logo.png" alt="Logo shrishop.online" class="h-14 sm:h-16 w-auto object-contain transition-transform group-hover:scale-105">
-      </a>
-
-      <!-- Desktop Links -->
-      <nav class="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600">
-        <a href="#concept" class="hover:text-brand-600 transition-colors" data-i18n="navConcept">فكرتنا</a>
-        <a href="#exemples" class="hover:text-brand-600 transition-colors" data-i18n="navExemples">نماذج وأفكار</a>
-        <a href="#formulaire-commande" class="hover:text-brand-600 transition-colors flex items-center gap-1.5 text-brand-600 font-bold">
-          <i data-lucide="sparkles" class="w-4 h-4"></i>
-          <span data-i18n="navCreate">صمم كوبك</span>
-        </a>
-        <a href="#garanties" class="hover:text-brand-600 transition-colors" data-i18n="navQuality">جودة السيراميك</a>
-        <a href="#avis" class="hover:text-brand-600 transition-colors" data-i18n="navReviews">آراء العملاء</a>
-      </nav>
-
-      <!-- Action Buttons -->
-      <div class="flex items-center gap-3">
-        <!-- Language Switcher Toggle -->
-        <button id="lang-switch-btn" onclick="toggleLanguage()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-50 hover:bg-brand-100 text-brand-800 text-xs font-black border border-brand-200 shadow-sm transition-all">
-          <span>🌐</span>
-          <span id="lang-switch-label">العربية</span>
-        </button>
-
-        <a href="#formulaire-commande" class="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-gradient-to-r from-brand-800 via-brand-600 to-brand-500 hover:from-brand-900 hover:to-brand-600 text-white text-xs sm:text-sm font-black shadow-lg shadow-brand-500/30 transition-all pulse-glow hover:scale-105" data-i18n="ctaHeader">
-          🛒 Commander ✦
-        </a>
-
-        <!-- Mobile Menu Toggle -->
-        <button id="mobile-toggle-btn" class="md:hidden p-2 text-slate-700 rounded-xl hover:bg-slate-100">
-          <i data-lucide="menu" class="w-6 h-6"></i>
-        </button>
-      </div>
-    </div>
-
-    <!-- Mobile Dropdown Navigation -->
-    <div id="mobile-dropdown" class="hidden md:hidden border-b border-slate-200 bg-white px-6 py-5 space-y-4 shadow-xl">
-      <a href="#concept" class="block font-medium text-slate-800 hover:text-brand-600 mob-link" data-i18n="navConcept">فكرتنا</a>
-      <a href="#exemples" class="block font-medium text-slate-800 hover:text-brand-600 mob-link" data-i18n="navExemples">نماذج وأفكار</a>
-      <a href="#formulaire-commande" class="block font-bold text-brand-600 mob-link" data-i18n="navCreate">صمم كوبك</a>
-      <a href="#garanties" class="block font-medium text-slate-800 hover:text-brand-600 mob-link" data-i18n="navQuality">جودة السيراميك</a>
-      <a href="#avis" class="block font-medium text-slate-800 hover:text-brand-600 mob-link" data-i18n="navReviews">آراء العملاء</a>
-      <div class="pt-2">
-        <a href="#formulaire-commande" class="w-full flex items-center justify-center py-3 rounded-xl bg-brand-600 text-white font-bold text-sm shadow mob-link" data-i18n="ctaMobile">
-          ابدأ طلبك الآن (80 درهم فقط)
-        </a>
-      </div>
-    </div>
-  </header>
-
-  <!-- Hero Section -->
-  <section class="relative pt-8 pb-16 lg:pt-16 lg:pb-24 hero-gradient overflow-hidden">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-
-        <!-- Left Hero Copy -->
-        <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
-
-          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-100 text-brand-800 border border-brand-200 text-xs sm:text-sm font-semibold">
-            <span class="w-2.5 h-2.5 rounded-full bg-brand-500 animate-ping"></span>
-            <span data-i18n="heroBadge">Pas besoin d'être graphiste : nous concevons tout pour vous !</span>
-          </div>
-
-          <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black text-brand-900 tracking-tight leading-[1.15]">
-            <span data-i18n="heroTitle1">Donnez-nous votre idée,</span> <br>
-            <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 via-brand-500 to-accent-cyan" data-i18n="heroTitle2">
-              nous créons le design parfait pour votre mug.
-            </span>
-          </h1>
-
-          <p class="text-base sm:text-lg text-slate-600 max-w-xl mx-auto lg:mx-0 leading-relaxed font-normal" data-i18n="heroSub">
-            ذكرى عائلية، صورة ثنائي، عبارة ملهمة أو هدية عيد ميلاد؟ أرسل صورك ونصوصك: فريقنا الجرافيكي يتكفل بتصميم كوبك مجاناً وتؤكد الطلب عبر الواتساب قبل أي طباعة!
-          </p>
-
-          <!-- Main CTA Buttons -->
-          <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
-            <a href="#formulaire-commande" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-700 hover:to-brand-600 text-white font-bold shadow-xl shadow-brand-500/25 transform hover:-translate-y-0.5 transition-all text-center flex items-center justify-center gap-2.5 text-base pulse-glow">
-              <i data-lucide="sparkles" class="w-5 h-5"></i>
-              <span data-i18n="heroCtaMain">Envoyer mes photos & passer commande</span>
-            </a>
-
-            <a id="hero-whatsapp-link" href="https://wa.me/212693360625?text=Bonjour!%20Je%20souhaite%20commander%20un%20mug%20sur%20shrishop.online" target="_blank" class="w-full sm:w-auto px-7 py-4 rounded-2xl border-2 border-emerald-600 text-emerald-800 font-bold bg-emerald-50/70 hover:bg-emerald-100 transition-all text-center flex items-center justify-center gap-2">
-              <i data-lucide="message-circle" class="w-5 h-5 text-emerald-600"></i>
-              <span data-i18n="heroCtaWa">Échanger sur WhatsApp</span>
-            </a>
-          </div>
-
-          <!-- Trust Badges Bar -->
-          <div class="pt-6 grid grid-cols-3 gap-3 border-t border-slate-200 max-w-xl mx-auto lg:mx-0">
-            <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center flex-shrink-0">
-                <i data-lucide="palette" class="w-4 h-4"></i>
-              </div>
-              <span class="text-xs text-slate-700 font-semibold leading-tight" data-i18n="badge1">Design Pro Sur-Mesure Offert</span>
-            </div>
-            <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center flex-shrink-0">
-                <i data-lucide="truck" class="w-4 h-4"></i>
-              </div>
-              <span class="text-xs text-slate-700 font-semibold leading-tight" data-i18n="badge2">توصيل سريع لجميع مدن المغرب</span>
-            </div>
-            <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center flex-shrink-0">
-                <i data-lucide="banknote" class="w-4 h-4"></i>
-              </div>
-              <span class="text-xs text-slate-700 font-semibold leading-tight" data-i18n="badge3">الدفع عند الاستلام (COD)</span>
-            </div>
-          </div>
-
-        </div>
-
-        <!-- Right Hero Mockup Showcase (Mug Dreams Shaped with Coffee) -->
-        <div class="lg:col-span-5 relative">
-          <div class="relative mx-auto w-full max-w-md lg:max-w-none">
-
-            <!-- Soft background aura -->
-            <div class="absolute -top-10 -left-10 w-72 h-72 bg-brand-300/30 rounded-full blur-3xl pointer-events-none"></div>
-            <div class="absolute -bottom-10 -right-10 w-72 h-72 bg-accent-cyan/20 rounded-full blur-3xl pointer-events-none"></div>
-
-            <div class="relative bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200">
-
-              <div class="flex items-center justify-between pb-4 border-b border-slate-100 text-xs">
-                <div class="flex items-center gap-2 font-bold text-slate-900">
-                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <span data-i18n="mockupTitle">نموذج حقيقي من ورشتنا</span>
-                </div>
-                <span class="px-2.5 py-1 bg-brand-50 text-brand-700 font-bold rounded-full text-[11px]" data-i18n="mockupModel">
-                  كوب سيراميك 330 مل
-                </span>
-              </div>
-
-              <!-- Realistic Visual representation of the Coffee Mug -->
-              <div class="my-4 relative flex items-center justify-center">
-                <img src="assets/mugs/mug-hero.webp" alt="Exemple de mug personnalisé réalisé dans notre atelier" data-i18n-alt="altWorkshopMugs" class="w-full h-80 object-contain rounded-2xl bg-slate-50">
-                <!-- Floating badge on visual -->
-                <div class="absolute bottom-2 right-2 bg-white/95 backdrop-blur px-3 py-1.5 rounded-xl text-xs font-bold text-slate-800 shadow-md border border-slate-100 flex items-center gap-1.5">
-                  <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i>
-                  <span data-i18n="badgeHD">طباعة عالية الدقة والوضوح</span>
-                </div>
-              </div>
-
-              <!-- Workflow quick recap -->
-              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                  <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold text-sm">
-                    1
-                  </div>
-                  <div>
-                    <p class="text-xs font-bold text-slate-900" data-i18n="recapStep1">ترسل الصورة أو النص</p>
-                    <p class="text-[11px] text-slate-500" data-i18n="recapStep1Sub">تأكيد سريع عبر الواتساب</p>
-                  </div>
-                </div>
-                <span class="text-xs font-black text-brand-600 bg-brand-100 px-2.5 py-1 rounded-lg" data-i18n="recapFree">مجاناً</span>
-              </div>
-
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- How It Works / Notre Concept en 3 Étapes -->
-  <section id="concept" class="py-16 bg-white border-y border-slate-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-      <div class="text-center max-w-2xl mx-auto mb-14">
-        <span class="text-brand-600 text-xs font-extrabold tracking-widest uppercase bg-brand-50 px-3.5 py-1.5 rounded-full border border-brand-200" data-i18n="conceptBadge">
-          طريقتنا البسيطة
-        </span>
-        <h2 class="text-3xl sm:text-4xl font-extrabold mt-3 text-slate-900" data-i18n="conceptHeading">كيف تطلب من shrishop.online ؟</h2>
-        <p class="text-slate-500 text-sm sm:text-base mt-2" data-i18n="conceptSub">
-          لا داعي لاستخدام برامج معقدة! مصممونا يتكفلون بتجهيز التصميم المثالي لك بدون أي مصاريف إضافية.
-        </p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-
-        <!-- Step 1 -->
-        <div class="bg-slate-50 rounded-3xl p-8 border border-slate-200 relative flex flex-col justify-between hover:shadow-lg transition-all group">
-          <div class="w-14 h-14 rounded-2xl bg-brand-800 text-white flex items-center justify-center text-xl font-bold shadow-md shadow-brand-800/20 mb-6 group-hover:scale-110 transition-transform">
-            1
-          </div>
-          <div class="space-y-2">
-            <h3 class="text-xl font-bold text-slate-900" data-i18n="conceptStep1Title">أرسل صورك وأفكارك</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed" data-i18n="conceptStep1Desc">
-              قم بتعبئة الاستمارة أسفل الصفحة أو راسلنا مباشرة عبر الواتساب مع إرفاق صورك (عائلة، ثنائي، شعار، عبارة مفضلة...).
-            </p>
-          </div>
-          <div class="mt-6 pt-4 border-t border-slate-200 text-xs text-brand-600 font-bold flex items-center gap-1.5">
-            <i data-lucide="image" class="w-4 h-4"></i>
-            <span data-i18n="conceptStep1Badge">صور الهاتف مقبولة بجودة ممتازة</span>
-          </div>
-        </div>
-
-        <!-- Step 2 -->
-        <div class="bg-slate-50 rounded-3xl p-8 border-2 border-brand-400 relative flex flex-col justify-between shadow-md hover:shadow-xl transition-all group">
-          <div class="absolute -top-3.5 right-6 bg-brand-600 text-white text-[11px] font-black px-3 py-0.5 rounded-full uppercase tracking-wider shadow-sm" data-i18n="conceptStep2BadgeTitle">
-            خدمة مجانية
-          </div>
-          <div class="w-14 h-14 rounded-2xl bg-brand-500 text-white flex items-center justify-center text-xl font-bold shadow-md shadow-brand-500/30 mb-6 group-hover:scale-110 transition-transform">
-            2
-          </div>
-          <div class="space-y-2">
-            <h3 class="text-xl font-bold text-slate-900" data-i18n="conceptStep2Title">تأكيد وتعديل التصميم</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed" data-i18n="conceptStep2Desc">
-              يقوم مصممنا بتحسين صورك وضبط الألوان والتنسيق ثم يرسل لك التصميم لمعاينته عبر الواتساب. يمكنك طلب أي تعديل حتى ترضى تماماً!
-            </p>
-          </div>
-          <div class="mt-6 pt-4 border-t border-slate-200 text-xs text-emerald-700 font-bold flex items-center gap-1.5">
-            <i data-lucide="check-check" class="w-4 h-4"></i>
-            <span data-i18n="conceptStep2Badge">تأكيد مجاني 100% بدون مخاطرة</span>
-          </div>
-        </div>
-
-        <!-- Step 3 -->
-        <div class="bg-slate-50 rounded-3xl p-8 border border-slate-200 relative flex flex-col justify-between hover:shadow-lg transition-all group">
-          <div class="w-14 h-14 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-xl font-bold shadow-md shadow-emerald-600/30 mb-6 group-hover:scale-110 transition-transform">
-            3
-          </div>
-          <div class="space-y-2">
-            <h3 class="text-xl font-bold text-slate-900" data-i18n="conceptStep3Title">طباعة حرارية HD والتوصيل للمنزل</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed" data-i18n="conceptStep3Desc">
-              بعد موافقتك، نقوم بطباعة الكوب بدرجة حرارة عالية وضمان ثبات الألوان، ثم نشحنه لك في تغليف واقٍ ضد الكسر. وتدفع عند الاستلام.
-            </p>
-          </div>
-          <div class="mt-6 pt-4 border-t border-slate-200 text-xs text-slate-600 font-bold flex items-center gap-1.5">
-            <i data-lucide="truck" class="w-4 h-4 text-emerald-600"></i>
-            <span data-i18n="conceptStep3Badge">شحن خلال 24 إلى 48 ساعة لكل المغرب</span>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- Showcase / Visual Examples Based on User's Mugs -->
-  <section id="exemples" class="py-16 sm:py-24 bg-slate-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-      <div class="flex flex-col md:flex-row md:items-end justify-between mb-12">
-        <div>
-          <span class="text-brand-600 text-xs font-bold uppercase tracking-wider" data-i18n="galleryBadge">أكثر تصاميمنا إقبالاً</span>
-          <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1" data-i18n="galleryHeading">اختر التصميم الذي يعجبك</h2>
-        </div>
-        <p class="text-slate-500 text-sm max-w-md mt-2 md:mt-0" data-i18n="gallerySub">
-          إليك التصاميم الأكثر طلباً لدى shrishop.online. اضغط على أي نموذج لتعبئة الطلب مباشرة!
-        </p>
-      </div>
-
-      <!-- Grid of Real Examples -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
-
-        <!-- Example 1: Couple Date Mug -->
-        <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between">
-          <div>
-            <div class="h-64 rounded-2xl bg-slate-50 border border-slate-200 p-2 flex flex-col items-center justify-center relative overflow-hidden group">
-              <img src="assets/mugs/mug-couple.webp" alt="Mug souvenir personnalisé pour un couple" data-i18n-alt="altCoupleMug" class="w-full h-full object-contain rounded-xl">
-            </div>
-
-            <div class="mt-4">
-              <h3 class="text-base font-bold text-slate-900" data-i18n="card1Title">كوب الذكريات والتاريخ المميز</h3>
-              <p class="text-xs text-slate-500 mt-1" data-i18n="card1Desc">صورة الثنائي المفضلة مع تاريخ الزواج أو الخطوبة أو أول لقاء بأسلوب خط أنيق وخالد.</p>
-            </div>
-          </div>
-
-          <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
-            <div>
-              <span class="text-xs text-slate-400 block line-through" data-i18n="galleryOldPrice">120 DH</span>
-              <span class="text-lg font-black text-brand-600" data-i18n="galleryPrice">80 DH</span>
-            </div>
-            <button onclick="selectMugDesign()" class="text-xs font-bold text-slate-800 hover:text-brand-600 flex items-center gap-1 bg-slate-100 hover:bg-brand-50 px-3 py-2 rounded-xl transition-colors">
-              <span data-i18n="btnSelect">أريد هذا التصميم</span>
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- Example 2: Family Multi-Photos Collage -->
-        <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between">
-          <div>
-            <div class="h-64 rounded-2xl bg-slate-50 border border-slate-200 p-2 flex flex-col items-center justify-center relative overflow-hidden group">
-              <img src="assets/mugs/mug-family.webp" alt="Mug personnalisé avec photos de famille" data-i18n-alt="altFamilyMug" class="w-full h-full object-contain rounded-xl">
-            </div>
-
-            <div class="mt-4">
-              <h3 class="text-base font-bold text-slate-900" data-i18n="card2Title">كوب تجميعة الصور العائلية</h3>
-              <p class="text-xs text-slate-500 mt-1" data-i18n="card2Desc">أرسل من 2 إلى 4 صور عائلية ونحن ننسقها لك في تصميم متناسق مع كتابة اسم العائلة.</p>
-            </div>
-          </div>
-
-          <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
-            <div>
-              <span class="text-xs text-slate-400 block line-through" data-i18n="galleryOldPrice">120 DH</span>
-              <span class="text-lg font-black text-brand-600" data-i18n="galleryPrice">80 DH</span>
-            </div>
-            <button onclick="selectMugDesign()" class="text-xs font-bold text-slate-800 hover:text-brand-600 flex items-center gap-1 bg-slate-100 hover:bg-brand-50 px-3 py-2 rounded-xl transition-colors">
-              <span data-i18n="btnSelect">أريد هذا التصميم</span>
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- Example 3: Mug Citation & Calligraphie -->
-        <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between">
-          <div>
-            <div class="h-64 rounded-2xl bg-slate-50 border border-slate-200 p-2 flex flex-col items-center justify-center relative overflow-hidden group">
-              <img src="assets/mugs/mug-magic.webp" alt="Mug personnalisé avec citation" data-i18n-alt="altQuoteMug" class="w-full h-full object-contain rounded-xl">
-            </div>
-
-            <div class="mt-4">
-              <h3 class="text-base font-bold text-slate-900" data-i18n="card3Title">كوب عبارات وخط عربي فاخر</h3>
-              <p class="text-xs text-slate-500 mt-1" data-i18n="card3Desc">اسمك، رسالتك أو عبارتك المفضلة مصممة بأسلوب فني وخط عربي أو عصري مميز.</p>
-            </div>
-          </div>
-
-          <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
-            <div>
-              <span class="text-xs text-slate-400 block line-through" data-i18n="galleryOldPrice">120 DH</span>
-              <span class="text-lg font-black text-brand-600" data-i18n="galleryPrice">80 DH</span>
-            </div>
-            <button onclick="selectMugDesign()" class="text-xs font-bold text-slate-800 hover:text-brand-600 flex items-center gap-1 bg-slate-100 hover:bg-brand-50 px-3 py-2 rounded-xl transition-colors">
-              <span data-i18n="btnSelect">أريد هذا التصميم</span>
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- Example 4: Pack Cadeau / Color Mug -->
-        <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between">
-          <div>
-            <div class="h-64 rounded-2xl bg-slate-50 border border-slate-200 p-2 flex flex-col items-center justify-center relative overflow-hidden group">
-              <img src="assets/mugs/mug-gift.webp" alt="Mug personnalisé dans son coffret cadeau" data-i18n-alt="altGiftMug" class="w-full h-full object-contain rounded-xl">
-            </div>
-
-            <div class="mt-4">
-              <h3 class="text-base font-bold text-slate-900" data-i18n="card4Title">علبة هدايا وتغليف أنيق</h3>
-              <p class="text-xs text-slate-500 mt-1" data-i18n="card4Desc">كوب مخصص يصلك في علبة هدايا أنيقة مع بطاقة تهنئة مخصصة لأحبائك.</p>
-            </div>
-          </div>
-
-          <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
-            <div>
-              <span class="text-xs text-slate-400 block line-through" data-i18n="galleryOldPrice">120 DH</span>
-              <span class="text-lg font-black text-brand-600" data-i18n="galleryPrice">80 DH</span>
-            </div>
-            <button onclick="selectMugDesign()" class="text-xs font-bold text-slate-800 hover:text-brand-600 flex items-center gap-1 bg-slate-100 hover:bg-brand-50 px-3 py-2 rounded-xl transition-colors">
-              <span data-i18n="btnSelect">أريد هذا التصميم</span>
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-        </div>
-
-      </div>
-
-    </div>
-  </section>
-
-  <!-- Interactive Order Form / Studio de Conception -->
-  <section id="formulaire-commande" class="py-16 sm:py-24 bg-brand-950 text-white relative overflow-hidden">
-    <!-- Atmospheric glows -->
-    <div class="absolute -top-32 -right-32 w-96 h-96 bg-brand-500/20 rounded-full blur-3xl pointer-events-none"></div>
-    <div class="absolute -bottom-32 -left-32 w-96 h-96 bg-accent-cyan/15 rounded-full blur-3xl pointer-events-none"></div>
-
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-
-      <div class="text-center max-w-xl mx-auto mb-12">
-        <span class="text-accent-cyan text-xs font-black tracking-widest uppercase bg-brand-900/80 px-3.5 py-1.5 rounded-full border border-brand-800" data-i18n="workshopTitle">
-          Atelier Sur-Mesure shrishop.online
-        </span>
-        <h2 class="text-3xl sm:text-4xl font-extrabold mt-3 text-white" data-i18n="orderHeading">Commandez votre mug personnalisé</h2>
-        <p class="text-slate-400 text-xs sm:text-sm mt-2" data-i18n="unitPriceDescription">
-          Prix unitaire : <strong>80 DH</strong> par mug (conception graphique sur-mesure 100% offerte incluse).
-        </p>
-      </div>
-
-      <!-- Main Form Container -->
-      <div class="bg-brand-900/90 border border-brand-800 rounded-3xl p-6 sm:p-10 shadow-2xl backdrop-blur-md">
-
-        <form id="order-form" onsubmit="handleFormSubmit(event)" class="space-y-8">
-
-          <!-- Step 1: Choix de la Quantité & Offres Exclusives -->
-          <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-3 flex items-center justify-between">
-              <span class="flex items-center gap-2">
-                <span class="w-5 h-5 rounded-full bg-brand-500 text-white flex items-center justify-center text-[10px] font-black">1</span>
-                <span data-i18n="step1Label">1. اختر الكمية (كؤوس سيراميك HD سعة 330 مل)</span>
-              </span>
-              <span class="text-[11px] text-accent-cyan font-semibold" data-i18n="step1Tier">Offre Spéciale & Remise Volume</span>
-            </label>
-
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-
-              <!-- 1 Mug -->
-              <label class="relative flex flex-col p-4 rounded-2xl border-2 border-brand-400 bg-brand-800/90 cursor-pointer transition-all pack-card" id="pack-card-1" onclick="selectPackQty(1)">
-                <div class="flex items-center justify-between">
-                  <span class="text-2xl">☕</span>
-                  <span class="text-[10px] font-extrabold bg-brand-800 text-slate-200 px-2 py-0.5 rounded-full uppercase" data-i18n="singlePiece">1 Pièce</span>
-                </div>
-                <h4 class="font-bold text-sm text-white mt-2" data-i18n="pack1Title">1 Mug Personnalisé</h4>
-                <p class="text-[11px] text-slate-300 mt-0.5" data-i18n="pack1Sub">Impression HD + Conception offerte</p>
-                <div class="mt-3 text-lg font-black text-accent-cyan" data-i18n="pack1Price">80 DH</div>
-              </label>
-
-              <!-- 2 Mugs (Popular) -->
-              <label class="relative flex flex-col p-4 rounded-2xl border-2 border-brand-800 bg-brand-950/60 cursor-pointer hover:border-brand-500 transition-all pack-card" id="pack-card-2" onclick="selectPackQty(2)">
-                <div class="flex items-center justify-between">
-                  <span class="text-2xl">☕☕</span>
-                  <span class="text-[10px] font-extrabold bg-emerald-500 text-white px-2 py-0.5 rounded-full uppercase" data-i18n="pack2Save">Économisez 10 DH</span>
-                </div>
-                <h4 class="font-bold text-sm text-white mt-2" data-i18n="pack2Title">Pack 2 Mugs</h4>
-                <p class="text-[11px] text-slate-300 mt-0.5" data-i18n="pack2Sub">75 DH / pièce (Au lieu de 160 DH)</p>
-                <div class="mt-3 text-lg font-black text-emerald-400"><span data-i18n="pack2Price">150 DH</span> <small class="text-xs text-slate-400 line-through" data-i18n="pack2OldPrice">160 DH</small></div>
-              </label>
-
-              <!-- 3 Mugs (Best Value) -->
-              <label class="relative flex flex-col p-4 rounded-2xl border-2 border-brand-800 bg-brand-950/60 cursor-pointer hover:border-brand-500 transition-all pack-card" id="pack-card-3" onclick="selectPackQty(3)">
-                <div class="flex items-center justify-between">
-                  <span class="text-2xl">☕☕☕</span>
-                  <span class="text-[10px] font-extrabold bg-amber-500 text-white px-2 py-0.5 rounded-full uppercase" data-i18n="pack3Save">Économisez 40 DH</span>
-                </div>
-                <h4 class="font-bold text-sm text-white mt-2" data-i18n="pack3Title">Pack 3 Mugs</h4>
-                <p class="text-[11px] text-slate-300 mt-0.5" data-i18n="pack3Sub">66 DH / pièce (Au lieu de 240 DH)</p>
-                <div class="mt-3 text-lg font-black text-amber-400"><span data-i18n="pack3Price">200 DH</span> <small class="text-xs text-slate-400 line-through" data-i18n="pack3OldPrice">240 DH</small></div>
-              </label>
-
-            </div>
-          </div>
-
-          <!-- Quantité & Calculateur de Prix Dynamique -->
-          <div class="bg-brand-950/90 p-5 rounded-2xl border border-brand-800 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div>
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-300 block mb-1" data-i18n="qtyLabel">Quantité souhaitée</span>
-              <p class="text-[11px] text-accent-cyan font-semibold flex items-center gap-1">
-                <i data-lucide="tag" class="w-3.5 h-3.5"></i>
-                <span data-i18n="qtyTierSummary">1 Mug = 80 DH | 2 Mugs = 150 DH | 3 Mugs = 200 DH</span>
-              </p>
-              <div id="display-savings" class="text-[11px] text-emerald-400 font-bold mt-1" style="display:none;"></div>
-            </div>
-
-            <div class="flex items-center gap-4">
-              <!-- Qty Stepper -->
-              <div class="flex items-center border border-brand-700 rounded-xl bg-brand-900 p-1">
-                <button type="button" onclick="modifyQty(-1)" class="w-8 h-8 rounded-lg bg-brand-800 hover:bg-brand-700 text-white font-bold flex items-center justify-center transition-colors">-</button>
-                <span id="display-quantity" class="w-10 text-center font-black text-white text-base">1</span>
-                <button type="button" onclick="modifyQty(1)" class="w-8 h-8 rounded-lg bg-brand-800 hover:bg-brand-700 text-white font-bold flex items-center justify-center transition-colors">+</button>
-              </div>
-
-              <!-- Price breakdown -->
-              <div class="text-right">
-                <span class="text-xs text-slate-400 block leading-tight" data-i18n="totalLabel">Total à régler</span>
-                <span id="display-total-price" class="text-2xl font-black text-accent-cyan">80 DH</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Step 2: Informations de Livraison au Maroc -->
-          <div class="space-y-4 pt-2">
-            <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-              <span class="w-5 h-5 rounded-full bg-brand-500 text-white flex items-center justify-center text-[10px] font-black">2</span>
-              <span data-i18n="step2Label">2. عنوان التوصيل ورقم الواتساب</span>
-            </label>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-400 uppercase mb-1" data-i18n="nameLabel">Nom Complet</label>
-                <input required type="text" id="cust-name" data-i18n-placeholder="namePlaceholder" placeholder="Ex: Karim Benjelloun" class="w-full bg-brand-950 border border-brand-700 rounded-xl px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-accent-cyan text-sm">
-              </div>
-
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-400 uppercase mb-1" data-i18n="phoneLabel">Numéro WhatsApp (Pour suivi & confirmation)</label>
-                <input required type="tel" id="cust-phone" data-i18n-placeholder="phonePlaceholder" placeholder="06 XX XX XX XX" class="w-full bg-brand-950 border border-brand-700 rounded-xl px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-accent-cyan text-sm">
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-400 uppercase mb-1" data-i18n="cityLabel">Ville</label>
-                <input required type="text" id="cust-city" data-i18n-placeholder="cityPlaceholder" placeholder="Casablanca, Rabat, Marrakech, Tanger..." class="w-full bg-brand-950 border border-brand-700 rounded-xl px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-accent-cyan text-sm">
-              </div>
-
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-400 uppercase mb-1" data-i18n="addressLabel">Adresse ou Quartier</label>
-                <input required type="text" id="cust-address" data-i18n-placeholder="addressPlaceholder" placeholder="N° Rue, Quartier, Résidence..." class="w-full bg-brand-950 border border-brand-700 rounded-xl px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-accent-cyan text-sm">
-              </div>
-            </div>
-          </div>
-
-          <!-- WhatsApp photo note -->
-          <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2 flex items-center justify-between">
-              <span data-i18n="photosNoteLabel">Note</span>
-              <span class="text-[11px] text-slate-400 font-normal" data-i18n="photosNoteTiming">Après l'enregistrement de la commande</span>
-            </label>
-            <div class="border border-brand-700 rounded-2xl p-5 text-center bg-brand-950/60">
-              <div class="w-12 h-12 rounded-full bg-brand-800 text-emerald-400 flex items-center justify-center mx-auto mb-2">
-                <i data-lucide="message-circle" class="w-6 h-6"></i>
-              </div>
-              <p class="text-xs sm:text-sm font-semibold text-white" data-i18n="dropzoneMain">Après l'envoi de votre commande, envoyez vos photos sur WhatsApp pour préparer le design.</p>
-              <p class="text-[11px] text-slate-400 mt-1" data-i18n="dropzoneSub">Vos souhaits de personnalisation sont enregistrés avec votre commande dans le tableau de bord.</p>
-            </div>
-          </div>
-
-          <!-- Cash on Delivery Form submit -->
-          <div class="pt-6 border-t border-brand-800">
-            <button type="submit" class="w-full py-4 rounded-2xl bg-gradient-to-r from-brand-600 to-accent-cyan hover:from-brand-700 hover:to-brand-500 text-white font-bold text-sm shadow-xl shadow-brand-500/20 flex items-center justify-center gap-2.5 transition-all">
-              <i data-lucide="check" class="w-5 h-5"></i>
-              <span data-i18n="btnCodSubmit">تأكيد الطلب (الدفع عند الاستلام)</span>
-            </button>
-          </div>
-
-          <p id="order-form-error" class="hidden text-center text-sm font-bold text-rose-300" role="alert"></p>
-
-          <!-- Security reassurance -->
-          <div class="flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-400 pt-2 text-center sm:text-left gap-2">
-            <span class="flex items-center gap-1.5 justify-center">
-              <i data-lucide="shield-check" class="w-4 h-4 text-accent-cyan"></i>
-              <span data-i18n="securityPayment">Paiement à la réception du colis partout au Maroc</span>
-            </span>
-            <span class="text-slate-400" data-i18n="securityNoOnlinePayment">Aucun paiement en ligne requis aujourd'hui !</span>
-          </div>
-
-        </form>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- Ceramic & Printing Quality Guarantees -->
-  <section id="garanties" class="py-16 bg-white border-b border-slate-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-      <div class="text-center max-w-xl mx-auto mb-12">
-        <h2 class="text-3xl font-extrabold text-slate-900" data-i18n="whyHeading">لماذا تختار shrishop.online ؟</h2>
-        <p class="text-slate-500 text-xs sm:text-sm mt-1" data-i18n="whySub">سيراميك عالي الجودة مصمم ليدوم معك يومياً.</p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
-
-        <div class="p-6 rounded-3xl bg-slate-50 border border-slate-200 text-center space-y-3">
-          <div class="w-12 h-12 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center mx-auto">
-            <i data-lucide="sparkles" class="w-6 h-6"></i>
-          </div>
-          <h3 class="font-bold text-sm text-slate-900" data-i18n="g1Title">سيراميك بـ 3 طبقات حماية</h3>
-          <p class="text-xs text-slate-600" data-i18n="g1Desc">بورسلين أبيض عالي الكثافة سعة 330 مل مع معالجة لمعان خاصة لإبراز دقة ألوان صورك.</p>
-        </div>
-
-        <div class="p-6 rounded-3xl bg-slate-50 border border-slate-200 text-center space-y-3">
-          <div class="w-12 h-12 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center mx-auto">
-            <i data-lucide="waves" class="w-6 h-6"></i>
-          </div>
-          <h3 class="font-bold text-sm text-slate-900" data-i18n="g2Title">آمن في الميكروويف وغسالة الأطباق</h3>
-          <p class="text-xs text-slate-600" data-i18n="g2Desc">مطبوع بدرجات حرارة عالية جداً، تحافظ الكؤوس على بريقها وألوانها حتى بعد مئات الغسلات.</p>
-        </div>
-
-        <div class="p-6 rounded-3xl bg-slate-50 border border-slate-200 text-center space-y-3">
-          <div class="w-12 h-12 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center mx-auto">
-            <i data-lucide="package-check" class="w-6 h-6"></i>
-          </div>
-          <h3 class="font-bold text-sm text-slate-900" data-i18n="g3Title">حماية مضاعفة ضد الكسر</h3>
-          <p class="text-xs text-slate-600" data-i18n="g3Desc">تغليف مقوى وبوليستيريل واقٍ. إذا وصلك الكوب به أي ضرر، نعوضك بكوب جديد مجاناً!</p>
-        </div>
-
-        <div class="p-6 rounded-3xl bg-slate-50 border border-slate-200 text-center space-y-3">
-          <div class="w-12 h-12 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center mx-auto">
-            <i data-lucide="check-circle" class="w-6 h-6"></i>
-          </div>
-          <h3 class="font-bold text-sm text-slate-900" data-i18n="g4Title">ضمان الموافقة والرضا</h3>
-          <p class="text-xs text-slate-600" data-i18n="g4Desc">لا نقوم بطباعة أي كوب إلا بعد موافقتك الكاملة على التصميم.</p>
-        </div>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- Avis Clients Vérifiés au Maroc -->
-  <section id="avis" class="py-16 sm:py-24 bg-slate-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-      <div class="text-center max-w-xl mx-auto mb-14">
-        <div class="flex items-center justify-center gap-1 text-amber-400 mb-2">
-          <i data-lucide="star" class="w-5 h-5 fill-current"></i>
-          <i data-lucide="star" class="w-5 h-5 fill-current"></i>
-          <i data-lucide="star" class="w-5 h-5 fill-current"></i>
-          <i data-lucide="star" class="w-5 h-5 fill-current"></i>
-          <i data-lucide="star" class="w-5 h-5 fill-current"></i>
-        </div>
-        <h2 class="text-3xl font-extrabold text-slate-900" data-i18n="reviewsHeading">آراء عملائنا الكرام</h2>
-        <p class="text-slate-500 text-sm mt-1" data-i18n="reviewsSub">مئات الكؤوس المخصصة نقتنيها ونوصلها شهرياً لجميع أنحاء المغرب.</p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
-
-        <!-- Review 1 -->
-        <div class="bg-white p-7 rounded-3xl shadow-sm border border-slate-200 flex flex-col justify-between">
-          <div>
-            <div class="flex text-amber-400 gap-1 text-xs mb-3">
-              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
-              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
-              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
-              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
-              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
-            </div>
-            <p class="text-slate-700 text-xs sm:text-sm italic leading-relaxed" data-i18n="rev1Text">
-              « خدمة ممتازة ورائعة! أرسلت 3 صور من سفرتنا ومصمم shrishop جهز لي تصميماً رائعاً على الواتساب في أقل من ساعة. التوصيل وصلني خلال 48 ساعة للدار البيضاء. أنصح بهم بشدة! »
-            </p>
-          </div>
-          <div class="flex items-center gap-3 mt-6 pt-4 border-t border-slate-100">
-            <div class="w-10 h-10 rounded-full bg-brand-100 text-brand-700 font-bold flex items-center justify-center text-xs">
-              SB
-            </div>
-            <div>
-              <p class="font-bold text-xs text-slate-900" data-i18n="reviewer1Name">Salma Berrada</p>
-              <p class="text-[11px] text-slate-400" data-i18n="reviewer1Detail">Casablanca • Mug souvenir pour couple</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Review 2 -->
-        <div class="bg-white p-7 rounded-3xl shadow-sm border border-slate-200 flex flex-col justify-between">
-          <div>
-            <div class="flex text-amber-400 gap-1 text-xs mb-3">
-              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
-              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
-              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
-              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
-              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
-            </div>
-            <p class="text-slate-700 text-xs sm:text-sm italic leading-relaxed" data-i18n="rev2Text">
-              « الكوب وصلني بجودة سيراميك ممتازة وثقيلة، والطباعة واضحة جداً بألوان زاهية. الموزع كان محترماً وسريعاً. شكراً لكم! »
-            </p>
-          </div>
-          <div class="flex items-center gap-3 mt-6 pt-4 border-t border-slate-100">
-            <div class="w-10 h-10 rounded-full bg-brand-800 text-white font-bold flex items-center justify-center text-xs">
-              OE
-            </div>
-            <div>
-              <p class="font-bold text-xs text-slate-900" data-i18n="reviewer2Name">Omar Idrissi</p>
-              <p class="text-[11px] text-slate-400" data-i18n="reviewer2Detail">Rabat • Mug avec citation personnalisée</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Review 3 -->
-        <div class="bg-white p-7 rounded-3xl shadow-sm border border-slate-200 flex flex-col justify-between">
-          <div>
-            <div class="flex text-amber-400 gap-1 text-xs mb-3">
-              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
-              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
-              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
-              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
-              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
-            </div>
-            <p class="text-slate-700 text-xs sm:text-sm italic leading-relaxed" data-i18n="rev3Text">
-              « استغليت عرض الكوبين وأهديت كوباً لأختي وكوباً لي مع صورة ابنة أختي. التغليف آمن ووصل كل شيء سليماً. شكراً فريق shrishop! »
-            </p>
-          </div>
-          <div class="flex items-center gap-3 mt-6 pt-4 border-t border-slate-100">
-            <div class="w-10 h-10 rounded-full bg-cyan-100 text-cyan-800 font-bold flex items-center justify-center text-xs">
-              HC
-            </div>
-            <div>
-              <p class="font-bold text-xs text-slate-900" data-i18n="reviewer3Name">Houda Chraibi</p>
-              <p class="text-[11px] text-slate-400" data-i18n="reviewer3Detail">Marrakech • Pack familial de deux mugs</p>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- Sticky Floating Action Buttons -->
-  <!-- Left: Floating WhatsApp Circle Icon -->
-  <a id="floating-whatsapp-link" href="https://wa.me/212693360625?text=Bonjour%20shrishop.online!%20Je%20souhaite%20cr%C3%A9er%20un%20mug%20personnalis%C3%A9" target="_blank" class="fixed bottom-5 left-5 z-50 bg-emerald-500 hover:bg-emerald-600 text-white w-14 h-14 rounded-full shadow-2xl flex items-center justify-center transition-transform hover:scale-110 pulse-glow" title="Contacter notre équipe sur WhatsApp">
-    <i data-lucide="message-circle" class="w-7 h-7"></i>
-  </a>
-
-  <!-- Right: Floating Sticky Commander CTA Button -->
-  <a id="floatingCommander" href="#formulaire-commande" class="fixed bottom-5 right-5 z-50 bg-gradient-to-r from-brand-800 via-brand-600 to-brand-500 hover:from-brand-900 hover:to-brand-600 text-white px-5 py-3.5 rounded-full font-black text-xs sm:text-sm shadow-2xl flex items-center gap-2 transition-transform hover:scale-105 border-2 border-brand-400/40 pulse-glow">
-    <i data-lucide="shopping-bag" class="w-4 h-4 text-accent-cyan"></i>
-    <span data-i18n="floatingCommander">🛒 اطلب الآن (80 درهم)</span>
-  </a>
-
-  <!-- Social Proof Live Sales Toast Notification -->
-  <div id="salesToastMugs" class="fixed bottom-20 left-5 z-50 bg-white border-2 border-emerald-500/30 rounded-2xl p-3.5 shadow-2xl flex items-center gap-3 max-w-xs opacity-0 translate-y-10 transition-all duration-500 pointer-events-none">
-    <div class="w-12 h-12 rounded-xl bg-slate-100 flex-shrink-0 overflow-hidden border border-slate-200">
-      <img src="assets/mugs/mug-couple.webp" alt="Exemple de mug personnalisé" data-i18n-alt="altMugExample" class="w-full h-full object-contain">
-    </div>
-    <div class="flex-1 min-w-0">
-      <p class="text-xs font-bold text-slate-900 truncate" id="toast-client-name" data-i18n="toastNameInitial">Khadija de Casablanca</p>
-      <p class="text-[11px] text-emerald-600 font-bold truncate" id="toast-offer-name" data-i18n="toastOfferInitial">A commandé Pack 2 Mugs (150 DH) ☕</p>
-      <span class="text-[10px] text-slate-400 font-medium" id="toast-time" data-i18n="toastTimeInitial">Il y a 3 minutes</span>
-    </div>
-    <button onclick="closeSalesToastMugs()" class="text-slate-400 hover:text-slate-600 text-base leading-none p-1">&times;</button>
-  </div>
-
-  <!-- Success Modal for Cash on Delivery Orders -->
-  <div id="confirmation-modal" class="fixed inset-0 z-50 bg-brand-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 relative shadow-2xl text-center space-y-4 animate-in fade-in zoom-in-95 duration-200">
-
-      <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-2xl">
-        <i data-lucide="check" class="w-8 h-8"></i>
-      </div>
-
-      <h3 class="text-2xl font-black text-slate-900" data-i18n="modalHeading">Commande Enregistrée ! 🎉</h3>
-      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed" id="modal-feedback-message">
-        Merci pour votre confiance. Notre équipe graphique préparera votre design et vous contactera sur WhatsApp sous deux heures.
-      </p>
-      <p class="text-xs text-slate-600 leading-relaxed" data-i18n="modalWhatsAppHelp">
-        Envoyez ensuite vos photos et vos remarques sur WhatsApp pour préparer le design.
-      </p>
-
-      <div class="p-4 bg-slate-50 rounded-2xl text-xs text-slate-700 font-semibold space-y-1.5 border border-slate-200">
-        <div class="flex justify-between">
-          <span class="text-slate-500" data-i18n="modalPaymentLabel">Mode de paiement:</span>
-          <span class="text-emerald-700 font-bold" data-i18n="modalPayment">Paiement à la livraison</span>
-        </div>
-        <div class="flex justify-between">
-          <span class="text-slate-500" data-i18n="modalDesignLabel">Validation graphique:</span>
-          <span class="text-brand-600 font-bold" data-i18n="modalDesignValue">100% Gratuite avant impression</span>
-        </div>
-      </div>
-
-      <button onclick="checkoutViaWhatsApp()" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition-all flex items-center justify-center gap-2">
-        <i data-lucide="message-circle" class="w-5 h-5"></i>
-        <span data-i18n="modalWhatsAppButton">Envoyer mes photos sur WhatsApp</span>
-      </button>
-      <button onclick="closeConfirmationModal()" class="w-full py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow transition-all">
-        <span data-i18n="modalClose">Compris, merci !</span>
-      </button>
-
+<body>
+
+<!-- Dessins réutilisés -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="pic" viewBox="0 0 100 100">
+    <rect width="100" height="100" fill="#8FD0F2"/>
+    <circle cx="80" cy="20" r="11" fill="#FFCB2E"/>
+    <path d="M0 78Q30 58 60 74T100 68V100H0Z" fill="#4FB583"/>
+    <path d="M10 100C10 76 22 66 40 66S68 76 68 100Z" fill="#0B2A4A"/>
+    <path d="M40 17C24 17 18 31 19 45C20 60 16 68 16 74C30 84 52 84 64 74C63 68 60 60 61 45C62 31 56 17 40 17Z" fill="#E5525F"/>
+    <ellipse cx="40" cy="44" rx="13.500" ry="16" fill="#F3C39D"/>
+    <path d="M32 42q3-3 6 0M43 42q3-3 6 0M34 50q6.500 6 13 0" fill="none" stroke="#0B2A4A" stroke-width="2" stroke-linecap="round"/>
+    <path d="M54 100C54 88 62 83 73 83S92 88 92 100Z" fill="#FFCB2E"/>
+    <circle cx="73" cy="70" r="14" fill="#F3C39D"/>
+    <path d="M58 70C57 58 64 53 73 53S89 58 88 70C84 66 82 63 80 62C74 66 64 65 58 70Z" fill="#3A2418"/>
+    <path d="M66 71q2.500-2.500 5 0M76 71q2.500-2.500 5 0M68 76q5 5 10 0" fill="none" stroke="#0B2A4A" stroke-width="1.800" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="mug" viewBox="0 0 130 112">
+    <path d="M88 32h10a20 20 0 0 1 20 20v4a22 22 0 0 1-22 22h-8" fill="none" stroke="#0B2A4A" stroke-width="16"/>
+    <path d="M88 32h10a20 20 0 0 1 20 20v4a22 22 0 0 1-22 22h-8" fill="none" stroke="#fff" stroke-width="10"/>
+    <path d="M6 14V92Q6 109 24 109H74Q92 109 92 92V14Z" fill="#fff" stroke="#0B2A4A" stroke-width="3"/>
+    <path d="M80 18H90.500V92Q90.500 107 76 107.500Q82 100 80 88Z" fill="#DCE8F2"/>
+    <ellipse cx="49" cy="14" rx="43" ry="10" fill="#fff" stroke="#0B2A4A" stroke-width="3"/>
+    <ellipse cx="49" cy="16" rx="35" ry="6" fill="#7A4A2B"/>
+    <use href="#pic" x="19" y="35" width="58" height="58"/>
+  </symbol>
+  <symbol id="wa" viewBox="0 0 24 24">
+    <path d="M12 2.500a9.500 9.500 0 0 0-8.200 14.300L2.500 21.500l4.800-1.300A9.500 9.500 0 1 0 12 2.500Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M8.900 7.300c-.6 0-1.500.8-1.500 2.100 0 3 4.200 7.200 7.200 7.200 1.300 0 2.100-.9 2.100-1.500 0-.4-2-1.500-2.400-1.500s-.9 1.100-1.300 1.100c-.7 0-3.100-2.400-3.100-3.100 0-.4 1.100-.9 1.100-1.300S9.400 7.300 8.900 7.300Z" fill="currentColor"/>
+  </symbol>
+</svg>
+
+<header>
+  <div class="wrap">
+    <img src="/assets/logo.png" alt="ShriShop" width="164" height="120">
+    <div class="lang" role="group" aria-label="اللغة / Langue">
+      <button type="button" data-lang="ar" lang="ar-MA">الدارجة</button>
+      <button type="button" data-lang="fr" lang="fr">Français</button>
     </div>
   </div>
+</header>
 
-  <!-- Footer -->
-  <footer class="bg-brand-950 text-slate-300 pt-16 pb-12 border-t border-brand-800">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-brand-800 text-xs">
-
-        <!-- Brand Description -->
-        <div class="space-y-4">
-          <a href="#" class="flex items-center gap-2">
-            <img src="assets/logo.png" alt="Logo shrishop.online" class="h-12 w-auto object-contain">
-          </a>
-          <p class="text-slate-400 leading-relaxed" data-i18n="footerDesc">
-            متجرك المفضل بالمغرب لابتكار وتخصيص الكؤوس السيراميكية. تصميم جرافيكي مجاني، تأكيد عبر الواتساب والدفع عند الاستلام.
-          </p>
-          <div class="flex items-center gap-3 pt-2">
-            <a href="https://wa.me/212693360625" target="_blank" class="w-8 h-8 rounded-full bg-emerald-800/80 flex items-center justify-center hover:bg-emerald-600 text-white transition-colors">
-              <i data-lucide="message-circle" class="w-4 h-4"></i>
-            </a>
-            <a href="#" class="w-8 h-8 rounded-full bg-brand-900 flex items-center justify-center hover:bg-brand-500 text-white transition-colors">
-              <i data-lucide="instagram" class="w-4 h-4"></i>
-            </a>
-            <a href="#" class="w-8 h-8 rounded-full bg-brand-900 flex items-center justify-center hover:bg-brand-500 text-white transition-colors">
-              <i data-lucide="facebook" class="w-4 h-4"></i>
-            </a>
-          </div>
-        </div>
-
-        <div>
-          <h4 class="text-white font-bold uppercase tracking-wider mb-4" data-i18n="navTitle">روابط سريعة</h4>
-          <ul class="space-y-2 text-slate-400">
-            <li><a href="#concept" class="hover:text-white transition-colors" data-i18n="navConcept">فكرتنا</a></li>
-            <li><a href="#exemples" class="hover:text-white transition-colors" data-i18n="navExemples">نماذج وأفكار</a></li>
-            <li><a href="#formulaire-commande" class="hover:text-white transition-colors" data-i18n="navCreate">صمم كوبك</a></li>
-            <li><a href="#garanties" class="hover:text-white transition-colors" data-i18n="navQuality">جودة السيراميك</a></li>
-            <li><a href="#avis" class="hover:text-white transition-colors" data-i18n="navReviews">آراء العملاء</a></li>
-          </ul>
-        </div>
-
-        <div>
-          <h4 class="text-white font-bold uppercase tracking-wider mb-4" data-i18n="b2bHeading">طلبات الشركات والمؤسسات B2B</h4>
-          <p class="text-slate-400 leading-relaxed mb-3" data-i18n="b2bDesc">
-            هل ترغب في طباعة كؤوس مخصصة بشعار شركتك لموظفيك أو فعالياتك المهنية؟
-          </p>
-          <a href="https://wa.me/212693360625?text=Bonjour!%20Je%20souhaite%20un%20devis%20pour%20des%20mugs%20entreprise%20sur%20shrishop.online" target="_blank" class="text-accent-cyan font-bold hover:underline flex items-center gap-1" data-i18n="b2bLink">
-            طلب عرض سعر للشركات ←
-          </a>
-        </div>
-
-        <div>
-          <h4 class="text-white font-bold uppercase tracking-wider mb-4" data-i18n="shippingHeading">الشحن والتوصيل بالمغرب</h4>
-          <ul class="space-y-2 text-slate-400">
-            <li data-i18n="shippingCasablanca">• Casablanca et Rabat : sous 24 à 48 h</li>
-            <li data-i18n="shippingOtherCities">• Marrakech, Tanger, Fès et autres villes : sous 48 à 72 h</li>
-            <li data-i18n="shippingPayment">• Paiement en espèces à la livraison</li>
-          </ul>
-        </div>
-
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-pic">
+        <img src="/assets/mugs/mug-couple.webp" width="600" height="600" fetchpriority="high" alt="كاس بيض فيه تصويرة ديال العائلة" data-fr-alt="Mug blanc avec une photo de famille">
+        <div class="tag"><span>80</span><small data-fr="DH">درهم</small></div>
       </div>
-
-      <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-slate-500 text-xs text-center sm:text-left">
-        <p data-i18n="copyright">© 2026 shrishop.online - Tous droits réservés. Fait pour le Maroc 🇲🇦</p>
-        <p class="mt-2 sm:mt-0" data-i18n="customerService">Service client sur WhatsApp : +212 6 93 36 06 25</p>
+      <div>
+        <h1 data-fr="Votre photo sur un mug">تصويرتك فوق الكاس</h1>
+        <p data-fr="Envoyez-nous votre photo. On prépare le design gratuitement et on livre chez vous. Vous payez à la réception.">صيفط لينا تصويرتك. نصاوبو ليك الديزاين فابور، ونوصلو ليك الكاس حتى للدار. كتخلص ملي يوصلك.</p>
+        <div class="cta">
+          <a class="btn" href="#order" data-fr="Commander mon mug">طلب الكاس ديالك</a>
+          <a class="btn line wa-link" target="_blank" rel="noopener" href="https://wa.me/212693360625"><svg aria-hidden="true"><use href="#wa"/></svg><span data-fr="Une question ? WhatsApp">عندك سؤال؟ واتساب</span></a>
+        </div>
       </div>
     </div>
-  </footer>
+  </section>
 
-  <!-- Application Logic -->
-  <script>
-    // State management: Base price of 80 DH
-    const FIXED_PRICE_PER_MUG = 80;
+  <section>
+    <div class="wrap">
+      <h2 data-fr="Comment ça marche ?">كيفاش كتخدم؟</h2>
+      <ol class="steps">
+        <li>
+          <svg viewBox="0 0 320 240" aria-hidden="true">
+            <rect width="320" height="240" fill="#DDEFFB"/>
+            <rect x="92" y="18" width="136" height="260" rx="22" fill="#0B2A4A"/>
+            <rect x="100" y="28" width="120" height="250" rx="14" fill="#F3EDE4"/>
+            <path d="M100 42a14 14 0 0 1 14-14h92a14 14 0 0 1 14 14v16H100Z" fill="#0E7A43"/>
+            <circle cx="116" cy="43" r="8" fill="#fff"/><rect x="130" y="39" width="50" height="8" rx="4" fill="#fff"/>
+            <rect x="118" y="72" width="94" height="104" rx="12" fill="#BFEBCB"/>
+            <use href="#pic" x="124" y="78" width="82" height="82"/>
+            <path d="M184 168l4 4 7-8M191 171l1 1 7-8" fill="none" stroke="#0A6EBD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="106" y="188" width="70" height="26" rx="12" fill="#fff"/><rect x="116" y="198" width="48" height="6" rx="3" fill="#C9D8E5"/>
+          </svg>
+          <h3><b>1</b><span data-fr="Vous envoyez la photo">صيفط التصويرة</span></h3>
+          <p data-fr="Commandez ici, puis envoyez votre photo sur WhatsApp. Une photo de téléphone suffit.">طلب من هنا، ومن بعد صيفط تصويرتك فواتساب. تصويرة ديال التيليفون كافية.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 320 240" aria-hidden="true">
+            <rect width="320" height="240" fill="#FFF0BF"/>
+            <path d="M36 40a18 18 0 0 1 18-18h152a18 18 0 0 1 18 18v106a18 18 0 0 1-18 18H60l-24 16Z" fill="#fff"/>
+            <use href="#mug" x="60" y="34" width="140" height="120"/>
+            <path d="M154 176h112a16 16 0 0 1 16 16v38l-20-10H154a16 16 0 0 1-16-16v-12a16 16 0 0 1 16-16Z" fill="#0E7A43"/>
+            <text x="210" y="206" text-anchor="middle" fill="#fff" font-family="Baloo Bhaijaan 2, sans-serif" font-weight="800" font-size="22" data-fr="Parfait !">واعر، طبعوه!</text>
+          </svg>
+          <h3><b>2</b><span data-fr="Vous validez le design">شوف الديزاين</span></h3>
+          <p data-fr="On vous montre le design avant l'impression. Un détail à changer ? On le change gratuitement.">كنوريوك الديزاين قبل ما نطبعو. ما عجبكش شي حاجة؟ نبدلوها ليك فابور.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 320 240" aria-hidden="true">
+            <rect width="320" height="240" fill="#D6F2E2"/>
+            <path d="M52 122L82 100H196L226 122Z" fill="#9A6536"/>
+            <use href="#mug" x="78" y="28" width="132" height="114"/>
+            <path d="M52 122H226V222H52Z" fill="#D99F62"/>
+            <path d="M52 122L30 146L54 154L76 122ZM226 122L248 146L224 154L202 122Z" fill="#C2854A"/>
+            <rect x="126" y="122" width="26" height="36" fill="#F3D9B4"/>
+            <g transform="rotate(-9 244 186)">
+              <rect x="190" y="156" width="108" height="60" rx="8" fill="#0E7A43" stroke="#fff" stroke-width="4"/>
+              <circle cx="244" cy="186" r="22" fill="#BFEBCB"/>
+              <text x="244" y="195" text-anchor="middle" fill="#0B2A4A" font-family="Baloo Bhaijaan 2, sans-serif" font-weight="800" font-size="25">80</text>
+            </g>
+          </svg>
+          <h3><b>3</b><span data-fr="Vous recevez et payez">شد الكاس وخلص</span></h3>
+          <p data-fr="Livraison partout au Maroc. Vous payez en espèces quand le colis arrive.">كنوصلو لجميع المدن ديال المغرب. كتخلص كاش ملي توصلك الكومند.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
 
-    let currentOrder = {
-      model: 'blanc',
-      unitPrice: FIXED_PRICE_PER_MUG,
-      quantity: 1
-    };
+  <section class="ideas">
+    <div class="wrap">
+      <h2 data-fr="Que mettre sur votre mug ?">شنو تقدر دير فوق الكاس؟</h2>
+      <div class="pics">
+        <figure class="wide"><img loading="lazy" src="/assets/mugs/mug-hero.webp" width="800" height="472" alt="جوج كيسان فيهم تصاور ديال السفر" data-fr-alt="Deux mugs avec des photos de voyage"><figcaption data-fr="Un souvenir de voyage">ذكرى ديال شي سفر</figcaption></figure>
+        <figure class="wide"><img loading="lazy" src="/assets/mugs/mug-gift.webp" width="600" height="429" alt="كاس مكتوبة فيه جملة" data-fr-alt="Mug avec une phrase imprimée"><figcaption data-fr="Une phrase que vous aimez">شي هضرة كتعجبك</figcaption></figure>
+        <figure><img loading="lazy" src="/assets/mugs/mug-magic.webp" width="600" height="600" alt="كيسان فيهم تصويرة ديال كوبل وتاريخ" data-fr-alt="Mugs avec une photo de couple et une date"><figcaption data-fr="Votre couple et une date">تصويرة الكوبل مع التاريخ</figcaption></figure>
+        <figure><img loading="lazy" src="/assets/mugs/mug-family.webp" width="600" height="600" alt="كاس فيه تصويرة ديال العائلة والسمية" data-fr-alt="Mug avec une photo de famille et le nom"><figcaption data-fr="La famille et son nom">العائلة والسمية ديالها</figcaption></figure>
+        <figure><img loading="lazy" src="/assets/mugs/mug-color.webp" width="600" height="600" alt="كيسان فيهم بزاف ديال التصاور" data-fr-alt="Mugs avec plusieurs photos"><figcaption data-fr="Plusieurs photos ensemble">بزاف ديال التصاور مجموعين</figcaption></figure>
+      </div>
+    </div>
+  </section>
 
-    document.addEventListener('DOMContentLoaded', () => {
-      lucide.createIcons();
-      initMobileNav();
-      recalculatePrice();
-      startCountdownTimer();
-      startSocialProofLoop();
+  <section class="order" id="order">
+    <div class="wrap">
+      <h2 style="text-align:center" data-fr="Commandez votre mug">طلب الكاس ديالك</h2>
+      <form id="form" novalidate>
+        <fieldset>
+          <legend data-fr="Combien de mugs ?">شحال من كاس بغيتي؟</legend>
+          <div class="packs">
+            <label><input type="radio" name="pack" value="1" checked>
+              <svg viewBox="0 0 130 112" aria-hidden="true"><use href="#mug"/></svg>
+              <span data-fr="1 mug">كاس واحد</span><strong data-dh="80"></strong></label>
+            <label><input type="radio" name="pack" value="2">
+              <svg viewBox="0 0 200 172" aria-hidden="true"><use href="#mug" x="66" y="8" width="130" height="112"/><use href="#mug" x="4" y="56" width="130" height="112"/></svg>
+              <span data-fr="2 mugs">جوج كيسان</span><strong data-dh="150"></strong><em data-fr="−10 DH">وفّر 10</em></label>
+            <label><input type="radio" name="pack" value="3">
+              <svg viewBox="0 0 260 172" aria-hidden="true"><use href="#mug" x="68" y="2" width="130" height="112"/><use href="#mug" x="0" y="58" width="130" height="112"/><use href="#mug" x="128" y="58" width="130" height="112"/></svg>
+              <span data-fr="3 mugs">3 كيسان</span><strong data-dh="200"></strong><em data-fr="−40 DH">وفّر 40</em></label>
+          </div>
+          <div class="more">
+            <span data-fr="Il vous en faut plus ?">بغيتي كثر؟</span>
+            <div class="step" dir="ltr">
+              <button type="button" data-step="-1" aria-label="نقص" data-fr-label="Moins">−</button>
+              <output id="qty">1</output>
+              <button type="button" data-step="1" aria-label="زيد" data-fr-label="Plus">+</button>
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="fields">
+          <label class="f"><span data-fr="Votre nom">السمية</span>
+            <input id="name" autocomplete="name" placeholder="مثلا: كريم العلمي" data-fr-placeholder="Ex : Karim Alami"></label>
+          <label class="f"><span data-fr="Votre numéro WhatsApp">النمرة ديال الواتساب</span>
+            <input id="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="06 12 34 56 78"></label>
+          <label class="f"><span data-fr="Votre ville">المدينة</span>
+            <input id="city" autocomplete="address-level2" placeholder="مثلا: كازا" data-fr-placeholder="Ex : Casablanca"></label>
+          <label class="f"><span data-fr="Votre adresse">العنوان</span>
+            <input id="address" autocomplete="street-address" placeholder="الحي، الزنقة، رقم الدار" data-fr-placeholder="Quartier, rue, numéro"></label>
+        </div>
+
+        <p class="err" id="err" role="alert"></p>
+        <button class="btn" id="submit" type="submit"></button>
+        <p class="note" data-fr="Rien à payer maintenant. Vous payez à la réception.">ما كتخلص والو دابا. كتخلص ملي يوصلك.</p>
+      </form>
+    </div>
+  </section>
+
+  <section class="faq">
+    <div class="wrap">
+      <h2 data-fr="Vos questions">أسئلة كيتعاودو</h2>
+      <details open><summary data-fr="Quand vais-je le recevoir ?">فوقاش غيوصلني؟</summary>
+        <p data-fr="Casablanca et Rabat : 24 à 48 h. Autres villes : 48 à 72 h.">كازا والرباط: بين 24 و48 ساعة. المدن لخرين: بين 48 و72 ساعة.</p></details>
+      <details><summary data-fr="Et s'il arrive cassé ?">وإلا وصلني مهرّس؟</summary>
+        <p data-fr="On vous en envoie un nouveau, gratuitement.">نصيفطو ليك واحد جديد فابور.</p></details>
+      <details><summary data-fr="Il passe au micro-ondes et au lave-vaisselle ?">واش كيدوز فالميكروويف والماكينة ديال الماعن؟</summary>
+        <p data-fr="Oui, les deux. C'est un mug en céramique de 330 ml.">إيه، بجوج. الكاس سيراميك وكيهز 330 مل.</p></details>
+      <details><summary data-fr="C'est pour offrir ?">بغيتيه كادو؟</summary>
+        <p data-fr="Dites-le-nous sur WhatsApp : on le prépare dans une boîte cadeau avec une carte.">قولها لينا فواتساب، ونوجدوه ليك فعلبة ديال الكادو مع كارط.</p></details>
+      <details><summary data-fr="Vous faites des mugs pour les entreprises ?">كتصاوبو الكيسان للشركات؟</summary>
+        <p data-fr="Oui, avec votre logo. Écrivez-nous sur WhatsApp pour avoir un prix.">إيه، باللوگو ديالكم. كتبو لينا فواتساب ونعطيوكم الثمن.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span><span data-fr="WhatsApp :">واتساب:</span> <a class="wa-link" target="_blank" rel="noopener" href="https://wa.me/212693360625"><bdi dir="ltr">06 93 36 06 25</bdi></a></span>
+    <span>© 2026 shrishop.online</span>
+  </div>
+</footer>
+
+<div class="bar off" id="bar">
+  <a class="btn" href="#order" data-fr="Commander · 80 DH">طلب دابا · 80 درهم</a>
+  <a class="btn wa wa-link" target="_blank" rel="noopener" href="https://wa.me/212693360625" aria-label="WhatsApp"><svg aria-hidden="true"><use href="#wa"/></svg></a>
+</div>
+
+<dialog id="done" aria-labelledby="done-title">
+  <svg class="big" viewBox="0 0 130 112" aria-hidden="true"><use href="#mug"/></svg>
+  <h2 id="done-title" data-fr="Commande reçue !">وصلاتنا الكومند!</h2>
+  <p id="done-text"></p>
+  <a class="btn wa" id="done-wa" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#wa"/></svg><span data-fr="Envoyer ma photo">صيفط التصويرة</span></a>
+  <button type="button" class="close" id="done-close" data-fr="Plus tard">من بعد</button>
+</dialog>
+
+<script>
+(function () {
+  var WHATSAPP = '212693360625';
+  var T = {
+    ar: {
+      title: 'ShriShop | تصويرتك فوق الكاس',
+      desc: 'صيفط لينا تصويرتك، نصاوبو ليك الديزاين فابور ونوصلو ليك الكاس حتى للدار. كتخلص ملي يوصلك.',
+      dh: function (n) { return n + ' درهم'; },
+      submit: 'أكد الطلب', sending: 'صبر شوية...',
+      fill: 'عمّر هاد الخانة عافاك', phone: 'النمرة ما شي هي هاديك. كتبها بحال: 0612345678',
+      fail: 'ما تسجلش الطلب. عاود جرب، ولا كتب لينا فواتساب.',
+      hello: 'السلام عليكم، بغيت كاس فيه التصويرة ديالي.',
+      done: function (o) { return 'شكرا ' + o.name + '! بقات غير حاجة وحدة: صيفط لينا التصويرة فواتساب باش نبداو الديزاين.'; },
+      msg: function (o) { return 'السلام عليكم، درت الكومند رقم ' + o.id + '\nالسمية: ' + o.name + '\nالمدينة: ' + o.city + '\nعدد الكيسان: ' + o.quantity + '\nالمجموع: ' + o.total + ' درهم\n\nها هي التصويرة ديالي:'; }
+    },
+    fr: {
+      title: 'ShriShop | Votre photo sur un mug',
+      desc: 'Envoyez votre photo, on prépare le design gratuitement et on livre partout au Maroc. Paiement à la réception.',
+      dh: function (n) { return n + ' DH'; },
+      submit: 'Confirmer', sending: 'Un instant...',
+      fill: 'Merci de remplir ce champ', phone: 'Ce numéro semble incorrect. Exemple : 0612345678',
+      fail: "La commande n'est pas passée. Réessayez ou écrivez-nous sur WhatsApp.",
+      hello: 'Bonjour, je voudrais un mug avec ma photo.',
+      done: function (o) { return 'Merci ' + o.name + ' ! Dernière chose : envoyez votre photo sur WhatsApp pour lancer le design.'; },
+      msg: function (o) { return 'Bonjour, commande n° ' + o.id + '\nNom : ' + o.name + '\nVille : ' + o.city + '\nMugs : ' + o.quantity + '\nTotal : ' + o.total + ' DH\n\nVoici ma photo :'; }
+    }
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var all = function (s) { return [].slice.call(document.querySelectorAll(s)); };
+  var lang, qty = 1, busy = false, lastOrder = null, errorKey = null;
+
+  // Mêmes prix que server.js (/api/orders)
+  function price(n) { return n === 1 ? 80 : n === 2 ? 150 : 200 + (n - 3) * 65; }
+  function waUrl(text) { return 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(text); }
+
+  /* ---------- Langue ---------- */
+  // La darija d'origine est gardée en mémoire pour pouvoir y revenir.
+  var bindings = [];
+  all('[data-fr]').forEach(function (el) { bindings.push([el, 'textContent', el.textContent, el.getAttribute('data-fr')]); });
+  [['placeholder', 'placeholder'], ['alt', 'alt'], ['label', 'aria-label']].forEach(function (a) {
+    all('[data-fr-' + a[0] + ']').forEach(function (el) {
+      bindings.push([el, a[1], el.getAttribute(a[1]), el.getAttribute('data-fr-' + a[0])]);
     });
+  });
 
-    // -----------------------------------------------------------------
-    // Bilingual i18n Engine (French & Moroccan Arabic RTL)
-    // -----------------------------------------------------------------
-    const translations = {
-      fr: {
-        topBar: "Conception Graphique 100% Offerte : Envoyez votre idée ou photo, nos designers préparent votre design avant toute impression !",
-        scarcityBanner: "🔥 Ne ratez pas l'opportunité ! Commandez votre Mug avec le Design de votre choix — Conception Graphique Offerte !",
-        expireLabel: "⏱️ Expire dans :",
-        navConcept: "Notre Concept",
-        navExemples: "Modèles & Inspirations",
-        navCreate: "Créer mon Design",
-        navQuality: "Qualité Céramique",
-        navReviews: "Avis Clients",
-        ctaHeader: "🛒 Commander ✦",
-        heroBadge: "Pas besoin d'être graphiste : nous concevons tout pour vous !",
-        heroTitle1: "Donnez-nous votre idée,",
-        heroTitle2: "nous créons le design parfait pour votre mug.",
-        heroSub: "Souvenir de famille, photo de couple, citation café inspirante ou cadeau d'anniversaire ? Envoyez vos photos et textes : notre équipe graphique réalise votre design gratuitement. Vous validez sur WhatsApp avant toute impression !",
-        heroCtaMain: "Envoyer mes photos & passer commande",
-        heroCtaWa: "Échanger sur WhatsApp",
-        badge1: "Design Pro Sur-Mesure Offert",
-        badge2: "Livraison Rapide Partout au Maroc",
-        badge3: "Paiement à la livraison",
-        step1Label: "1. Choisissez la quantité (mugs en céramique de 330 ml)",
-        step1Tier: "Offre Spéciale & Remise Volume",
-        pack1Title: "1 Mug Personnalisé",
-        pack1Sub: "Impression haute définition + design offert",
-        pack2Title: "Pack 2 Mugs",
-        pack2Sub: "75 DH / pièce (Au lieu de 160 DH)",
-        pack2Save: "Économisez 10 DH",
-        pack3Title: "Pack 3 Mugs",
-        pack3Sub: "66 DH / pièce (Au lieu de 240 DH)",
-        pack3Save: "Économisez 40 DH",
-        step2Label: "2. Adresse de livraison & Contact WhatsApp",
-        photosNoteLabel: "Note",
-        photosNoteTiming: "Après l'enregistrement de la commande",
-        dropzoneMain: "Après l'envoi de votre commande, envoyez vos photos sur WhatsApp pour préparer le design.",
-        dropzoneSub: "Envoyez les photos et toute précision directement sur WhatsApp après la commande.",
-        orderSubmitting: "Enregistrement de la commande...",
-        qtyLabel: "Quantité souhaitée",
-        qtyTierSummary: "1 Mug = 80 DH | 2 Mugs = 150 DH | 3 Mugs = 200 DH",
-        totalLabel: "Total à régler",
-        nameLabel: "Nom Complet",
-        namePlaceholder: "Ex: Karim Benjelloun",
-        phoneLabel: "Numéro WhatsApp (Pour suivi & confirmation)",
-        phonePlaceholder: "06 XX XX XX XX",
-        cityLabel: "Ville",
-        cityPlaceholder: "Casablanca, Rabat, Marrakech, Tanger...",
-        addressLabel: "Adresse ou Quartier",
-        addressPlaceholder: "N° Rue, Quartier, Résidence...",
-        btnCodSubmit: "Valider la commande (Paiement à la livraison)",
-        pageTitle: "shrishop.online | Mugs personnalisés et design offert",
-        pageDescription: "Créez votre mug personnalisé avec un design graphique offert. Livraison partout au Maroc et paiement à la réception.",
-        b2bDesc: "Vous souhaitez faire imprimer des mugs personnalisés avec le logo de votre entreprise pour vos équipes ou vos événements professionnels ?",
-        b2bHeading: "Commandes pour entreprises (B2B)",
-        b2bLink: "Demander un devis professionnel ←",
-        b2bWhatsappMessage: "Bonjour ! Je souhaite un devis pour des mugs entreprise sur shrishop.online.",
-        badgeHD: "Impression haute définition et rendu net",
-        btnSelect: "Choisir ce modèle",
-        card1Desc: "Votre photo de couple préférée avec la date de votre mariage, de vos fiançailles ou de votre première rencontre, dans un style élégant et intemporel.",
-        card1Title: "Mug souvenir avec date",
-        card2Desc: "Envoyez de 2 à 4 photos de famille : nous les mettons en page et ajoutons le nom de votre famille.",
-        card2Title: "Mug collage photo de famille",
-        card3Desc: "Votre nom, votre message ou votre citation préférée, mis en valeur par une calligraphie élégante ou un style moderne.",
-        card3Title: "Mug avec citation et calligraphie",
-        card4Desc: "Un mug personnalisé livré dans un élégant coffret cadeau, avec une carte de vœux dédiée à vos proches.",
-        card4Title: "Coffret cadeau élégant",
-        conceptBadge: "Simple et pratique",
-        conceptHeading: "Comment commander sur shrishop.online ?",
-        conceptStep1Badge: "Des photos de téléphone de bonne qualité suffisent",
-        conceptStep1Desc: "Remplissez le formulaire en bas de page ou écrivez-nous directement sur WhatsApp en joignant vos photos (famille, couple, logo, citation préférée…).",
-        conceptStep1Title: "Envoyez vos photos et vos idées",
-        conceptStep2Badge: "Validation gratuite, sans engagement",
-        conceptStep2BadgeTitle: "Service offert",
-        conceptStep2Desc: "Notre designer améliore vos photos, ajuste les couleurs et la mise en page, puis vous envoie un aperçu sur WhatsApp. Vous pouvez demander des modifications jusqu'à obtenir le résultat souhaité.",
-        conceptStep2Title: "Validez et ajustez le design",
-        conceptStep3Badge: "Livraison sous 24 à 48 h partout au Maroc",
-        conceptStep3Desc: "Après votre validation, nous imprimons le mug à haute température pour garantir des couleurs durables, puis nous l'expédions dans un emballage protecteur. Vous payez à la livraison.",
-        conceptStep3Title: "Impression haute définition et livraison à domicile",
-        conceptSub: "Pas besoin de logiciel compliqué : nos designers créent le modèle idéal pour vous, sans frais supplémentaires.",
-        ctaMobile: "Créer mon mug (80 DH)",
-        floatingCommander: "🛒 Commander maintenant (80 DH)",
-        footerDesc: "Votre boutique au Maroc pour créer des mugs en céramique personnalisés. Design graphique offert, validation sur WhatsApp et paiement à la livraison.",
-        g1Desc: "Porcelaine blanche haute densité de 330 ml avec finition brillante pour faire ressortir les couleurs de vos photos.",
-        g1Title: "Céramique protégée en 3 couches",
-        g2Desc: "Grâce à une cuisson à haute température, les mugs conservent leur éclat et leurs couleurs, même après de nombreux lavages.",
-        g2Title: "Compatible micro-ondes et lave-vaisselle",
-        g3Desc: "Emballage renforcé et protection en polystyrène. Si votre mug arrive endommagé, nous le remplaçons gratuitement !",
-        g3Title: "Protection renforcée contre la casse",
-        g4Desc: "Nous n'imprimons votre mug qu'après votre entière validation du design.",
-        g4Title: "Votre validation avant impression",
-        galleryBadge: "Nos modèles les plus appréciés",
-        galleryHeading: "Choisissez votre modèle préféré",
-        gallerySub: "Découvrez les modèles les plus demandés chez shrishop.online. Cliquez sur un modèle pour commencer votre commande.",
-        mockupModel: "Mug en céramique 330 ml",
-        mockupTitle: "Un exemple réalisé dans notre atelier",
-        navTitle: "Liens rapides",
-        recapFree: "Offert",
-        recapStep1: "Envoyez votre photo ou votre texte",
-        recapStep1Sub: "Validation rapide sur WhatsApp",
-        rev1Text: "« Service excellent ! J'ai envoyé trois photos de notre voyage et le designer de shrishop m'a préparé un superbe modèle sur WhatsApp en moins d'une heure. La livraison à Casablanca a pris 48 heures. Je les recommande vivement ! »",
-        rev2Text: "« Le mug est arrivé : la céramique est de très bonne qualité et bien épaisse, l'impression est nette et les couleurs sont vives. Le livreur était aimable et rapide. Merci ! »",
-        rev3Text: "« J'ai profité de l'offre de deux mugs : un pour ma sœur et un pour moi, avec la photo de ma nièce. L'emballage était sûr et tout est arrivé intact. Merci à l'équipe shrishop ! »",
-        reviewsHeading: "Les avis de nos clients",
-        reviewsSub: "Nous créons et livrons des centaines de mugs personnalisés chaque mois partout au Maroc.",
-        shippingHeading: "Livraison partout au Maroc",
-        whyHeading: "Pourquoi choisir shrishop.online ?",
-        whySub: "Une céramique de qualité conçue pour vous accompagner au quotidien.",
-        workshopTitle: "Atelier sur mesure shrishop.online",
-        orderHeading: "Commandez votre mug personnalisé",
-        unitPriceDescription: "Prix unitaire : 80 DH par mug, avec conception graphique personnalisée offerte.",
-        singlePiece: "1 pièce",
-        pack1Price: "80 DH",
-        pack2Price: "150 DH",
-        pack2OldPrice: "160 DH",
-        pack3Price: "200 DH",
-        pack3OldPrice: "240 DH",
-        galleryOldPrice: "120 DH",
-        galleryPrice: "80 DH",
-        securityPayment: "Paiement à la réception du colis partout au Maroc",
-        securityNoOnlinePayment: "Aucun paiement en ligne requis aujourd'hui !",
-        modalPaymentLabel: "Mode de paiement :",
-        modalDesignLabel: "Validation du design :",
-        modalDesignValue: "100 % offerte avant impression",
-        modalClose: "Terminer",
-        modalWhatsAppHelp: "Envoyez ensuite vos photos et toute précision sur WhatsApp pour préparer le design.",
-        modalWhatsAppButton: "Envoyer mes photos sur WhatsApp",
-        modalHeading: "Commande enregistrée ! 🎉",
-        toastOfferInitial: "A commandé le pack de 2 mugs (150 DH) ☕",
-        toastTimeInitial: "Il y a 3 minutes",
-        fallbackName: "Client",
-        fallbackPhone: "Non renseigné",
-        fallbackCity: "Non renseignée",
-        fallbackAddress: "Non renseignée",
-        orderSubmitError: "Impossible d'enregistrer votre commande pour le moment. Veuillez réessayer.",
-        photosViaWhatsapp: "Je vais envoyer mes photos sur WhatsApp après la commande",
-        whatsappOrderTitle: "*NOUVELLE COMMANDE - SHRISHOP.ONLINE* ☕✨",
-        whatsappName: "*Nom :*",
-        whatsappPhone: "*WhatsApp :*",
-        whatsappCity: "*Ville :*",
-        whatsappAddress: "*Adresse :*",
-        whatsappProduct: "*Produit :*",
-        whatsappQuantity: "*Quantité :*",
-        whatsappTotal: "*Total :*",
-        whatsappPayment: "(Paiement à la livraison)",
-        whatsappPhotos: "*Photos :*",
-        whatsappPhotoNote: "(Merci de joindre les photos dans WhatsApp pour préparer le design.)",
-        whatsappGreeting: "Bonjour shrishop.online ! Je souhaite créer un mug personnalisé.",
-        modalSuccess: "Merci",
-        modalThanks: "Votre demande pour",
-        modalQty: "mug(s)",
-        modalDelivery: "avec livraison à",
-        modalSent: "a bien été transmise à notre atelier. Notre équipe vous contactera au",
-        modalConfirmation: "pour confirmer votre commande sous 2 h.",
-        orderProductName: "Mug personnalisé en céramique (330 ml, impression haute définition)",
-        altWorkshopMugs: "Exemple de mugs personnalisés réalisés dans notre atelier",
-        altCoupleMug: "Mug souvenir personnalisé pour un couple",
-        altFamilyMug: "Mug personnalisé avec photos de famille",
-        altQuoteMug: "Mug personnalisé avec citation",
-        altGiftMug: "Mug personnalisé dans son coffret cadeau",
-        altMugExample: "Exemple de mug personnalisé",
-        toastNameInitial: "Khadija de Casablanca",
-        whatsappTitle: "Contacter notre équipe sur WhatsApp",
-        reviewer1Name: "Salma Berrada",
-        reviewer1Detail: "Casablanca • Mug souvenir pour couple",
-        reviewer2Name: "Omar Idrissi",
-        reviewer2Detail: "Rabat • Mug avec citation personnalisée",
-        reviewer3Name: "Houda Chraibi",
-        reviewer3Detail: "Marrakech • Pack familial de deux mugs",
-        modalPayment: "Paiement à la livraison",
-        shippingCasablanca: "• Casablanca et Rabat : sous 24 à 48 h",
-        shippingOtherCities: "• Marrakech, Tanger, Fès et autres villes : sous 48 à 72 h",
-        shippingPayment: "• Paiement en espèces à la livraison",
-        copyright: "© 2026 shrishop.online - Tous droits réservés. Fait pour le Maroc 🇲🇦"
-      },
-      ar: {
-        topBar: "تصميم جرافيكي مجاني 100% : أرسل صورتك أو فكرتك وفريقنا يصمم لك الكوب بلمسة احترافية قبل أي طباعة!",
-        scarcityBanner: "🔥 لا تدع الفرصة تفوتك! اطلب كوبك المخصص بالتصميم الذي تحبه — التصميم الجرافيكي مجاني!",
-        expireLabel: "⏱️ ينتهي العرض خلال :",
-        navConcept: "فكرتنا",
-        navExemples: "نماذج وأفكار",
-        navCreate: "صمم كوبك",
-        navQuality: "جودة السيراميك",
-        navReviews: "آراء العملاء",
-        ctaHeader: "🛒 اطلب الآن ✦",
-        heroBadge: "لا تحتاج لأن تكون مصمماً : نحن نتكفل بجميع تفاصيل التصميم لك!",
-        heroTitle1: "أعطنا فكرتك أو صورتك،",
-        heroTitle2: "ونحن نصنع لك التصميم المثالي لكوبك.",
-        heroSub: "ذكرى عائلية، صورة ثنائي، عبارة ملهمة أو هدية عيد ميلاد؟ أرسل صورك ونصوصك: فريقنا الجرافيكي يتكفل بتصميم كوبك مجاناً وتؤكد الطلب عبر الواتساب قبل أي طباعة!",
-        heroCtaMain: "أرسل صوري وابدأ الطلب",
-        heroCtaWa: "تواصل عبر الواتساب",
-        badge1: "تصميم مخصص مجاني 100%",
-        badge2: "توصيل سريع لجميع مدن المغرب",
-        badge3: "الدفع عند الاستلام",
-        step1Label: "1. اختر الكمية (أكواب سيراميك عالية الدقة، سعة 330 مل)",
-        step1Tier: "عرض خاص وخصم الكميات",
-        pack1Title: "كوب مخصص واحد",
-        pack1Sub: "طباعة عالية الدقة وتصميم مجاني",
-        pack2Title: "باقة كوبين",
-        pack2Sub: "75 درهم للكوب (بدل 160 درهم)",
-        pack2Save: "وفر 10 دراهم",
-        pack3Title: "باقة 3 أكواب",
-        pack3Sub: "66 درهم للكوب (بدل 240 درهم)",
-        pack3Save: "وفر 40 درهماً",
-        step2Label: "2. عنوان التوصيل ورقم الواتساب",
-        photosNoteLabel: "ملاحظة",
-        photosNoteTiming: "بعد تسجيل الطلب",
-        dropzoneMain: "بعد إرسال الطلب، أرسل صورك عبر واتساب لتحضير التصميم.",
-        dropzoneSub: "أرسل الصور وأي تفاصيل مباشرة عبر واتساب بعد تسجيل الطلب.",
-        orderSubmitting: "جارٍ تسجيل الطلب...",
-        qtyLabel: "الكمية المطلوبة",
-        qtyTierSummary: "1 كوب = 80 درهم | 2 كؤوس = 150 درهم | 3 كؤوس = 200 درهم",
-        totalLabel: "المجموع الكلي",
-        nameLabel: "الاسم الكامل",
-        namePlaceholder: "مثال: كريم بنجلون",
-        phoneLabel: "رقم الواتساب (للمتابعة وتأكيد الطلب)",
-        phonePlaceholder: "06 •• •• •• ••",
-        cityLabel: "المدينة",
-        cityPlaceholder: "الدار البيضاء، الرباط، مراكش، طنجة...",
-        addressLabel: "العنوان أو الحي",
-        addressPlaceholder: "رقم الشارع، الحي، الإقامة...",
-        btnCodSubmit: "تأكيد الطلب (الدفع عند الاستلام)",
-        pageTitle: "shrishop.online | أكواب مخصصة وتصميم جرافيكي مجاني",
-        pageDescription: "خصص كوبك بتصميم جرافيكي مجاني. توصيل لجميع أنحاء المغرب والدفع عند الاستلام.",
-        b2bDesc: "هل ترغب في طباعة كؤوس مخصصة بشعار شركتك لموظفيك أو فعالياتك المهنية؟",
-        b2bHeading: "طلبات الشركات والمؤسسات",
-        b2bLink: "طلب عرض سعر للشركات ←",
-        badgeHD: "طباعة عالية الدقة والوضوح",
-        btnSelect: "أريد هذا التصميم",
-        card1Desc: "صورة الثنائي المفضلة مع تاريخ الزواج أو الخطوبة أو أول لقاء بأسلوب خط أنيق وخالد.",
-        card1Title: "كوب الذكريات والتاريخ المميز",
-        card2Desc: "أرسل من 2 إلى 4 صور عائلية ونحن ننسقها لك في تصميم متناسق مع كتابة اسم العائلة.",
-        card2Title: "كوب تجميعة الصور العائلية",
-        card3Desc: "اسمك، رسالتك أو عبارتك المفضلة مصممة بأسلوب فني وخط عربي أو عصري مميز.",
-        card3Title: "كوب عبارات وخط عربي فاخر",
-        card4Desc: "كوب مخصص يصلك في علبة هدايا أنيقة مع بطاقة تهنئة مخصصة لأحبائك.",
-        card4Title: "علبة هدايا وتغليف أنيق",
-        conceptBadge: "طريقتنا البسيطة",
-        conceptHeading: "كيف تطلب من shrishop.online؟",
-        conceptStep1Badge: "صور الهاتف مقبولة بجودة ممتازة",
-        conceptStep1Desc: "قم بتعبئة الاستمارة أسفل الصفحة أو راسلنا مباشرة عبر الواتساب مع إرفاق صورك (عائلة، ثنائي، شعار، عبارة مفضلة...).",
-        conceptStep1Title: "أرسل صورك وأفكارك",
-        conceptStep2Badge: "تأكيد مجاني 100% بدون مخاطرة",
-        conceptStep2BadgeTitle: "خدمة مجانية",
-        conceptStep2Desc: "يقوم مصممنا بتحسين صورك وضبط الألوان والتنسيق ثم يرسل لك التصميم لمعاينته عبر الواتساب. يمكنك طلب أي تعديل حتى ترضى تماماً!",
-        conceptStep2Title: "تأكيد وتعديل التصميم",
-        conceptStep3Badge: "شحن خلال 24 إلى 48 ساعة لكل المغرب",
-        conceptStep3Desc: "بعد موافقتك، نقوم بطباعة الكوب بدرجة حرارة عالية وضمان ثبات الألوان، ثم نشحنه لك في تغليف واقٍ ضد الكسر. وتدفع عند الاستلام.",
-        conceptStep3Title: "طباعة حرارية عالية الدقة والتوصيل إلى المنزل",
-        conceptSub: "لا داعي لاستخدام برامج معقدة! مصممونا يتكفلون بتجهيز التصميم المثالي لك بدون أي مصاريف إضافية.",
-        ctaMobile: "صمم كوبك (80 درهم فقط)",
-        floatingCommander: "🛒 اطلب الآن (80 درهم)",
-        footerDesc: "متجرك المفضل بالمغرب لابتكار وتخصيص الكؤوس السيراميكية. تصميم جرافيكي مجاني، تأكيد عبر الواتساب والدفع عند الاستلام.",
-        g1Desc: "بورسلين أبيض عالي الكثافة سعة 330 مل مع معالجة لمعان خاصة لإبراز دقة ألوان صورك.",
-        g1Title: "سيراميك بـ 3 طبقات حماية",
-        g2Desc: "مطبوع بدرجات حرارة عالية جداً، تحافظ الكؤوس على بريقها وألوانها حتى بعد مئات الغسلات.",
-        g2Title: "آمن في الميكروويف وغسالة الأطباق",
-        g3Desc: "تغليف مقوى وبوليستيريل واقٍ. إذا وصلك الكوب به أي ضرر، نعوضك بكوب جديد مجاناً!",
-        g3Title: "حماية مضاعفة ضد الكسر",
-        g4Desc: "لا نقوم بطباعة أي كوب إلا بعد موافقتك الكاملة على التصميم.",
-        g4Title: "ضمان الموافقة والرضا",
-        galleryBadge: "أكثر تصاميمنا إقبالاً",
-        galleryHeading: "اختر التصميم الذي يعجبك",
-        gallerySub: "إليك التصاميم الأكثر طلباً لدى shrishop.online. اضغط على أي نموذج لتعبئة الطلب مباشرة!",
-        mockupModel: "كوب سيراميك 330 مل",
-        mockupTitle: "نموذج حقيقي من ورشتنا",
-        navTitle: "روابط سريعة",
-        recapFree: "مجاناً",
-        recapStep1: "ترسل الصورة أو النص",
-        recapStep1Sub: "تأكيد سريع عبر الواتساب",
-        rev1Text: "« خدمة ممتازة ورائعة! أرسلت 3 صور من سفرتنا والمصمم جهز لي تصميماً رائعاً على الواتساب في أقل من ساعة. وصلني الطلب خلال 48 ساعة إلى الدار البيضاء. أنصح بهم بشدة! »",
-        rev2Text: "« الكوب وصلني بجودة سيراميك ممتازة وثقيلة، والطباعة واضحة جداً بألوان زاهية. الموزع كان محترماً وسريعاً. شكراً لكم! »",
-        rev3Text: "« استغليت عرض الكوبين وأهديت كوباً لأختي واحتفظت بالآخر مع صورة ابنة أختي. التغليف آمن ووصل كل شيء سليماً. شكراً للفريق! »",
-        reviewsHeading: "آراء عملائنا الكرام",
-        reviewsSub: "مئات الكؤوس المخصصة نقتنيها ونوصلها شهرياً لجميع أنحاء المغرب.",
-        shippingHeading: "الشحن والتوصيل بالمغرب",
-        whyHeading: "لماذا تختار shrishop.online؟",
-        whySub: "سيراميك عالي الجودة مصمم ليدوم معك يومياً.",
-        workshopTitle: "ورشة التصميم حسب الطلب في shrishop.online",
-        orderHeading: "اطلب كوبك المخصص",
-        unitPriceDescription: "سعر الكوب الواحد 80 درهماً، ويشمل تصميماً مجانياً حسب طلبك.",
-        singlePiece: "قطعة واحدة",
-        pack1Price: "80 درهماً",
-        pack2Price: "150 درهماً",
-        pack2OldPrice: "160 درهماً",
-        pack3Price: "200 درهماً",
-        pack3OldPrice: "240 درهماً",
-        galleryOldPrice: "120 درهماً",
-        galleryPrice: "80 درهماً",
-        securityPayment: "الدفع عند استلام الطلب في جميع أنحاء المغرب",
-        securityNoOnlinePayment: "لا حاجة إلى الدفع عبر الإنترنت اليوم!",
-        modalPaymentLabel: "طريقة الدفع:",
-        modalDesignLabel: "الموافقة على التصميم:",
-        modalDesignValue: "مجاناً قبل الطباعة",
-        modalClose: "إنهاء",
-        modalWhatsAppHelp: "أرسل بعد ذلك صورك وأي تفاصيل إضافية عبر واتساب لتحضير التصميم.",
-        modalWhatsAppButton: "أرسل صوري عبر واتساب",
-        modalHeading: "تم تسجيل الطلب! 🎉",
-        toastOfferInitial: "طلب باقة كوبين (150 درهماً) ☕",
-        toastTimeInitial: "قبل 3 دقائق",
-        fallbackName: "الزبون",
-        fallbackPhone: "غير محدد",
-        fallbackCity: "غير محددة",
-        fallbackAddress: "غير محدد",
-        orderSubmitError: "تعذر تسجيل طلبك حالياً. المرجو المحاولة مرة أخرى.",
-        photosViaWhatsapp: "سأرسل صوري عبر الواتساب بعد تسجيل الطلب",
-        whatsappOrderTitle: "*طلب جديد من متجر shrishop.online* ☕✨",
-        whatsappName: "*الاسم:*",
-        whatsappPhone: "*رقم الواتساب:*",
-        whatsappCity: "*المدينة:*",
-        whatsappAddress: "*العنوان:*",
-        whatsappProduct: "*المنتج:*",
-        whatsappQuantity: "*الكمية:*",
-        whatsappTotal: "*المجموع:*",
-        whatsappPayment: "(الدفع عند الاستلام)",
-        whatsappPhotos: "*الصور:*",
-        whatsappPhotoNote: "(يرجى إرفاق الصور في واتساب لتحضير التصميم)",
-        whatsappGreeting: "السلام عليكم، أرغب في تصميم كوب مخصص من متجر shrishop.online.",
-        modalSuccess: "شكراً",
-        modalThanks: "تم إرسال طلبك لشراء",
-        modalQty: "أكواب",
-        modalDelivery: "والتوصيل إلى",
-        modalSent: "إلى ورشتنا بنجاح. سنتواصل معك على الرقم",
-        modalConfirmation: "لتأكيد طلبك خلال ساعتين.",
-        orderProductName: "كوب سيراميك مخصص (330 مل، طباعة عالية الدقة)",
-        altWorkshopMugs: "أكواب مخصصة من تصميم ورشتنا",
-        altCoupleMug: "كوب تذكاري مخصص للثنائي",
-        altFamilyMug: "كوب مخصص بصور العائلة",
-        altQuoteMug: "كوب مخصص بعبارة جميلة",
-        altGiftMug: "كوب مخصص داخل علبة هدايا",
-        altMugExample: "مثال على كوب مخصص",
-        b2bWhatsappMessage: "السلام عليكم، أريد طلب عرض سعر لأكواب مخصصة للشركات من متجر shrishop.online.",
-        toastNameInitial: "خديجة من الدار البيضاء",
-        whatsappTitle: "تواصل مع فريقنا عبر الواتساب",
-        reviewer1Name: "سلمى برادة",
-        reviewer1Detail: "الدار البيضاء • كوب ذكريات الثنائي",
-        reviewer2Name: "عمر الإدريسي",
-        reviewer2Detail: "الرباط • كوب عبارات مخصص",
-        reviewer3Name: "هدى الشرايبي",
-        reviewer3Detail: "مراكش • عرض الكوبين للعائلة",
-        modalPayment: "الدفع عند الاستلام",
-        shippingCasablanca: "• الدار البيضاء والرباط: خلال 24 إلى 48 ساعة",
-        shippingOtherCities: "• مراكش، طنجة، فاس، وأقاليم أخرى: خلال 48 إلى 72 ساعة",
-        shippingPayment: "• الدفع نقداً عند الاستلام",
-        copyright: "© 2026 shrishop.online - جميع الحقوق محفوظة. صُمم للمغرب 🇲🇦"
-      }
-    };
+  function setLang(next) {
+    lang = next;
+    var fr = lang === 'fr', t = T[lang];
+    document.documentElement.lang = fr ? 'fr' : 'ar-MA';
+    document.documentElement.dir = fr ? 'ltr' : 'rtl';
+    document.title = t.title;
+    document.querySelector('meta[name="description"]').content = t.desc;
+    bindings.forEach(function (b) {
+      var v = fr ? b[3] : b[2];
+      if (b[1] === 'textContent') b[0].textContent = v; else b[0].setAttribute(b[1], v);
+    });
+    all('[data-dh]').forEach(function (el) { el.textContent = t.dh(el.getAttribute('data-dh')); });
+    all('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-lang') === lang); });
+    all('.wa-link').forEach(function (a) { a.href = waUrl(t.hello); });
+    $('err').textContent = errorKey ? t[errorKey] : '';
+    if (lastOrder) fillDone();
+    drawQty();
+  }
+  all('[data-lang]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var l = b.getAttribute('data-lang');
+      try { localStorage.setItem('lang', l); } catch (e) {}
+      var url = new URL(location.href);
+      if (url.searchParams.has('lang')) { url.searchParams.set('lang', l); history.replaceState(null, '', url); }
+      setLang(l);
+    });
+  });
 
-    let currentActiveLang = 'fr';
+  /* ---------- Quantité ---------- */
+  function drawQty() {
+    $('qty').textContent = qty;
+    all('[name="pack"]').forEach(function (r) { r.checked = Number(r.value) === qty; });
+    $('submit').textContent = busy ? T[lang].sending : T[lang].submit + ' · ' + T[lang].dh(price(qty));
+  }
+  all('[name="pack"]').forEach(function (r) { r.addEventListener('change', function () { qty = Number(r.value); drawQty(); }); });
+  all('[data-step]').forEach(function (b) {
+    b.addEventListener('click', function () { qty = Math.min(50, Math.max(1, qty + Number(b.getAttribute('data-step')))); drawQty(); });
+  });
 
-    function detectUserLang() {
-      return new URLSearchParams(window.location.search).get('lang') === 'ar' ? 'ar' : 'fr';
+  /* ---------- Commande ---------- */
+  // Accepte 06 12..., +212 6..., 00212 6... et les chiffres arabes. Renvoie 0XXXXXXXXX ou null.
+  function cleanPhone(v) {
+    var d = v.replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 1632; }).replace(/\D/g, '').replace(/^(00)?212/, '').replace(/^0/, '');
+    return /^[5-7]\d{8}$/.test(d) ? '0' + d : null;
+  }
+  function showError(key, input) {
+    errorKey = key;
+    $('err').textContent = key ? T[lang][key] : '';
+    ['name', 'phone', 'city', 'address'].forEach(function (id) { $(id).removeAttribute('aria-invalid'); });
+    if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); }
+  }
+  function fillDone() {
+    $('done-text').textContent = T[lang].done(lastOrder);
+    $('done-wa').href = waUrl(T[lang].msg(lastOrder));
+  }
+
+  $('form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (busy) return;
+    var o = { quantity: qty, total: price(qty) }, ids = ['name', 'phone', 'city', 'address'];
+    for (var i = 0; i < ids.length; i++) {
+      o[ids[i]] = $(ids[i]).value.trim();
+      if (!o[ids[i]]) return showError('fill', $(ids[i]));
+      if (ids[i] === 'phone' && !(o.phone = cleanPhone(o.phone))) return showError('phone', $('phone'));
     }
-
-    function toggleLanguage() {
-      const targetLang = currentActiveLang === 'fr' ? 'ar' : 'fr';
-      applyLanguage(targetLang);
-      const url = new URL(window.location.href);
-      url.searchParams.set('lang', targetLang);
-      window.history.replaceState(null, '', url);
-    }
-
-    function applyLanguage(lang) {
-      currentActiveLang = lang;
-      document.documentElement.lang = lang;
-      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-
-      const label = document.getElementById('lang-switch-label');
-      if (label) label.textContent = lang === 'fr' ? 'العربية' : 'الفرنسية';
-
-      const dict = translations[lang] || translations.fr;
-
-      document.querySelectorAll('[data-i18n]').forEach(el => {
-        const key = el.getAttribute('data-i18n');
-        if (dict[key] !== undefined) {
-          el.textContent = dict[key];
-        }
+    showError(null);
+    busy = true; $('submit').disabled = true; drawQty();
+    try {
+      var res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productType: 'custom_mug', name: o.name, phone: o.phone, city: o.city, address: o.address, quantity: o.quantity })
       });
-
-      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-        const key = el.getAttribute('data-i18n-placeholder');
-        if (dict[key] !== undefined) {
-          el.setAttribute('placeholder', dict[key]);
-        }
-      });
-
-      document.querySelectorAll('[data-i18n-alt]').forEach(el => {
-        const key = el.getAttribute('data-i18n-alt');
-        if (dict[key] !== undefined) {
-          el.setAttribute('alt', dict[key]);
-        }
-      });
-
-      document.title = dict.pageTitle;
-      document.querySelector('meta[name="description"]').setAttribute('content', dict.pageDescription);
-      recalculatePrice();
-      const b2bLink = document.querySelector('[data-i18n="b2bLink"]');
-      if (b2bLink) {
-        b2bLink.href = `https://wa.me/212693360625?text=${encodeURIComponent(dict.b2bWhatsappMessage)}`;
-      }
-      const greeting = encodeURIComponent(dict.whatsappGreeting);
-      document.getElementById('hero-whatsapp-link').href = `https://wa.me/212693360625?text=${greeting}`;
-      document.getElementById('floating-whatsapp-link').href = `https://wa.me/212693360625?text=${greeting}`;
-      document.getElementById('floating-whatsapp-link').title = dict.whatsappTitle;
+      var data = await res.json();
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      o.id = data.orderId;
+      lastOrder = o;
+      fbq('track', 'Purchase', { content_name: 'Mugs Personnalisés', value: o.total, currency: 'MAD' });
+      fbq('track', 'Lead');
+      fillDone();
+      $('done').showModal();
+      $('form').reset(); qty = 1;
+    } catch (err) {
+      console.error('Order failed:', err);
+      showError('fail');
+    } finally {
+      busy = false; $('submit').disabled = false; drawQty();
     }
+  });
+  $('done-wa').addEventListener('click', function () { fbq('track', 'Lead', { content_name: 'WhatsApp Order Mug' }); });
+  $('done-close').addEventListener('click', function () { $('done').close(); });
 
-    applyLanguage(detectUserLang());
+  // La barre du bas disparaît quand les boutons du haut ou le formulaire sont à l'écran
+  if ('IntersectionObserver' in window) {
+    var visible = new Set();
+    var watcher = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { visible[en.isIntersecting ? 'add' : 'delete'](en.target); });
+      $('bar').classList.toggle('off', visible.size > 0);
+    });
+    watcher.observe(document.querySelector('.cta'));
+    watcher.observe($('order'));
+  }
 
-    // Live Countdown Timer (14m 52s ticking down)
-    function startCountdownTimer() {
-      let secondsLeft = 14 * 60 + 52;
-      const timerEl = document.getElementById('countdown-timer');
-      if (!timerEl) return;
-
-      setInterval(() => {
-        if (secondsLeft > 0) secondsLeft--;
-        const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
-        const secs = String(secondsLeft % 60).padStart(2, '0');
-        timerEl.textContent = `00:${mins}:${secs}`;
-      }, 1000);
-    }
-
-    // Social Proof Sales Loop
-    const mugSalesData = [
-      {
-        fr: { name: 'Khadija de Casablanca', offer: 'A commandé le pack de 2 mugs (150 DH)', time: 'Il y a 2 minutes' },
-        ar: { name: 'خديجة من الدار البيضاء', offer: 'طلبت باقة كوبين (150 درهماً)', time: 'قبل دقيقتين' }
-      },
-      {
-        fr: { name: 'Youssef de Rabat', offer: 'A validé son design sur WhatsApp', time: 'Il y a 4 minutes' },
-        ar: { name: 'يوسف من الرباط', offer: 'وافق على التصميم عبر الواتساب', time: 'قبل 4 دقائق' }
-      },
-      {
-        fr: { name: 'Houda de Marrakech', offer: 'A commandé le pack de 3 mugs (200 DH)', time: 'Il y a 6 minutes' },
-        ar: { name: 'هدى من مراكش', offer: 'طلبت باقة 3 أكواب (200 درهماً)', time: 'قبل 6 دقائق' }
-      },
-      {
-        fr: { name: 'Mehdi de Tanger', offer: 'A confirmé sa commande', time: 'Il y a 3 minutes' },
-        ar: { name: 'مهدي من طنجة', offer: 'أكد طلبه', time: 'قبل 3 دقائق' }
-      },
-      {
-        fr: { name: 'Amine de Fès', offer: 'A commandé un mug souvenir (80 DH)', time: 'Il y a 1 minute' },
-        ar: { name: 'أمين من فاس', offer: 'طلب كوباً تذكارياً (80 درهماً)', time: 'قبل دقيقة' }
-      }
-    ];
-
-    let toastIndex = 0;
-    function showNextSalesToast() {
-      const toast = document.getElementById('salesToastMugs');
-      if (!toast) return;
-
-      const sale = mugSalesData[toastIndex % mugSalesData.length][currentActiveLang];
-      toastIndex++;
-
-      document.getElementById('toast-client-name').textContent = sale.name;
-      document.getElementById('toast-offer-name').textContent = sale.offer + ' ☕';
-      document.getElementById('toast-time').textContent = sale.time;
-
-      toast.classList.remove('opacity-0', 'translate-y-10', 'pointer-events-none');
-      toast.classList.add('opacity-100', 'translate-y-0');
-
-      setTimeout(() => {
-        closeSalesToastMugs();
-      }, 5000);
-    }
-
-    function closeSalesToastMugs() {
-      const toast = document.getElementById('salesToastMugs');
-      if (toast) {
-        toast.classList.remove('opacity-100', 'translate-y-0');
-        toast.classList.add('opacity-0', 'translate-y-10', 'pointer-events-none');
-      }
-    }
-
-    function startSocialProofLoop() {
-      setTimeout(() => {
-        showNextSalesToast();
-        setInterval(showNextSalesToast, 12000);
-      }, 3000);
-    }
-
-    // Tiered pricing calculation:
-    // 1 Mug = 80 DH
-    // 2 Mugs = 150 DH (Save 10 DH)
-    // 3 Mugs = 200 DH (Save 40 DH)
-    // 4+ Mugs = 200 + (qty - 3) * 65 DH
-    function calculateTieredPrice(qty) {
-      if (qty === 1) return { total: 80, savings: 0 };
-      if (qty === 2) return { total: 150, savings: 10 };
-      if (qty === 3) return { total: 200, savings: 40 };
-      const total = 200 + (qty - 3) * 65;
-      return { total, savings: (qty * 80) - total };
-    }
-
-    function selectPackQty(qty) {
-      currentOrder.quantity = qty;
-      document.getElementById('display-quantity').innerText = qty;
-
-      // Update pack card styles
-      [1, 2, 3].forEach(id => {
-        const card = document.getElementById('pack-card-' + id);
-        if (card) {
-          if (id === qty) {
-            card.classList.remove('border-brand-800', 'bg-brand-950/60');
-            card.classList.add('border-brand-400', 'bg-brand-800/90');
-          } else {
-            card.classList.remove('border-brand-400', 'bg-brand-800/90');
-            card.classList.add('border-brand-800', 'bg-brand-950/60');
-          }
-        }
-      });
-
-      recalculatePrice();
-    }
-
-    function modifyQty(change) {
-      currentOrder.quantity = Math.min(50, Math.max(1, currentOrder.quantity + change));
-      document.getElementById('display-quantity').innerText = currentOrder.quantity;
-      selectPackQty(currentOrder.quantity);
-    }
-
-    function recalculatePrice() {
-      const priceData = calculateTieredPrice(currentOrder.quantity);
-      const priceUnit = currentActiveLang === 'ar' ? ' درهماً' : ' DH';
-      document.getElementById('display-total-price').innerText = `${priceData.total}${priceUnit}`;
-
-      const savingsEl = document.getElementById('display-savings');
-      if (savingsEl) {
-        if (priceData.savings > 0) {
-          savingsEl.style.display = 'block';
-          savingsEl.innerText = currentActiveLang === 'ar'
-            ? `🎉 عرض خاص: وفّرت ${priceData.savings} درهماً!`
-            : `🎉 Offre spéciale : Économie de ${priceData.savings} DH !`;
-        } else {
-          savingsEl.style.display = 'none';
-        }
-      }
-    }
-
-    // -----------------------------------------------------------------
-    // Continue from an inspiration card to the order form.
-    // -----------------------------------------------------------------
-    function selectMugDesign() {
-      document.getElementById('formulaire-commande').scrollIntoView({ behavior: 'smooth' });
-    }
-
-    // -----------------------------------------------------------------
-    // Helper to extract form data
-    // -----------------------------------------------------------------
-    function getFormData() {
-      const dict = translations[currentActiveLang];
-      const name = document.getElementById('cust-name').value.trim() || dict.fallbackName;
-      const phone = document.getElementById('cust-phone').value.trim() || dict.fallbackPhone;
-      const city = document.getElementById('cust-city').value.trim() || dict.fallbackCity;
-      const address = document.getElementById('cust-address').value.trim() || dict.fallbackAddress;
-      const selectedModelName = dict.orderProductName;
-      const totalFormatted = document.getElementById('display-total-price').innerText;
-
-      return {
-        name,
-        phone,
-        city,
-        address,
-        selectedModelName,
-        quantity: currentOrder.quantity,
-        total: totalFormatted
-      };
-    }
-
-    // -----------------------------------------------------------------
-    // WhatsApp Direct Checkout
-    // -----------------------------------------------------------------
-    function checkoutViaWhatsApp() {
-      const data = getFormData();
-      const dict = translations[currentActiveLang];
-      const textMessage =
-`${dict.whatsappOrderTitle}
------------------------------------------
-👤 ${dict.whatsappName} ${data.name}
-📱 ${dict.whatsappPhone} ${data.phone}
-📍 ${dict.whatsappCity} ${data.city}
-🏠 ${dict.whatsappAddress} ${data.address}
-
-📦 ${dict.whatsappProduct} ${data.selectedModelName}
-🔢 ${dict.whatsappQuantity} ${data.quantity}
-💰 ${dict.whatsappTotal} ${data.total} ${dict.whatsappPayment}
-
-📷 ${dict.whatsappPhotos} ${dict.photosViaWhatsapp} ${dict.whatsappPhotoNote}`;
-
-      if (typeof fbq === 'function') {
-        fbq('track', 'Lead', { content_name: 'WhatsApp Order Mug' });
-      }
-
-      const encodedUrl = encodeURIComponent(textMessage);
-      window.open(`https://wa.me/212693360625?text=${encodedUrl}`, '_blank');
-    }
-
-    // -----------------------------------------------------------------
-    // Standard COD Form Submission Modal
-    // -----------------------------------------------------------------
-    let isSubmittingOrder = false;
-
-    async function handleFormSubmit(e) {
-      e.preventDefault();
-      if (isSubmittingOrder) return;
-      const data = getFormData();
-      const errorMessage = document.getElementById('order-form-error');
-      const submitButton = document.querySelector('#order-form button[type="submit"]');
-      const submitLabel = submitButton.querySelector('[data-i18n="btnCodSubmit"]');
-      errorMessage.classList.add('hidden');
-      isSubmittingOrder = true;
-      submitButton.disabled = true;
-      submitLabel.textContent = translations[currentActiveLang].orderSubmitting;
-
-      try {
-        const response = await fetch('/api/orders', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            productType: 'custom_mug',
-            name: data.name,
-            phone: data.phone,
-            city: data.city,
-            address: data.address,
-            quantity: data.quantity
-          })
-        });
-        const result = await response.json();
-        if (!response.ok) {
-          const error = new Error(`Order submission failed with status ${response.status}`);
-          error.code = result.code;
-          throw error;
-        }
-
-        if (typeof fbq === 'function') {
-          fbq('track', 'Purchase', { content_name: 'Mugs Personnalisés', currency: 'MAD' });
-          fbq('track', 'Lead');
-        }
-
-        const modalFeedback = document.getElementById('modal-feedback-message');
-        const dict = translations[currentActiveLang];
-        modalFeedback.innerHTML = currentActiveLang === 'ar'
-          ? `شكراً <strong>${data.name}</strong>! تم تسجيل طلبك بنجاح. طلبت <strong>${data.quantity} من الأكواب المخصصة (${data.total})</strong> مع التوصيل إلى <strong>${data.city}</strong>. سنتواصل معك على الرقم <strong>${data.phone}</strong> خلال ساعتين لتأكيد الطلب.`
-          : `${dict.modalSuccess} <strong>${data.name}</strong> ! ${dict.modalThanks} <strong>${data.quantity} ${dict.modalQty} (${data.total})</strong> ${dict.modalDelivery} <strong>${data.city}</strong> ${dict.modalSent} <strong>${data.phone}</strong> ${dict.modalConfirmation}`;
-
-        const modal = document.getElementById('confirmation-modal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      } catch (error) {
-        console.error('Error submitting custom mug order:', error);
-        const dict = translations[currentActiveLang];
-        errorMessage.textContent = dict.orderSubmitError;
-        errorMessage.classList.remove('hidden');
-      } finally {
-        isSubmittingOrder = false;
-        submitButton.disabled = false;
-        submitLabel.textContent = translations[currentActiveLang].btnCodSubmit;
-      }
-    }
-
-    function closeConfirmationModal() {
-      const modal = document.getElementById('confirmation-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-
-      document.getElementById('order-form').reset();
-      currentOrder.quantity = 1;
-      currentOrder.model = 'blanc';
-      currentOrder.unitPrice = FIXED_PRICE_PER_MUG;
-      document.getElementById('display-quantity').innerText = 1;
-      recalculatePrice();
-    }
-
-    // -----------------------------------------------------------------
-    // Mobile Navigation Toggle
-    // -----------------------------------------------------------------
-    function initMobileNav() {
-      const btn = document.getElementById('mobile-toggle-btn');
-      const dropdown = document.getElementById('mobile-dropdown');
-
-      btn.addEventListener('click', () => {
-        dropdown.classList.toggle('hidden');
-      });
-
-      document.querySelectorAll('.mob-link').forEach(link => {
-        link.addEventListener('click', () => {
-          dropdown.classList.add('hidden');
-        });
-      });
-    }
-  </script>
+  setLang(window.pageLang);
+})();
+</script>
 </body>
 </html>
