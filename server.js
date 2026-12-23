@@ -889,7 +889,7 @@ app.get('/api/admin/export-csv', authenticateAdmin, async (req, res) => {
 
     orders.forEach(o => {
       const escape = (str) => `"${(str || '').toString().replace(/"/g, '""')}"`;
-      csv += `${o.id},${escape(o.created_at)},${escape(o.phone)},${escape(o.name)},${escape(o.city)},${escape(o.address)},${o.quantity},${o.price},${escape(o.status)},${escape(o.notes)}\n`;
+      csv += `${o.id},${escape(o.created_at)},${escape(o.name)},${escape(o.phone)},${escape(o.city)},${escape(o.address)},${o.quantity},${o.price},${escape(o.status)},${escape(o.notes)}\n`;
     });
 
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
