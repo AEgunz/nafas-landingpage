@@ -211,8 +211,10 @@
       </div>
       <div class="alert" id="t-alert" hidden>
         <p></p>
+        <button class="btn main" id="money-report">صيفط شكاية ديريكت لـ Shiplayer</button>
+        <div class="ship" id="money-state" hidden></div>
         <div class="claim" role="group" aria-labelledby="claim-label">
-          <span id="claim-label">انسخ رسالة لـ Shiplayer بـ:</span>
+          <span id="claim-label">ولا انسخ الرسالة بـ:</span>
           <button class="btn" data-claim="ar" lang="ar">العربية</button>
           <button class="btn" data-claim="fr" lang="fr">Français</button>
           <button class="btn" data-claim="en" lang="en">English</button>
@@ -293,7 +295,7 @@
 </dialog>
 
 <dialog id="d-report">
-  <h2>شكاية على الطرد</h2>
+  <h2><span data-about="parcel">شكاية على الطرد</span><span data-about="money">شكاية على الفلوس المعطلة</span></h2>
   <form>
     <div class="claim" role="group" aria-labelledby="report-lang">
       <span id="report-lang">لغة الشكاية:</span>
@@ -466,6 +468,10 @@
     "نقص بوحدو مع الطلبات": "Reduce automatically with orders",
     "هاد الأثمنة كيتعمرو بوحدهم ملي كتزيد طلب بيدك. الأثمنة اللي فالموقع ما كيتبدلوش من هنا.": "These prices fill in automatically when you add an order by hand. Website prices are not changed from here.",
     "واتساب": "WhatsApp",
+    "صيفط شكاية ديريكت لـ Shiplayer": "Send a complaint to Shiplayer",
+    "شكاية على الفلوس المعطلة": "Complaint about overdue money",
+    "كاينة شكاية محلولة على الفلوس من قبل.": "There is already an open complaint about the money.",
+    "ما بقات حتى فلوس معطلة.": "There is no overdue money any more.",
     "التطبيق والإشعارات": "App and notifications",
     "1. التطبيق فهاد الجهاز": "1. App on this device",
     "2. الإشعارات": "2. Notifications",
@@ -507,7 +513,7 @@
     "تصاوب نهار": "created on",
     "ما بقى حتى طرد متأخر هنا.": "No late parcels left here.",
     "حوايج جداد فالتتبع": "updates in Tracking",
-    "انسخ رسالة لـ Shiplayer بـ:": "Copy a message to Shiplayer in:",
+    "ولا انسخ الرسالة بـ:": "Or copy the message in:",
     "الرسالة تنسخات. لصقها فالإيميل ولا الشات ديال Shiplayer.": "Message copied. Paste it in an email or chat to Shiplayer.",
     "الرسالة ما تنسخاتش. عاود جرب.": "The message was not copied. Try again.",
     "واش بغيتي تخرج؟": "Sign out?",
@@ -819,6 +825,7 @@
     }
   };
   var rf = $('d-report').querySelector('form'), reporting = null;
+  var MONEY = {}; // à la place d'un colis : la réclamation porte sur l'argent en retard
   function dmy(d) { return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); }
   function canReport(p) { return groupOf(p) === 'fix' || Boolean(lateOf(p)); }
   function reportText(p, l) {
@@ -832,32 +839,38 @@
   }
   function setReportLang(l) {
     localStorage.setItem('admin_report_lang', l);
-    rf.elements.text.value = reportText(reporting, l);
+    rf.elements.text.value = reporting === MONEY ? claimText(l) : reportText(reporting, l);
     rf.elements.text.dir = l === 'ar' ? 'rtl' : 'ltr';
     rf.querySelectorAll('[data-report-lang]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.reportLang === l); });
   }
   rf.addEventListener('click', function (e) {
     var b = e.target.closest('[data-report-lang]'); if (b) setReportLang(b.dataset.reportLang);
   });
-  $('t-list').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-report]'); if (!b) return;
-    var ref = b.closest('[data-ref]').dataset.ref;
-    reporting = track.parcels.find(function (p) { return p.ref === ref; });
+  function openReport(what) {
+    reporting = what;
+    $('d-report').querySelectorAll('[data-about]').forEach(function (s) { s.hidden = (s.dataset.about === 'money') !== (what === MONEY); });
     rf.querySelector('.err').textContent = '';
     setReportLang(REPORT[localStorage.getItem('admin_report_lang')] ? localStorage.getItem('admin_report_lang') : 'fr');
     $('d-report').showModal();
+  }
+  $('t-list').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-report]'); if (!b) return;
+    var ref = b.closest('[data-ref]').dataset.ref;
+    openReport(track.parcels.find(function (p) { return p.ref === ref; }));
   });
+  $('money-report').addEventListener('click', function () { openReport(MONEY); });
   rf.addEventListener('submit', async function (e) {
     e.preventDefault();
     var btn = rf.querySelector('.main'), err = rf.querySelector('.err'); if (btn.disabled) return; err.textContent = ''; btn.disabled = true;
     try {
-      await api('shipments/' + reporting.ref + '/claim', 'POST', { text: rf.elements.text.value });
+      await api(reporting === MONEY ? 'overdue/claim' : 'shipments/' + reporting.ref + '/claim', 'POST', { text: rf.elements.text.value });
       $('d-report').close(); toast(tr('الشكاية تصيفطات لـ Shiplayer.'));
     } catch (x) { err.textContent = x.message; }
     btn.disabled = false; loadTrack();
   });
+  function claimState(c) { return tr(c.unread ? 'Shiplayer جاوبوك على الشكاية. شوفها فـ Réclamations عندهم.' : 'الشكاية عند Shiplayer، كنتسناو الجواب.'); }
   function reportLine(p) {
-    if (p.claim) return '<div class="ship' + (p.claim.unread ? '' : ' none') + '"><span>' + tr(p.claim.unread ? 'Shiplayer جاوبوك على الشكاية. شوفها فـ Réclamations عندهم.' : 'الشكاية عند Shiplayer، كنتسناو الجواب.') + '</span></div>';
+    if (p.claim) return '<div class="ship' + (p.claim.unread ? '' : ' none') + '"><span>' + claimState(p.claim) + '</span></div>';
     return canReport(p) ? '<button class="btn" data-report>' + tr('دير شكاية') + '</button>' : '';
   }
   function parcelOf(o) {
@@ -984,6 +997,10 @@
     $('t-money').textContent = track.to_pay == null ? tr('؟') : Number(track.to_pay).toLocaleString('fr-FR');
     $('t-alert').hidden = !track.overdue;
     $('t-alert').querySelector('p').textContent = track.overdue ? tr('كاين') + ' ' + track.overdue.toLocaleString('fr-FR') + ' ' + tr('درهم فات الوقت ديالها وباقي ما خلصوكش عليها. شوف Cash collection عند Shiplayer.') : '';
+    var mc = track.overdue_claim;
+    $('money-report').hidden = Boolean(mc); $('money-state').hidden = !mc;
+    $('money-state').className = 'ship' + (mc && mc.unread ? '' : ' none');
+    $('money-state').textContent = mc ? claimState(mc) : '';
     var q = $('t-search').value.trim().toLowerCase(), digits = q.replace(/\D/g, '');
     var shown = track.parcels.filter(function (p) {
       if (q) return [p.name, p.city, p.ref, p.order_ref, p.carrier_ref].join(' ').toLowerCase().indexOf(q) > -1 || (digits.length > 5 && digits === q.replace(/[\s+]/g, '') && p.phone.replace(/\D/g, '').indexOf(digits.replace(/^0/, '')) > -1);

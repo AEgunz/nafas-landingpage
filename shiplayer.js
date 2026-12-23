@@ -122,6 +122,7 @@ async function tracking(fresh) {
     counts: overview.ok ? overview.data.counts : null,
     to_pay: overview.ok ? overview.data.cod.to_pay_mad : null,
     overdue,
+    overdue_claim: moneyClaim(claims),
     overdue_by: late.map(p => ({ carrier: p.carrier_code, amount: Number(p.overdue_mad), days: p.oldest_overdue_days })),
     overdue_parcels: exact ? unpaid.map(o => ({
       ref: o.shiplayer_ref, order_ref: o.order_id, carrier: o.carrier_code,
@@ -142,6 +143,25 @@ function openClaims(res) {
 }
 
 // Réclamation sur un colis, envoyée au support de Shiplayer. Une seule ouverte à la fois par colis.
+// Réclamation ouverte sur l'argent : la nôtre a toujours le même début de titre
+const MONEY = 'Paiement COD en retard';
+function moneyClaim(res) {
+  const list = (res.ok && Array.isArray(res.data) ? res.data : [])
+    .filter(c => c.is_open && (c.category === 'money' || String(c.subject || '').startsWith(MONEY)));
+  return list.length ? { unread: list.some(c => c.unread) } : null;
+}
+
+async function claimMoney(body) {
+  const { overdue } = await tracking(true);
+  if (!overdue) throw new Error('ما بقات حتى فلوس معطلة.');
+  const res = await call('/claims');
+  if (!res.ok) throw new Error(explain(res));
+  if (moneyClaim(res)) throw new Error('كاينة شكاية محلولة على الفلوس من قبل.');
+  const sent = await call('/claims', 'POST', { category: 'money', subject: `${MONEY} : ${overdue} DH`, body, shiplayer_ref: null });
+  if (!sent.ok) throw new Error(explain(sent));
+  cache = null;
+}
+
 async function claim(ref, body) {
   const res = await call('/claims');
   if (!res.ok) throw new Error(explain(res));
@@ -170,4 +190,4 @@ async function label(ref) {
   return Buffer.from(await res.arrayBuffer());
 }
 
-module.exports = { enabled: Boolean(KEY), create, remove, tracking, label, claim, watch };
+module.exports = { enabled: Boolean(KEY), create, remove, tracking, label, claim, claimMoney, watch };
