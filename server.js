@@ -617,6 +617,55 @@ app.post('/api/admin/orders/:id/delivery', authenticateAdmin, async (req, res) =
   }
 });
 
+// Parcels as Shiplayer sees them. Orders only move forward here (confirmed -> on the road ->
+// delivered); new and cancelled orders are never touched.
+const ON_THE_ROAD = ['picked_up', 'carrier_received', 'in_transit', 'at_handoff', 'out_for_delivery', 'attempt_failed', 'returning', 'returned', 'lost'];
+
+app.get('/api/admin/tracking', authenticateAdmin, async (req, res) => {
+  if (!shiplayer.enabled) return res.json({ success: true, tracking: null });
+  let tracking;
+  try {
+    tracking = await shiplayer.tracking();
+  } catch (error) {
+    console.error('Shiplayer tracking failed:', error.message);
+    return res.status(502).json({ success: false, message: error.message });
+  }
+  try {
+    // A modified parcel is a new one with the same order: keep the live one, else the newest
+    const current = new Map();
+    for (const p of tracking.parcels) {
+      if (!p.order_id) continue;
+      const other = current.get(p.order_id);
+      const live = p.status !== 'cancelled', otherLive = other && other.status !== 'cancelled';
+      if (!other || (live && !otherLive) || (live === otherLive && p.created_at > other.created_at)) current.set(p.order_id, p);
+    }
+    const open = await dbQuery('SELECT id, status FROM orders WHERE status IN (?, ?)', [CONFIRMED, 'تم الشحن']);
+    let moved = 0;
+    for (const o of open) {
+      const p = current.get(o.id);
+      const next = !p ? null : p.status === 'delivered' ? 'تم التسليم' : ON_THE_ROAD.includes(p.status) && o.status === CONFIRMED ? 'تم الشحن' : null;
+      if (!next) continue;
+      await dbRun('UPDATE orders SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = ?', [next, o.id, o.status]);
+      moved++;
+    }
+    res.json({ success: true, moved, tracking: { ...tracking, by_order: Object.fromEntries([...current].map(([id, p]) => [id, p.ref])) } });
+  } catch (error) {
+    console.error('Error updating orders from tracking:', error);
+    res.status(500).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
+  }
+});
+
+app.get('/api/admin/shipments/:ref/label', authenticateAdmin, async (req, res) => {
+  try {
+    if (!shiplayer.enabled || !/^SHP[A-Z0-9]+$/.test(req.params.ref)) return res.status(404).json({ success: false, message: 'التيكيت ما كايناش.' });
+    const pdf = await shiplayer.label(req.params.ref);
+    res.type('application/pdf').send(pdf);
+  } catch (error) {
+    console.error('Shiplayer label failed:', error.message);
+    res.status(502).json({ success: false, message: 'التيكيت ما بغاتش تحل. جربها من Shiplayer.' });
+  }
+});
+
 // Fragile / customer may open / insurance choice. An order already at Shiplayer is sent again with the new choice.
 app.put('/api/admin/orders/:id/parcel-options', authenticateAdmin, async (req, res) => {
   try {

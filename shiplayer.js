@@ -71,4 +71,57 @@ async function remove(remoteId) {
   throw new Error('الطلب راه خرج من عند Shiplayer. بدلو ولا لغيه من الحساب ديالك تما.');
 }
 
-module.exports = { enabled: Boolean(KEY), create, remove };
+// Colis, argent à recevoir et livraisons ratées, en lecture seule.
+// Gardé 45 s pour ne pas appeler Shiplayer à chaque rafraîchissement de l'admin.
+let cache = null;
+async function tracking() {
+  if (cache && Date.now() - cache.at < 45000) return cache.data;
+  const [list, overview, positions, failed] = await Promise.all([
+    call('/shipments?limit=200'),
+    call('/merchants/me/overview?period=all').catch(() => ({})),
+    call('/cod/positions').catch(() => ({})),
+    call('/ndr').catch(() => ({}))
+  ]);
+  if (!list.ok) throw new Error(explain(list));
+  const reasons = new Map((failed.ok ? failed.data : []).filter(c => c.needs_action).map(c => [c.shiplayer_ref, c.reason_label || c.reason]));
+
+  const parcels = list.data.map(s => {
+    const ours = /^SHRI-(\d+)(-\d+)*$/.exec(s.order_id);
+    const events = [];
+    [...s.events].sort((a, b) => a.at < b.at ? -1 : 1).forEach(e => {
+      const last = events[events.length - 1];
+      if (last && e.status === 'created') return; // les transporteurs renvoient parfois « créé » en retard
+      if (!last || last.status !== e.status) events.push({ status: e.status, at: utc(e.at), location: e.location });
+    });
+    const leg = s.legs[s.legs.length - 1] || {};
+    return {
+      ref: s.shiplayer_ref, order_ref: s.order_id, order_id: ours ? Number(ours[1]) : null,
+      status: s.status, carrier: leg.carrier_code || '', carrier_ref: leg.carrier_tracking_ref || '',
+      name: s.recipient_name || '', phone: s.recipient_phone || '', city: s.dest_city || '',
+      cod: s.cod_amount_mad, fee: s.total_price_mad, created_at: utc(s.created_at),
+      updated_at: utc(s.events.reduce((m, e) => e.at > m ? e.at : m, s.created_at)),
+      needs_action: reasons.get(s.shiplayer_ref) || '', events,
+      url: `${BASE}/t/${encodeURIComponent(s.shiplayer_ref)}`
+    };
+  });
+  const data = {
+    parcels,
+    counts: overview.ok ? overview.data.counts : null,
+    to_pay: overview.ok ? overview.data.cod.to_pay_mad : null,
+    overdue: positions.ok ? positions.data.reduce((n, p) => n + Number(p.overdue_mad || 0), 0) : 0
+  };
+  cache = { at: Date.now(), data };
+  return data;
+}
+
+function utc(at) { return /Z|[+-]\d\d:\d\d$/.test(at) ? at : at + 'Z'; }
+
+async function label(ref) {
+  const res = await fetch(`${BASE}/shipments/${encodeURIComponent(ref)}/label.pdf`, {
+    headers: { Authorization: `Bearer ${KEY}` }, signal: AbortSignal.timeout(9000)
+  });
+  if (!res.ok) throw new Error('التيكيت ما بغاتش تحل. جربها من Shiplayer.');
+  return Buffer.from(await res.arrayBuffer());
+}
+
+module.exports = { enabled: Boolean(KEY), create, remove, tracking, label };
