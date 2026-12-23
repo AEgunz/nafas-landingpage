@@ -66,6 +66,18 @@ app.get('/ai-catalog.json', (req, res) => {
 });
 
 // Serve static files. Never expose the project root: it holds server.js, database.db, etc.
+// Lets the ShriShop Android app (android-twa) open the admin full screen and show its notifications
+app.get('/.well-known/assetlinks.json', (req, res) => {
+  res.json([{
+    relation: ['delegate_permission/common.handle_all_urls'],
+    target: {
+      namespace: 'android_app',
+      package_name: 'online.shrishop.admin',
+      sha256_cert_fingerprints: ['28:9B:89:E4:6F:6C:3B:14:D8:99:E4:EC:38:1D:FB:8D:6E:6C:E8:ED:D9:0E:84:19:3C:9F:1D:67:89:F9:51:B7']
+    }
+  }]);
+});
+
 app.use('/assets', express.static(path.join(__dirname, 'public', 'assets')));
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
 app.use(express.static(path.join(__dirname, 'public')));

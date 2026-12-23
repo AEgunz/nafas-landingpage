@@ -1,0 +1,39 @@
+plugins { id 'com.android.application' }
+
+// The signing key lives outside the repository; SHRISHOP_KEY points to its key.properties
+def keyFile = file(System.getenv('SHRISHOP_KEY') ?: 'E:/sites/shrishop-app-key/key.properties')
+def key = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
+
+android {
+    namespace = 'online.shrishop.admin'
+    compileSdk = 36
+    defaultConfig {
+        applicationId 'online.shrishop.admin'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        release {
+            if (keyFile.exists()) {
+                storeFile new File(keyFile.parentFile, key.getProperty('storeFile'))
+                storePassword key.getProperty('storePassword')
+                keyAlias key.getProperty('keyAlias')
+                keyPassword key.getProperty('storePassword')
+            }
+        }
+    }
+    buildTypes {
+        release { signingConfig = signingConfigs.release }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}
