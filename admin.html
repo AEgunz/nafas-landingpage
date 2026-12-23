@@ -41,6 +41,9 @@
     header { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); }
     header .wrap { display: flex; align-items: center; gap: 10px; height: 68px; }
     header img { height: 48px; margin-inline-end: auto; }
+    .lang { display: flex; padding: 3px; border-radius: 13px; background: var(--sky); justify-self: center; }
+    .lang button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: none; font-size: 15px; }
+    .lang button[aria-pressed="true"] { background: #fff; font-weight: 600; }
     .menu { position: relative; }
     .menu summary { list-style: none; cursor: pointer; }
     .menu summary::-webkit-details-marker { display: none; }
@@ -124,6 +127,11 @@
     #toast { position: fixed; inset: auto 16px 20px; z-index: 20; margin-inline: auto; width: fit-content; max-width: calc(100% - 32px); display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-radius: 16px; background: var(--ink); color: #fff; }
     #toast button { border: 0; background: none; color: var(--sun); font-weight: 600; min-height: 32px; text-decoration: underline; }
 
+    @media (max-width: 480px) {
+      header .wrap { height: auto; padding-block: 8px; flex-wrap: wrap; justify-content: space-between; }
+      header .lang { order: 1; flex: 1 0 100%; }
+      header .lang button { flex: 1; }
+    }
     @media (min-width: 720px) { #list, #t-list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); } .nums b { font-size: 34px; } dialog { padding: 28px; } }
   </style>
 </head>
@@ -131,6 +139,7 @@
 
 <div id="login" hidden>
   <form id="login-form">
+    <div class="lang" role="group" aria-label="Language / اللغة"><button type="button" data-lang="ar" lang="ar">العربية</button><button type="button" data-lang="en" lang="en" dir="ltr">English</button></div>
     <img src="/assets/logo.png" alt="ShriShop">
     <h1>دخل للطلبات ديالك</h1>
     <label>كلمة السر <input type="password" id="password" autocomplete="current-password" required></label>
@@ -143,6 +152,7 @@
   <header>
     <div class="wrap">
       <img src="/assets/logo.png" alt="ShriShop">
+      <div class="lang" role="group" aria-label="Language / اللغة"><button type="button" data-lang="ar" lang="ar">العربية</button><button type="button" data-lang="en" lang="en" dir="ltr">English</button></div>
       <button class="btn main" data-do="add">زيد طلب</button>
       <details class="menu" id="menu">
         <summary class="btn">كثر</summary>
@@ -265,6 +275,212 @@
   var orders = [], packs = [], filter = 'جديد', lastJson = '', maxId = null, fresh = {}, timer = null, editing = null, audio = null, shiplayer = false;
   var track = null, trackJson = '', trackTimer = null, trackFilter = 'road', openSteps = {};
 
+  /* ---------- Langue ---------- */
+  // Le texte arabe sert de clé. Un texte sans traduction reste en arabe.
+  var EN = {
+    "6 حروف ولا كثر": "6 characters or more",
+    "،": ",",
+    "، ولكن كاين مشكل مع": ", but there is a problem with",
+    "، ومشا لـ": ", and sent to",
+    "؟": "?",
+    "؟ ما يمكنش ترجعو.": "? This cannot be undone.",
+    "أكد الطلب": "Confirm order",
+    "البارح": "Yesterday",
+    "التتبع": "Tracking",
+    "التوصيل:": "Delivery:",
+    "التيكيت (PDF)": "Label (PDF)",
+    "التيكيت ما بغاتش تحل. جربها من Shiplayer.": "The label did not open. Try it from Shiplayer.",
+    "الثمن بالدرهم": "Price in MAD",
+    "الحالة": "Status",
+    "الستوك": "Stock",
+    "السمية": "Name",
+    "السمية ديال العرض": "Offer name",
+    "الصوت خدام. الإشعارات مسدودة فهاد المتصفح.": "Sound is on. Notifications are blocked in this browser.",
+    "الصوت والإشعارات خدامين.": "Sound and notifications are on.",
+    "الطلب": "Order",
+    "الطلب مشا لـ Shiplayer.": "Order sent to Shiplayer.",
+    "الطلبات": "Orders",
+    "الطلبات ديال الكيسان اللي كيجيو من الموقع ما كينقصوش من الستوك. كينقصو غير اللي كتزيد بيدك.": "Mug orders from the website do not reduce the stock. Only orders you add by hand do.",
+    "العروض": "Offers",
+    "العنوان": "Address",
+    "الكمية:": "Quantity:",
+    "المجموع": "Total",
+    "المدينة": "City",
+    "المراحل ديالو": "Parcel history",
+    "النمرة": "Phone",
+    "اليوم": "Today",
+    "باقي ما مشاش لـ": "Not sent yet to",
+    "بدل": "Edit",
+    "بدل العرض": "Edit offer",
+    "بدل المعلومات": "Edit details",
+    "بدل كلمة السر": "Change password",
+    "بدلها": "Change it",
+    "تبدل حتى عند Shiplayer.": "Updated at Shiplayer too.",
+    "تبدلات كلمة السر.": "Password changed.",
+    "تزاد الطلب.": "Order added.",
+    "تسجل الاختيار.": "Choice saved.",
+    "تسجل التبديل.": "Changes saved.",
+    "تسجل الستوك.": "Stock saved.",
+    "تسجل، ولكن كاين مشكل مع": "Saved, but there is a problem with",
+    "تصيفط مع الليفرور": "Handed to courier",
+    "تلف": "Lost",
+    "تمسح الطلب.": "Order deleted.",
+    "تمسح من هنا، ولكن:": "Deleted here, but:",
+    "توصل": "Delivered",
+    "توصل وتخلص": "Delivered and paid",
+    "توصلو": "Delivered",
+    "تيليشارجي الطلبات (CSV)": "Download orders (CSV)",
+    "جداد": "New",
+    "جديد": "New",
+    "خاصك تجاوب عند": "You need to reply on",
+    "خاصك تعاود تدخل.": "Please sign in again.",
+    "خاصهم انتباه": "Need attention",
+    "خداه الليفرور": "Picked up by courier",
+    "خرج": "Sign out",
+    "خرج للتوصيل": "Out for delivery",
+    "دابا": "Just now",
+    "دخل": "Sign in",
+    "دخل للطلبات ديالك": "Sign in to your orders",
+    "درهم": "MAD",
+    "درهم باقي كتسالهم": "MAD still owed to you",
+    "درهم فات الوقت ديالها وباقي ما خلصوكش عليها. شوف Cash collection عند Shiplayer.": "MAD overdue that you have not been paid yet. Check Cash collection on Shiplayer.",
+    "درهم، بلا الملغيين": "MAD, without cancelled",
+    "ديال": "from",
+    "راجع ليك": "Coming back to you",
+    "راه عند Shiplayer برقم": "At Shiplayer as",
+    "رجع": "Back",
+    "رجع ليك": "Returned to you",
+    "رجعها": "Undo",
+    "رجعو وتلغاو": "Returned or cancelled",
+    "زيد طلب": "Add order",
+    "سجل": "Save",
+    "سجل العرض": "Save offer",
+    "شحال بقى": "Left in stock",
+    "شحال من كاس": "Number of mugs",
+    "شعل": "Turn on",
+    "شعل الصوت والإشعارات": "Turn on sound and alerts",
+    "صفحة التتبع": "Tracking page",
+    "صيفط ليه التتبع": "Send tracking",
+    "صيفطو": "Send it",
+    "طلب جديد": "New order",
+    "طلب جديد من": "New order from",
+    "طلبات اليوم": "Orders today",
+    "عاود صيفط": "Send again",
+    "عدد الكيسان:": "Mugs:",
+    "عرض جديد": "New offer",
+    "عمّر السمية والنمرة والمدينة.": "Fill in the name, phone and city.",
+    "عيط ليه": "Call customer",
+    "فالطريق": "On the way",
+    "فالطريق للمدينة": "On the way to the city",
+    "فراجيل": "Fragile",
+    "قلب بالسمية، النمرة ولا المدينة": "Search by name, phone or city",
+    "قلب بالسمية، النمرة ولا رقم الطرد": "Search by name, phone or parcel number",
+    "قلب على طرد": "Search parcels",
+    "قلب على طلب": "Search orders",
+    "كاس،": "mugs,",
+    "كاين": "There is",
+    "كثر": "More",
+    "كلشي": "All",
+    "كلمة السر": "Password",
+    "كلمة السر الجديدة": "New password",
+    "كلمة السر دابا": "Current password",
+    "كيتسناو التأكيد": "Waiting to be confirmed",
+    "كيتسناو الليفرور": "Waiting for pickup",
+    "كيتسنى الليفرور": "Waiting for pickup",
+    "كيدوز لشركة أخرى": "Moving to another carrier",
+    "لاسيرونس": "Insurance",
+    "لغي الطلب": "Cancel order",
+    "مؤكد": "Confirmed",
+    "مؤكدين": "Confirmed",
+    "ما توصلش فهاد المحاولة": "Delivery attempt failed",
+    "ما تيليشارجاش الملف. عاود جرب.": "The file did not download. Try again.",
+    "ما كاين حتى طرد هنا.": "No parcels here.",
+    "ما كاين حتى طلب جديد دابا. ملي يجي شي واحد غيبان هنا.": "No new orders right now. They will show up here.",
+    "ما كاين حتى طلب هنا.": "No orders here.",
+    "ما كاين حتى عرض.": "No offers yet.",
+    "ما كاينش الاتصال. شوف الأنترنيت وعاود.": "No connection. Check your internet and try again.",
+    "ما لقينا والو بهاد البحث.": "Nothing matches this search.",
+    "ما مشاش. شوف السبب فالكارطة.": "Not sent. See the reason on the card.",
+    "مسح": "Delete",
+    "مسح الطلب نهائيا": "Delete order permanently",
+    "ملاحظة": "Note",
+    "ملغي": "Cancelled",
+    "ملغيين": "Cancelled",
+    "نقص بوحدو مع الطلبات": "Reduce automatically with orders",
+    "هاد الأثمنة كيتعمرو بوحدهم ملي كتزيد طلب بيدك. الأثمنة اللي فالموقع ما كيتبدلوش من هنا.": "These prices fill in automatically when you add an order by hand. Website prices are not changed from here.",
+    "واتساب": "WhatsApp",
+    "واش بغيتي تخرج؟": "Sign out?",
+    "واش متأكد بغيتي تمسح": "Are you sure you want to delete",
+    "واش متأكد بغيتي تمسح الطلب": "Are you sure you want to delete order",
+    "وصل لشركة التوصيل": "Received by the carrier",
+    "وقع مشكل. عاود جرب.": "Something went wrong. Try again.",
+    "وقف": "Turn off",
+    "يقدر يحل الكولي": "Can open parcel",
+    "Shiplayer باقي ما مربوطش.": "Shiplayer is not connected yet.",
+    "Shiplayer ما جاوبش. عاود جرب من بعد شوية.": "Shiplayer did not answer. Try again in a moment.",
+    "الساروت ديال Shiplayer غالط ولا تلغى.": "The Shiplayer key is wrong or was revoked.",
+    "كمل العنوان والنمرة ديال المتجر فالحساب ديالك عند Shiplayer.": "Complete the shop address and phone in your Shiplayer account.",
+    "الطلب راه خرج من عند Shiplayer. بدلو ولا لغيه من الحساب ديالك تما.": "This order has already been shipped at Shiplayer. Change or cancel it from your account there.",
+    "خاص الطلب يكون مؤكد.": "The order must be confirmed first.",
+    "الطلب ما كاينش.": "Order not found.",
+    "الطلب غير موجود.": "Order not found.",
+    "الباقة غير موجودة.": "Offer not found.",
+    "التيكيت ما كايناش.": "Label not found.",
+    "الكمية غير صالحة.": "Invalid quantity.",
+    "كلمة المرور غير صحيحة.": "Wrong password.",
+    "كلمة المرور الحالية غير صحيحة.": "The current password is wrong.",
+    "كلمة المرور الجديدة يجب أن تتكون من 6 أحرف على الأقل.": "The new password must be at least 6 characters.",
+    "غير مسموح. يرجى تسجيل الدخول.": "Please sign in.",
+    "قاعدة البيانات غير متاحة حالياً. يرجى المحاولة لاحقاً.": "The database is unavailable right now. Try again later.",
+    "إعدادات حماية لوحة التحكم غير مكتملة.": "The admin security settings are incomplete.",
+    "يرجى إدخال الاسم والهاتف والمدينة.": "Fill in the name, phone and city.",
+    "يرجى إدخال كلمة المرور.": "Enter the password.",
+    "يرجى كتابة اسم الباقة وتحديد الثمن.": "Enter the offer name and price."
+  };
+  var lang = localStorage.getItem('admin_lang') === 'en' ? 'en' : 'ar';
+  function tr(s) { return lang === 'en' && Object.prototype.hasOwnProperty.call(EN, s) ? EN[s] : s; }
+  // Messages du serveur, y compris ceux qui contiennent une ville ou la réponse de Shiplayer
+  function trError(s) {
+    if (lang !== 'en') return s;
+    var m;
+    if ((m = /^المدينة "(.*)" ما عرفهاش Shiplayer/.exec(s))) return 'Shiplayer does not know the city "' + m[1] + '". Fix it with "Edit details".';
+    if ((m = /^Shiplayer رفض الطلب: ([\s\S]*)$/.exec(s))) return 'Shiplayer refused the order: ' + m[1];
+    if (/^(حدث )?خطأ /.test(s)) return EN['وقع مشكل. عاود جرب.'];
+    return tr(s);
+  }
+  // Textes fixes de la page : on garde l'arabe d'origine pour pouvoir y revenir
+  var fixed = [];
+  (function () {
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) {
+      if (/[\u0600-\u06ff]/.test(n.data) && !n.parentElement.closest('script, .lang')) fixed.push({ node: n, ar: n.data });
+    }
+    document.querySelectorAll('[placeholder], [aria-label]').forEach(function (el) {
+      ['placeholder', 'aria-label'].forEach(function (a) {
+        var v = el.getAttribute(a);
+        if (v && !el.closest('.lang') && /[\u0600-\u06ff]/.test(v)) fixed.push({ el: el, attr: a, ar: v });
+      });
+    });
+  })();
+  function applyLang() {
+    document.documentElement.lang = lang === 'en' ? 'en' : 'ar-MA';
+    document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+    fixed.forEach(function (f) {
+      var key = f.ar.trim(), text = f.ar.replace(key, function () { return tr(key); });
+      if (f.node) f.node.data = text; else f.el.setAttribute(f.attr, text);
+    });
+    $('d-order').querySelectorAll('option').forEach(function (x, i) { x.textContent = tr(STATES[i].label); });
+    document.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lang === lang); });
+    document.title = tr('الطلبات') + ' | ShriShop';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-lang]'); if (!b || b.dataset.lang === lang) return;
+    lang = b.dataset.lang; localStorage.setItem('admin_lang', lang);
+    $('toast').hidden = true;
+    document.querySelectorAll('.err').forEach(function (x) { x.textContent = ''; });
+    applyLang(); render(); renderTrack();
+  });
+
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function stateOf(key) { for (var i = 0; i < STATES.length; i++) if (STATES[i].key === key) return i; return 0; }
   function sitePrice(n) { return n === 1 ? 80 : n === 2 ? 150 : 200 + (n - 3) * 65; }
@@ -277,10 +493,10 @@
         headers: Object.assign({ Authorization: 'Bearer ' + token }, body ? { 'Content-Type': 'application/json' } : {}),
         body: body ? JSON.stringify(body) : undefined
       });
-    } catch (e) { throw new Error('ما كاينش الاتصال. شوف الأنترنيت وعاود.'); }
-    if (res.status === 401 && path !== 'login') { signOut(); throw new Error('خاصك تعاود تدخل.'); }
+    } catch (e) { throw new Error(tr('ما كاينش الاتصال. شوف الأنترنيت وعاود.')); }
+    if (res.status === 401 && path !== 'login') { signOut(); throw new Error(tr('خاصك تعاود تدخل.')); }
     var data = await res.json().catch(function () { return {}; });
-    if (!res.ok || !data.success) throw new Error(data.message || 'وقع مشكل. عاود جرب.');
+    if (!res.ok || !data.success) throw new Error(trError(data.message || 'وقع مشكل. عاود جرب.'));
     return data;
   }
 
@@ -360,10 +576,10 @@
     var d = parseDate(v); if (isNaN(d)) return '';
     var min = Math.floor((Date.now() - d) / 60000), y = new Date(); y.setDate(y.getDate() - 1);
     var pad = function (n) { return String(n).padStart(2, '0'); }, hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
-    if (min < 1) return 'دابا';
-    if (min < 60) return 'هادي ' + min + ' دقيقة';
-    if (isToday(d)) return 'اليوم ' + hm;
-    if (d.toDateString() === y.toDateString()) return 'البارح ' + hm;
+    if (min < 1) return tr('دابا');
+    if (min < 60) return lang === 'en' ? min + ' min ago' : 'هادي~ ' + min + ' دقيقة';
+    if (isToday(d)) return tr('اليوم') + ' ' + hm;
+    if (d.toDateString() === y.toDateString()) return tr('البارح') + ' ' + hm;
     return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + hm;
   }
   function isMug(o) { return String(o.notes || '').indexOf('[MUG_ORDER]') === 0; }
@@ -398,9 +614,9 @@
     $('n-new').textContent = waiting;
     $('n-today').textContent = today;
     $('n-money').textContent = money.toLocaleString('fr-FR');
-    document.title = (waiting ? '(' + waiting + ') ' : '') + 'الطلبات | ShriShop';
+    document.title = (waiting ? '(' + waiting + ') ' : '') + tr('الطلبات') + ' | ShriShop';
 
-    $('tabs').innerHTML = STATES.map(function (s) { return [s.key, s.tab, count[s.key] || 0]; }).concat([['', 'كلشي', orders.length]]).map(function (t) {
+    $('tabs').innerHTML = STATES.map(function (s) { return [s.key, tr(s.tab), count[s.key] || 0]; }).concat([['', tr('كلشي'), orders.length]]).map(function (t) {
       return '<button data-tab="' + t[0] + '" aria-pressed="' + (filter === t[0]) + '">' + t[1] + '<b>' + t[2] + '</b></button>';
     }).join('');
 
@@ -409,27 +625,27 @@
       if (q) return (o.name + ' ' + o.city + ' ' + o.address + ' #' + o.id).toLowerCase().indexOf(q) > -1 || (digits.length > 2 && String(o.phone).replace(/\D/g, '').indexOf(digits) > -1);
       return !filter || o.status === filter;
     });
-    $('list').innerHTML = shown.map(card).join('') || '<p class="empty">' + (q ? 'ما لقينا والو بهاد البحث.' : filter === 'جديد' ? 'ما كاين حتى طلب جديد دابا. ملي يجي شي واحد غيبان هنا.' : 'ما كاين حتى طلب هنا.') + '</p>';
+    $('list').innerHTML = shown.map(card).join('') || '<p class="empty">' + (q ? tr('ما لقينا والو بهاد البحث.') : filter === 'جديد' ? tr('ما كاين حتى طلب جديد دابا. ملي يجي شي واحد غيبان هنا.') : tr('ما كاين حتى طلب هنا.')) + '</p>';
   }
 
   function card(o) {
     var i = stateOf(o.status), s = STATES[i], note = noteText(o);
     return '<article class="order' + (fresh[o.id] ? ' fresh' : '') + '" data-id="' + o.id + '">' +
-      '<div class="top"><span class="state s' + i + '">' + s.label + '</span><span>#' + o.id + ' · ' + when(o.created_at) + '</span></div>' +
-      '<div class="who"><div><h2>' + esc(o.name) + '</h2><p>' + esc(o.city) + (o.address ? '، ' + esc(o.address) : '') + '</p><p><bdi dir="ltr">' + esc(o.phone) + '</bdi></p></div>' +
-      '<div class="sum"><b>' + esc(o.price) + ' درهم</b>' + (isMug(o) ? 'عدد الكيسان: ' : 'الكمية: ') + esc(o.quantity) + '</div></div>' +
+      '<div class="top"><span class="state s' + i + '">' + tr(s.label) + '</span><span>#' + o.id + ' · ' + when(o.created_at) + '</span></div>' +
+      '<div class="who"><div><h2>' + esc(o.name) + '</h2><p>' + esc(o.city) + (o.address ? tr('،') + ' ' + esc(o.address) : '') + '</p><p><bdi dir="ltr">' + esc(o.phone) + '</bdi></p></div>' +
+      '<div class="sum"><b>' + esc(o.price) + ' ' + tr('درهم') + '</b>' + (isMug(o) ? tr('عدد الكيسان:') + ' ' : tr('الكمية:') + ' ') + esc(o.quantity) + '</div></div>' +
       (note ? '<p class="note">' + esc(note) + '</p>' : '') + optionLine(o) + shipLine(o) +
-      '<div class="acts">' + (s.next ? '<button class="btn main" data-act="next">' + s.next + '</button>' : '') +
-      '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(waLink(o)) + '">واتساب</a>' +
-      '<a class="btn" href="tel:' + esc(String(o.phone).replace(/[^\d+]/g, '')) + '">عيط ليه</a></div>' +
-      '<div class="links"><button data-act="edit">بدل المعلومات</button>' + (s.next ? '<button data-act="cancel">لغي الطلب</button>' : '') + '</div></article>';
+      '<div class="acts">' + (s.next ? '<button class="btn main" data-act="next">' + tr(s.next) + '</button>' : '') +
+      '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(waLink(o)) + '">' + tr('واتساب') + '</a>' +
+      '<a class="btn" href="tel:' + esc(String(o.phone).replace(/[^\d+]/g, '')) + '">' + tr('عيط ليه') + '</a></div>' +
+      '<div class="links"><button data-act="edit">' + tr('بدل المعلومات') + '</button>' + (s.next ? '<button data-act="cancel">' + tr('لغي الطلب') + '</button>' : '') + '</div></article>';
   }
 
   function optionLine(o) {
     if (!shiplayer || parcelOf(o) || !o.parcel || (o.status !== 'جديد' && o.status !== 'تم التأكيد')) return '';
     function b(key, label) {
       var yes = o.parcel[key];
-      return '<button data-act="opt" data-opt="' + key + '" aria-pressed="' + yes + '">' + (yes ? '✓ ' : '') + label + '</button>';
+      return '<button data-act="opt" data-opt="' + key + '" aria-pressed="' + yes + '">' + (yes ? '✓ ' : '') + tr(label) + '</button>';
     }
     return '<div class="opts">' + b('fragile', 'فراجيل') + b('allow_open', 'يقدر يحل الكولي') + b('insured', 'لاسيرونس') + '</div>';
   }
@@ -477,18 +693,18 @@
     track.parcels.forEach(function (p) { var g = groupOf(p); count[g] = (count[g] || 0) + 1; });
     $('t-road').textContent = count.road || 0;
     $('t-done').textContent = track.counts ? track.counts.delivered : count.done || 0;
-    $('t-money').textContent = track.to_pay == null ? '؟' : Number(track.to_pay).toLocaleString('fr-FR');
+    $('t-money').textContent = track.to_pay == null ? tr('؟') : Number(track.to_pay).toLocaleString('fr-FR');
     $('t-alert').hidden = !track.overdue;
-    $('t-alert').textContent = track.overdue ? 'كاين ' + track.overdue.toLocaleString('fr-FR') + ' درهم فات الوقت ديالها وباقي ما خلصوكش عليها. شوف Cash collection عند Shiplayer.' : '';
+    $('t-alert').textContent = track.overdue ? tr('كاين') + ' ' + track.overdue.toLocaleString('fr-FR') + ' ' + tr('درهم فات الوقت ديالها وباقي ما خلصوكش عليها. شوف Cash collection عند Shiplayer.') : '';
     $('t-tabs').innerHTML = GROUPS.map(function (g) {
-      return '<button data-group="' + g[0] + '" aria-pressed="' + (trackFilter === g[0]) + '">' + g[1] + '<b>' + (g[0] ? count[g[0]] || 0 : track.parcels.length) + '</b></button>';
+      return '<button data-group="' + g[0] + '" aria-pressed="' + (trackFilter === g[0]) + '">' + tr(g[1]) + '<b>' + (g[0] ? count[g[0]] || 0 : track.parcels.length) + '</b></button>';
     }).join('');
     var q = $('t-search').value.trim().toLowerCase(), digits = q.replace(/\D/g, '');
     var shown = track.parcels.filter(function (p) {
       if (q) return [p.name, p.city, p.ref, p.order_ref, p.carrier_ref].join(' ').toLowerCase().indexOf(q) > -1 || (digits.length > 5 && digits === q.replace(/[\s+]/g, '') && p.phone.replace(/\D/g, '').indexOf(digits.replace(/^0/, '')) > -1);
       return !trackFilter || groupOf(p) === trackFilter;
     });
-    $('t-list').innerHTML = shown.map(parcelCard).join('') || '<p class="empty">' + (q ? 'ما لقينا والو بهاد البحث.' : 'ما كاين حتى طرد هنا.') + '</p>';
+    $('t-list').innerHTML = shown.map(parcelCard).join('') || '<p class="empty">' + (q ? tr('ما لقينا والو بهاد البحث.') : tr('ما كاين حتى طرد هنا.')) + '</p>';
   }
 
   function parcelCard(p) {
@@ -498,13 +714,13 @@
     return '<article class="order parcel" data-ref="' + esc(p.ref) + '">' +
       '<div class="top"><span><bdi dir="ltr">' + esc(p.order_ref) + '</bdi></span><span>' + esc(CARRIERS[p.carrier] || p.carrier) + '</span></div>' +
       '<div class="who"><div><h2>' + esc(p.name) + '</h2><p>' + esc(p.city) + '</p><p><bdi dir="ltr">' + esc(p.phone) + '</bdi></p></div>' +
-      '<div class="sum"><b>' + esc(Number(p.cod || 0)) + ' درهم</b>التوصيل: ' + esc(Number(p.fee || 0)) + '</div></div>' +
-      '<div class="ship ' + TONE[g] + '"><span>' + step(p.status).t + (p.needs_action ? '. خاصك تجاوب عند Shiplayer: ' + esc(p.needs_action) : '') + '</span><span>' + when(p.updated_at) + '</span></div>' +
-      '<details' + (openSteps[p.ref] ? ' open' : '') + '><summary>المراحل ديالو</summary><ol class="steps">' + p.events.slice().reverse().map(function (e) {
-        return '<li>' + step(e.status).t + '<small>' + when(e.at) + (e.location ? '، ' + esc(e.location) : '') + '</small></li>';
+      '<div class="sum"><b>' + esc(Number(p.cod || 0)) + ' ' + tr('درهم') + '</b>' + tr('التوصيل:') + ' ' + esc(Number(p.fee || 0)) + '</div></div>' +
+      '<div class="ship ' + TONE[g] + '"><span>' + tr(step(p.status).t) + (p.needs_action ? '. ' + tr('خاصك تجاوب عند') + ' Shiplayer: ' + esc(p.needs_action) : '') + '</span><span>' + when(p.updated_at) + '</span></div>' +
+      '<details' + (openSteps[p.ref] ? ' open' : '') + '><summary>' + tr('المراحل ديالو') + '</summary><ol class="steps">' + p.events.slice().reverse().map(function (e) {
+        return '<li>' + tr(step(e.status).t) + '<small>' + when(e.at) + (e.location ? tr('،') + ' ' + esc(e.location) : '') + '</small></li>';
       }).join('') + '</ol></details>' +
-      '<div class="acts">' + (active ? '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(wa) + '">صيفط ليه التتبع</a><a class="btn" href="tel:' + esc(tel) + '">عيط ليه</a>' : '') + '</div>' +
-      '<div class="links"><a target="_blank" rel="noopener" href="' + esc(p.url) + '">صفحة التتبع</a>' + (p.status === 'created' ? '<button data-label>التيكيت (PDF)</button>' : '') + '</div></article>';
+      '<div class="acts">' + (active ? '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(wa) + '">' + tr('صيفط ليه التتبع') + '</a><a class="btn" href="tel:' + esc(tel) + '">' + tr('عيط ليه') + '</a>' : '') + '</div>' +
+      '<div class="links"><a target="_blank" rel="noopener" href="' + esc(p.url) + '">' + tr('صفحة التتبع') + '</a>' + (p.status === 'created' ? '<button data-label>' + tr('التيكيت (PDF)') + '</button>' : '') + '</div></article>';
   }
 
   $('views').addEventListener('click', function (e) {
@@ -525,7 +741,7 @@
     b.disabled = true;
     try {
       var res = await fetch('/api/admin/shipments/' + ref + '/label', { headers: { Authorization: 'Bearer ' + token } });
-      if (!res.ok) throw new Error('التيكيت ما بغاتش تحل. جربها من Shiplayer.');
+      if (!res.ok) throw new Error(tr('التيكيت ما بغاتش تحل. جربها من Shiplayer.'));
       var a = document.createElement('a');
       a.href = URL.createObjectURL(await res.blob()); a.download = ref + '.pdf'; a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
@@ -536,10 +752,10 @@
   function shipLine(o) {
     var d = o.delivery, p = parcelOf(o);
     if (!shiplayer) return '';
-    if (p) return '<div class="ship ' + TONE[groupOf(p)] + '"><span>' + step(p.status).t + ' · ' + esc(CARRIERS[p.carrier] || p.carrier) + '</span><button class="btn" data-act="track">التتبع</button></div>';
-    if (d && d.error) return '<div class="ship bad"><span>' + esc(d.error) + '</span>' + (o.status === 'تم التأكيد' && !d.sent ? '<button class="btn" data-act="ship">عاود صيفط</button>' : '') + '</div>';
-    if (d && d.sent) return '<div class="ship"><span>راه عند Shiplayer برقم <bdi dir="ltr">' + esc(d.remote_id) + '</bdi></span></div>';
-    return o.status === 'تم التأكيد' ? '<div class="ship none"><span>باقي ما مشاش لـ Shiplayer</span><button class="btn" data-act="ship">صيفطو</button></div>' : '';
+    if (p) return '<div class="ship ' + TONE[groupOf(p)] + '"><span>' + tr(step(p.status).t) + ' · ' + esc(CARRIERS[p.carrier] || p.carrier) + '</span><button class="btn" data-act="track">' + tr('التتبع') + '</button></div>';
+    if (d && d.error) return '<div class="ship bad"><span>' + esc(trError(d.error)) + '</span>' + (o.status === 'تم التأكيد' && !d.sent ? '<button class="btn" data-act="ship">' + tr('عاود صيفط') + '</button>' : '') + '</div>';
+    if (d && d.sent) return '<div class="ship"><span>' + tr('راه عند Shiplayer برقم') + ' <bdi dir="ltr">' + esc(d.remote_id) + '</bdi></span></div>';
+    return o.status === 'تم التأكيد' ? '<div class="ship none"><span>' + tr('باقي ما مشاش لـ') + ' Shiplayer</span><button class="btn" data-act="ship">' + tr('صيفطو') + '</button></div>' : '';
   }
 
   async function setStatus(id, status, silent) {
@@ -547,7 +763,7 @@
     try {
       var d = (await api('orders/' + id, 'PATCH', { status: status })).delivery;
       delete fresh[id];
-      if (!silent) toast(o.name + ': ' + STATES[stateOf(status)].label + (d && d.error ? '، ولكن كاين مشكل مع Shiplayer' : d && d.sent && status === 'تم التأكيد' ? '، ومشا لـ Shiplayer' : ''), function () { setStatus(id, before, true); });
+      if (!silent) toast(o.name + ': ' + tr(STATES[stateOf(status)].label) + (d && d.error ? tr('، ولكن كاين مشكل مع') + ' Shiplayer' : d && d.sent && status === 'تم التأكيد' ? tr('، ومشا لـ') + ' Shiplayer' : ''), function () { setStatus(id, before, true); });
       await load();
     } catch (e) { toast(e.message); }
   }
@@ -562,7 +778,7 @@
       p[b.dataset.opt] = !p[b.dataset.opt];
       try {
         var r = (await api('orders/' + id + '/parcel-options', 'PUT', p)).delivery;
-        toast(r && r.error ? 'تسجل، ولكن كاين مشكل مع Shiplayer' : r && r.sent ? 'تبدل حتى عند Shiplayer.' : 'تسجل الاختيار.');
+        toast(r && r.error ? tr('تسجل، ولكن كاين مشكل مع') + ' Shiplayer' : r && r.sent ? tr('تبدل حتى عند Shiplayer.') : tr('تسجل الاختيار.'));
       } catch (x) { toast(x.message); }
       b.disabled = false;
       await load();
@@ -571,7 +787,7 @@
     if (b.dataset.act === 'ship') {
       try {
         var d = (await api('orders/' + id + '/delivery', 'POST')).delivery;
-        toast(d && d.sent ? 'الطلب مشا لـ Shiplayer.' : 'ما مشاش. شوف السبب فالكارطة.');
+        toast(d && d.sent ? tr('الطلب مشا لـ Shiplayer.') : tr('ما مشاش. شوف السبب فالكارطة.'));
         await load();
       } catch (x) { toast(x.message); }
       b.disabled = false;
@@ -592,7 +808,7 @@
   function openOrder(o) {
     editing = o || null;
     of.reset(); of.querySelector('.err').textContent = '';
-    $('d-order').querySelector('h2').textContent = o ? 'الطلب #' + o.id : 'طلب جديد';
+    $('d-order').querySelector('h2').textContent = o ? tr('الطلب') + ' #' + o.id : tr('طلب جديد');
     $('delete').hidden = !o;
     if (o) {
       ['name', 'phone', 'city', 'address', 'quantity', 'price', 'status'].forEach(function (k) { f[k].value = o[k] == null ? '' : o[k]; });
@@ -609,18 +825,18 @@
   handleForm(of, async function () {
     var body = {}, note = f.notes.value.trim();
     ['name', 'phone', 'city', 'address', 'quantity', 'price', 'status'].forEach(function (k) { body[k] = f[k].value.trim(); });
-    if (!body.name || !body.phone || !body.city) throw new Error('عمّر السمية والنمرة والمدينة.');
+    if (!body.name || !body.phone || !body.city) throw new Error(tr('عمّر السمية والنمرة والمدينة.'));
     body.notes = !editing || isMug(editing) ? MUG + JSON.stringify({ instructions: note }) : note;
     var data = await api(editing ? 'orders/' + editing.id : 'orders', editing ? 'PATCH' : 'POST', body);
     if (!editing) maxId = Math.max(maxId || 0, Number(data.id) || 0); // pas d'alerte pour sa propre commande
     $('d-order').close();
-    toast(editing ? 'تسجل التبديل.' : 'تزاد الطلب.');
+    toast(editing ? tr('تسجل التبديل.') : tr('تزاد الطلب.'));
     if (!editing) { filter = body.status; $('search').value = ''; }
     await load();
   });
   $('delete').addEventListener('click', async function () {
-    if (!confirm('واش متأكد بغيتي تمسح الطلب #' + editing.id + ' ديال ' + editing.name + '؟ ما يمكنش ترجعو.')) return;
-    try { var d = (await api('orders/' + editing.id, 'DELETE')).delivery; $('d-order').close(); toast(d && d.error ? 'تمسح من هنا، ولكن: ' + d.error : 'تمسح الطلب.'); await load(); }
+    if (!confirm(tr('واش متأكد بغيتي تمسح الطلب') + ' #' + editing.id + ' ' + tr('ديال') + ' ' + editing.name + tr('؟ ما يمكنش ترجعو.'))) return;
+    try { var d = (await api('orders/' + editing.id, 'DELETE')).delivery; $('d-order').close(); toast(d && d.error ? tr('تمسح من هنا، ولكن:') + ' ' + trError(d.error) : tr('تمسح الطلب.')); await load(); }
     catch (e) { of.querySelector('.err').textContent = e.message; }
   });
 
@@ -629,26 +845,26 @@
   handleForm(sf, async function () {
     var s = sf.elements;
     await api('stock', 'PATCH', { remaining_stock: s.remaining_stock.value, total_stock: s.total_stock.value, auto_decrement: s.auto_decrement.checked });
-    $('d-stock').close(); toast('تسجل الستوك.');
+    $('d-stock').close(); toast(tr('تسجل الستوك.'));
   });
 
   var pf = $('d-packs').querySelector('form');
   async function loadPacks() {
     try { packs = (await api('packs')).packs; } catch (e) { return; }
     $('pack-list').innerHTML = packs.map(function (p) {
-      return '<div class="pack' + (p.active ? '' : ' offp') + '" data-id="' + p.id + '"><span>' + esc(p.name) + '<br><b>' + esc(p.price) + ' درهم</b></span>' +
-        '<button class="btn" data-pack="edit">بدل</button><button class="btn" data-pack="toggle">' + (p.active ? 'وقف' : 'شعل') + '</button><button class="btn danger" data-pack="del">مسح</button></div>';
-    }).join('') || '<p class="hint">ما كاين حتى عرض.</p>';
+      return '<div class="pack' + (p.active ? '' : ' offp') + '" data-id="' + p.id + '"><span>' + esc(p.name) + '<br><b>' + esc(p.price) + ' ' + tr('درهم') + '</b></span>' +
+        '<button class="btn" data-pack="edit">' + tr('بدل') + '</button><button class="btn" data-pack="toggle">' + (p.active ? tr('وقف') : tr('شعل')) + '</button><button class="btn danger" data-pack="del">' + tr('مسح') + '</button></div>';
+    }).join('') || '<p class="hint">' + tr('ما كاين حتى عرض.') + '</p>';
   }
-  function resetPack() { pf.reset(); pf.elements.id.value = ''; $('pack-title').textContent = 'عرض جديد'; pf.querySelector('.err').textContent = ''; }
+  function resetPack() { pf.reset(); pf.elements.id.value = ''; $('pack-title').textContent = tr('عرض جديد'); pf.querySelector('.err').textContent = ''; }
   $('pack-list').addEventListener('click', async function (e) {
     var b = e.target.closest('[data-pack]'); if (!b) return;
     var id = Number(b.closest('.pack').dataset.id), p = packs.find(function (x) { return x.id === id; });
     if (b.dataset.pack === 'edit') {
       ['id', 'name', 'quantity', 'price'].forEach(function (k) { pf.elements[k].value = p[k]; });
-      $('pack-title').textContent = 'بدل العرض'; pf.elements.name.focus(); return;
+      $('pack-title').textContent = tr('بدل العرض'); pf.elements.name.focus(); return;
     }
-    if (b.dataset.pack === 'del' && !confirm('واش متأكد بغيتي تمسح "' + p.name + '"؟')) return;
+    if (b.dataset.pack === 'del' && !confirm(tr('واش متأكد بغيتي تمسح') + ' "' + p.name + '"' + tr('؟'))) return;
     try {
       if (b.dataset.pack === 'del') await api('packs/' + id, 'DELETE');
       else await api('packs/' + id, 'PATCH', { active: p.active ? 0 : 1 });
@@ -665,7 +881,7 @@
   var wf = $('d-pass').querySelector('form');
   handleForm(wf, async function () {
     await api('change-password', 'POST', { currentPassword: wf.elements.currentPassword.value, newPassword: wf.elements.newPassword.value });
-    $('d-pass').close(); toast('تبدلات كلمة السر.');
+    $('d-pass').close(); toast(tr('تبدلات كلمة السر.'));
   });
 
   /* ---------- Alertes ---------- */
@@ -682,10 +898,10 @@
   }
   function announce(o) {
     chime();
-    toast('طلب جديد من ' + o.name + '، ' + o.city);
+    toast(tr('طلب جديد من') + ' ' + o.name + tr('،') + ' ' + o.city);
     try {
       if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification('طلب جديد', { body: o.name + '، ' + o.city + '\n' + o.quantity + ' كاس، ' + o.price + ' درهم' }).onclick = function () { window.focus(); };
+        new Notification(tr('طلب جديد'), { body: o.name + tr('،') + ' ' + o.city + '\n' + o.quantity + ' ' + tr('كاس،') + ' ' + o.price + ' ' + tr('درهم') }).onclick = function () { window.focus(); };
       }
     } catch (e) {}
   }
@@ -696,7 +912,7 @@
     alerts: async function () {
       chime();
       var p = 'Notification' in window ? await Notification.requestPermission() : 'denied';
-      toast(p === 'granted' ? 'الصوت والإشعارات خدامين.' : 'الصوت خدام. الإشعارات مسدودة فهاد المتصفح.');
+      toast(p === 'granted' ? tr('الصوت والإشعارات خدامين.') : tr('الصوت خدام. الإشعارات مسدودة فهاد المتصفح.'));
     },
     stock: async function () {
       try {
@@ -716,10 +932,10 @@
         a.download = 'talabat-shrishop.csv';
         a.click();
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
-      } catch (e) { toast('ما تيليشارجاش الملف. عاود جرب.'); }
+      } catch (e) { toast(tr('ما تيليشارجاش الملف. عاود جرب.')); }
     },
     pass: function () { wf.reset(); wf.querySelector('.err').textContent = ''; $('d-pass').showModal(); },
-    logout: function () { if (confirm('واش بغيتي تخرج؟')) signOut(); }
+    logout: function () { if (confirm(tr('واش بغيتي تخرج؟'))) signOut(); }
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-do]');
@@ -728,6 +944,7 @@
     if (!e.target.closest('#menu')) $('menu').open = false;
   });
 
+  applyLang();
   if (token) signIn(); else $('login').hidden = false;
 })();
 </script>
