@@ -29,7 +29,8 @@ function explain({ status, data }) {
   return `Shiplayer رفض الطلب: ${text || status}`;
 }
 
-async function create(order, remoteId) {
+// options : { fragile, allow_open, insured }. L'assurance est payante, elle est refacturée par Shiplayer.
+async function create(order, remoteId, options) {
   const [me, city] = await Promise.all([
     call('/merchants/me'),
     call('/cities/suggest?n=1&q=' + encodeURIComponent(String(order.city).slice(0, 80)))
@@ -52,7 +53,10 @@ async function create(order, remoteId) {
     cod_amount_mad: amount,
     declared_value_mad: amount,
     ready_at: new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 19),
-    contents: `Mug personnalisé x${order.quantity} (fragile)`
+    contents: `Mug personnalisé x${order.quantity}`,
+    fragile: options.fragile,
+    allow_open: options.allow_open,
+    insured: options.insured
   });
   // 409 : un essai précédent avec ce même numéro était déjà passé
   if (!res.ok && res.status !== 409) throw new Error(explain(res));

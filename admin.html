@@ -77,6 +77,10 @@
     .ship { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--mint); font-size: 15px; overflow-wrap: anywhere; }
     .ship.bad { background: var(--rose); color: var(--red); }
     .ship.none { background: var(--bg); }
+    .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .opts button { flex: 1 1 auto; min-height: 44px; padding: 6px 12px; border: 2px solid var(--line); border-radius: 12px; background: #fff; color: inherit; font: inherit; font-size: 15px; cursor: pointer; }
+    .opts button[aria-pressed="true"] { border-color: var(--blue); background: var(--sky); font-weight: 600; }
+    .opts button:disabled { opacity: .5; }
     .ship button { flex: none; min-height: 40px; padding: 0 14px; }
     .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .acts .main { grid-column: 1 / -1; font: 800 19px/1.3 var(--display); min-height: 50px; }
@@ -380,11 +384,20 @@
       '<div class="top"><span class="state s' + i + '">' + s.label + '</span><span>#' + o.id + ' · ' + when(o.created_at) + '</span></div>' +
       '<div class="who"><div><h2>' + esc(o.name) + '</h2><p>' + esc(o.city) + (o.address ? '، ' + esc(o.address) : '') + '</p><p><bdi dir="ltr">' + esc(o.phone) + '</bdi></p></div>' +
       '<div class="sum"><b>' + esc(o.price) + ' درهم</b>' + (isMug(o) ? 'عدد الكيسان: ' : 'الكمية: ') + esc(o.quantity) + '</div></div>' +
-      (note ? '<p class="note">' + esc(note) + '</p>' : '') + shipLine(o) +
+      (note ? '<p class="note">' + esc(note) + '</p>' : '') + optionLine(o) + shipLine(o) +
       '<div class="acts">' + (s.next ? '<button class="btn main" data-act="next">' + s.next + '</button>' : '') +
       '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(waLink(o)) + '">واتساب</a>' +
       '<a class="btn" href="tel:' + esc(String(o.phone).replace(/[^\d+]/g, '')) + '">عيط ليه</a></div>' +
       '<div class="links"><button data-act="edit">بدل المعلومات</button>' + (s.next ? '<button data-act="cancel">لغي الطلب</button>' : '') + '</div></article>';
+  }
+
+  function optionLine(o) {
+    if (!shiplayer || !o.parcel || (o.status !== 'جديد' && o.status !== 'تم التأكيد')) return '';
+    function b(key, label) {
+      var yes = o.parcel[key];
+      return '<button data-act="opt" data-opt="' + key + '" aria-pressed="' + yes + '">' + (yes ? '✓ ' : '') + label + '</button>';
+    }
+    return '<div class="opts">' + b('fragile', 'فراجيل') + b('allow_open', 'يقدر يحل الكولي') + b('insured', 'لاسيرونس') + '</div>';
   }
 
   function shipLine(o) {
@@ -409,6 +422,17 @@
     var id = Number(b.closest('.order').dataset.id), o = orders.find(function (x) { return x.id === id; });
     if (b.dataset.act === 'edit') return openOrder(o);
     b.disabled = true;
+    if (b.dataset.act === 'opt') {
+      var p = { fragile: o.parcel.fragile, allow_open: o.parcel.allow_open, insured: o.parcel.insured };
+      p[b.dataset.opt] = !p[b.dataset.opt];
+      try {
+        var r = (await api('orders/' + id + '/parcel-options', 'PUT', p)).delivery;
+        toast(r && r.error ? 'تسجل، ولكن كاين مشكل مع Shiplayer' : r && r.sent ? 'تبدل حتى عند Shiplayer.' : 'تسجل الاختيار.');
+      } catch (x) { toast(x.message); }
+      b.disabled = false;
+      await load();
+      return;
+    }
     if (b.dataset.act === 'ship') {
       try {
         var d = (await api('orders/' + id + '/delivery', 'POST')).delivery;

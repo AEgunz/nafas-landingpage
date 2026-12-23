@@ -315,6 +315,12 @@ async function initTables() {
         sent INTEGER NOT NULL DEFAULT 0,
         error TEXT DEFAULT ''
       );
+      CREATE TABLE IF NOT EXISTS order_parcel_options (
+        order_id INTEGER PRIMARY KEY,
+        fragile INTEGER NOT NULL,
+        allow_open INTEGER NOT NULL,
+        insured INTEGER NOT NULL
+      );
   `);
 
   await initAdminPassword();
@@ -538,16 +544,33 @@ async function saveDelivery(d) {
   `, [d.order_id, d.remote_id, d.attempt, d.sent, d.error]);
 }
 
+// Mugs break, so fragile is on by default. Insurance costs money, and opening the parcel
+// before paying is the merchant's decision, so both are off until chosen.
+// Orders sent before these options existed went without any of them.
+function parcelOptions(row, delivery) {
+  if (row) return { fragile: Boolean(row.fragile), allow_open: Boolean(row.allow_open), insured: Boolean(row.insured) };
+  return { fragile: !(delivery && delivery.sent), allow_open: false, insured: false };
+}
+
+async function saveParcelOptions(id, o) {
+  await dbRun(`
+    INSERT INTO order_parcel_options (order_id, fragile, allow_open, insured) VALUES (?, ?, ?, ?)
+    ON CONFLICT(order_id) DO UPDATE SET fragile = excluded.fragile, allow_open = excluded.allow_open, insured = excluded.insured
+  `, [Number(id), o.fragile ? 1 : 0, o.allow_open ? 1 : 0, o.insured ? 1 : 0]);
+}
+
 // Keeps Shiplayer in line with an order. Never throws: the admin action must succeed even
 // when Shiplayer is down; the problem is stored and shown on the order card.
-async function syncDelivery(id, { before = null, force = false } = {}) {
+async function syncDelivery(id, { before = null, force = false, resend = false } = {}) {
   if (!shiplayer.enabled) return null;
   let d = null;
   try {
     const order = await dbGet('SELECT * FROM orders WHERE id = ?', [id]);
     d = await dbGet('SELECT * FROM order_delivery WHERE order_id = ?', [id]);
     const confirmed = Boolean(order) && order.status === CONFIRMED;
-    const changed = Boolean(order && before) && ['name', 'phone', 'city', 'address', 'quantity', 'price'].some(k => String(order[k] ?? '') !== String(before[k] ?? ''));
+    const changed = resend || Boolean(order && before) && ['name', 'phone', 'city', 'address', 'quantity', 'price'].some(k => String(order[k] ?? '') !== String(before[k] ?? ''));
+
+    const options = parcelOptions(await dbGet('SELECT * FROM order_parcel_options WHERE order_id = ?', [id]), d);
 
     if (d && d.sent) {
       const withdrawn = !order || order.status === 'جديد' || order.status === 'ملغى';
@@ -561,7 +584,8 @@ async function syncDelivery(id, { before = null, force = false } = {}) {
     const justConfirmed = confirmed && before && before.status !== CONFIRMED;
     if (confirmed && (justConfirmed || force || d)) {
       d = d || { order_id: Number(id), remote_id: `SHRI-${id}`, attempt: 1, sent: 0, error: '' };
-      await shiplayer.create(order, d.remote_id);
+      await saveParcelOptions(id, options);
+      await shiplayer.create(order, d.remote_id, options);
       d = { ...d, sent: 1, error: '' };
       await saveDelivery(d);
     } else if (d && d.error) {
@@ -585,6 +609,36 @@ app.post('/api/admin/orders/:id/delivery', authenticateAdmin, async (req, res) =
     res.json({ success: true, delivery: await syncDelivery(order.id, { force: true }) });
   } catch (error) {
     console.error('Error sending order to Shiplayer:', error);
+    res.status(500).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
+  }
+});
+
+// Fragile / customer may open / insurance choice. An order already at Shiplayer is sent again with the new choice.
+app.put('/api/admin/orders/:id/parcel-options', authenticateAdmin, async (req, res) => {
+  try {
+    if (!shiplayer.enabled) return res.status(400).json({ success: false, message: 'Shiplayer باقي ما مربوطش.' });
+    const { fragile, allow_open, insured } = req.body || {};
+    if ([fragile, allow_open, insured].some(v => typeof v !== 'boolean')) return res.status(400).json({ success: false, message: 'الاختيار ناقص.' });
+    const order = await dbGet('SELECT * FROM orders WHERE id = ?', [req.params.id]);
+    if (!order) return res.status(404).json({ success: false, message: 'الطلب ما كاينش.' });
+
+    const delivery = await dbGet('SELECT * FROM order_delivery WHERE order_id = ?', [order.id]);
+    const old = parcelOptions(await dbGet('SELECT * FROM order_parcel_options WHERE order_id = ?', [order.id]), delivery);
+    await saveParcelOptions(order.id, { fragile, allow_open, insured });
+
+    if (delivery && delivery.sent) {
+      const result = await syncDelivery(order.id, { resend: true });
+      if (result.sent && result.error) {
+        // Shiplayer still holds the old version: keep showing what is really there
+        await saveParcelOptions(order.id, old);
+        await saveDelivery({ ...result, error: delivery.error });
+        return res.status(409).json({ success: false, message: result.error });
+      }
+      return res.json({ success: true, delivery: result });
+    }
+    res.json({ success: true, delivery: delivery || null });
+  } catch (error) {
+    console.error('Error saving parcel options:', error);
     res.status(500).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
   }
 });
@@ -824,7 +878,12 @@ app.get('/api/admin/orders', authenticateAdmin, async (req, res) => {
 
     const deliveries = shiplayer.enabled ? await dbQuery('SELECT * FROM order_delivery') : [];
     const byOrder = new Map(deliveries.map(d => [d.order_id, d]));
-    orders.forEach(o => { o.delivery = byOrder.get(o.id) || null; });
+    const optionRows = shiplayer.enabled ? await dbQuery('SELECT * FROM order_parcel_options') : [];
+    const optionsByOrder = new Map(optionRows.map(r => [r.order_id, r]));
+    orders.forEach(o => {
+      o.delivery = byOrder.get(o.id) || null;
+      o.parcel = parcelOptions(optionsByOrder.get(o.id), o.delivery);
+    });
 
     res.json({ success: true, orders, shiplayer: shiplayer.enabled });
   } catch (error) {
