@@ -6,7 +6,10 @@
   <meta name="robots" content="noindex">
   <title>الطلبات | ShriShop</title>
   <link rel="icon" href="/assets/favicon-32x32.png">
-  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="apple-touch-icon" href="/assets/app-apple-180.png">
+  <link rel="manifest" href="/admin.webmanifest">
+  <meta name="theme-color" content="#0b2a4a">
+  <meta name="apple-mobile-web-app-title" content="ShriShop">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;800&family=Readex+Pro:wght@400;600&display=swap" rel="stylesheet">
@@ -89,6 +92,10 @@
     .late { min-height: 44px; margin: -6px 0 16px; padding: 0 16px; border: 2px solid var(--red); border-radius: 12px; background: #fff; color: var(--red); font-weight: 600; }
     .late[aria-pressed="true"] { background: var(--rose); }
     .late b { margin-inline-start: 6px; }
+    #d-app { gap: 16px; }
+    #d-app .step { display: grid; gap: 10px; padding: 14px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 16px; }
+    #d-app h3 { font: 800 19px/1.3 var(--display); }
+    #d-app > .btn { width: 100%; }
     #d-report .claim .btn { border: 2px solid var(--line); }
     #d-report .claim .btn[aria-pressed="true"] { border-color: var(--blue); background: var(--sky); }
     .steps { list-style: none; padding: 0; display: grid; gap: 10px; margin-top: 10px; }
@@ -169,7 +176,7 @@
       <details class="menu" id="menu">
         <summary class="btn">كثر</summary>
         <div>
-          <button data-do="alerts">شعل الصوت والإشعارات</button>
+          <button data-do="app">التطبيق والإشعارات</button>
           <button data-do="stock">الستوك</button>
           <button data-do="packs">العروض</button>
           <button data-do="csv">تيليشارجي الطلبات (CSV)</button>
@@ -268,6 +275,23 @@
   </form>
 </dialog>
 
+<dialog id="d-app">
+  <h2>التطبيق والإشعارات</h2>
+  <div class="step">
+    <h3>1. التطبيق فهاد الجهاز</h3>
+    <p id="app-state"></p>
+    <button class="btn main" id="app-install" hidden>نانسطالي التطبيق</button>
+  </div>
+  <div class="step">
+    <h3>2. الإشعارات</h3>
+    <p id="push-state"></p>
+    <button class="btn main" id="push-on" hidden>شعل الإشعارات</button>
+    <button class="btn" id="push-off" hidden>طفي الإشعارات فهاد الجهاز</button>
+    <p class="err" role="alert"></p>
+  </div>
+  <button class="btn" data-close>رجع</button>
+</dialog>
+
 <dialog id="d-report">
   <h2>شكاية على الطرد</h2>
   <form>
@@ -331,8 +355,6 @@
     "الستوك": "Stock",
     "السمية": "Name",
     "السمية ديال العرض": "Offer name",
-    "الصوت خدام. الإشعارات مسدودة فهاد المتصفح.": "Sound is on. Notifications are blocked in this browser.",
-    "الصوت والإشعارات خدامين.": "Sound and notifications are on.",
     "الطلب": "Order",
     "الطلب مشا لـ Shiplayer.": "Order sent to Shiplayer.",
     "الطلبات": "Orders",
@@ -394,7 +416,6 @@
     "شحال بقى": "Left in stock",
     "شحال من كاس": "Number of mugs",
     "شعل": "Turn on",
-    "شعل الصوت والإشعارات": "Turn on sound and alerts",
     "صفحة التتبع": "Tracking page",
     "صيفط ليه التتبع": "Send tracking",
     "صيفطو": "Send it",
@@ -445,6 +466,25 @@
     "نقص بوحدو مع الطلبات": "Reduce automatically with orders",
     "هاد الأثمنة كيتعمرو بوحدهم ملي كتزيد طلب بيدك. الأثمنة اللي فالموقع ما كيتبدلوش من هنا.": "These prices fill in automatically when you add an order by hand. Website prices are not changed from here.",
     "واتساب": "WhatsApp",
+    "التطبيق والإشعارات": "App and notifications",
+    "1. التطبيق فهاد الجهاز": "1. App on this device",
+    "2. الإشعارات": "2. Notifications",
+    "نانسطالي التطبيق": "Install the app",
+    "شعل الإشعارات": "Turn on notifications",
+    "طفي الإشعارات فهاد الجهاز": "Turn off notifications on this device",
+    "التطبيق مأنسطالي وراك داخل منو.": "The app is installed and you are using it.",
+    "التطبيق كيتأنسطالا بكليكة وحدة.": "The app installs with one tap.",
+    "فالآيفون: حل هاد الصفحة فـ Safari، برك على بوطون المشاركة، ومن بعد «Add to Home Screen».": "On iPhone: open this page in Safari, tap the Share button, then “Add to Home Screen”.",
+    "إلا ما كانش مأنسطالي: حل المينيو ديال المتصفح (⋮) واختار «Install app» ولا «Add to Home screen».": "If it is not installed yet: open the browser menu (⋮) and choose “Install app” or “Add to Home screen”.",
+    "الإشعارات خدامين فهاد الجهاز.": "Notifications are on for this device.",
+    "ملي تشعلهم، الطلبات الجداد والليفريزون كيوصلوك حتى والتطبيق مسدود. وكيتزاد رابط ديال الموقع فالحساب ديالك عند Shiplayer (Webhook) باش يعلمنا بالليفريزون.": "Once on, new orders and deliveries reach you even when the app is closed. A link to this site is also added to your Shiplayer account (Webhook) so it can tell us about deliveries.",
+    "نانسطالي التطبيق هو الأول، وحلو من الأيقونة ديالو، ومن بعد شعل الإشعارات من هنا.": "Install the app first, open it from its icon, then turn on notifications here.",
+    "هاد المتصفح ما كيقبلش الإشعارات. جرب Chrome ولا Edge.": "This browser does not support notifications. Try Chrome or Edge.",
+    "الإشعارات مسدودة. حلهم من الإعدادات ديال المتصفح لهاد الموقع، وعاود جرب.": "Notifications are blocked. Allow them for this site in the browser settings, then try again.",
+    "الإشعارات تشعلو. خاصك توصلك وحدة دابا.": "Notifications are on. You should get one now.",
+    "الإشعارات ديال الطلبات تشعلو، ولكن ديال الليفريزون لا: كاين Webhook آخر فالحساب ديالك عند Shiplayer.": "Order notifications are on, but not deliveries: your Shiplayer account already has another Webhook.",
+    "الإشعارات ديال الطلبات تشعلو، ولكن Shiplayer ما قبلوش الربط ديال الليفريزون. عاود جرب من بعد.": "Order notifications are on, but Shiplayer did not accept the delivery link. Try again later.",
+    "الإشعارات تطفاو فهاد الجهاز.": "Notifications are off on this device.",
     "دير شكاية": "File a complaint",
     "شكاية على الطرد": "Complaint about the parcel",
     "لغة الشكاية:": "Language:",
@@ -459,9 +499,12 @@
     "الطرد ما كاينش.": "Parcel not found.",
     "غير المتأخرين": "Late only",
     "تعطل:": "Late:",
+    "خرج للتوصيل وما توصلش:": "Out for delivery, not delivered:",
+    "ساعة": "hours",
     "أيام": "days",
     "يوم": "days",
-    "من نهار": "since",
+    "خرج من عندك نهار": "left you on",
+    "تصاوب نهار": "created on",
     "ما بقى حتى طرد متأخر هنا.": "No late parcels left here.",
     "حوايج جداد فالتتبع": "updates in Tracking",
     "انسخ رسالة لـ Shiplayer بـ:": "Copy a message to Shiplayer in:",
@@ -536,7 +579,7 @@
     lang = b.dataset.lang; localStorage.setItem('admin_lang', lang);
     $('toast').hidden = true;
     document.querySelectorAll('.err').forEach(function (x) { x.textContent = ''; });
-    applyLang(); render(); renderTrack();
+    applyLang(); render(); renderTrack(); drawApp(); syncDevice();
   });
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -588,6 +631,9 @@
     loadTrack();
     clearInterval(trackTimer);
     trackTimer = setInterval(loadTrack, 60000);
+    syncDevice();
+    if (location.hash === '#track') showView('track');
+    if (location.hash) history.replaceState(null, '', location.pathname);
   }
   handleForm($('login-form'), async function () {
     var data = await api('login', 'POST', { password: $('password').value });
@@ -724,55 +770,62 @@
 
   function step(s) { return STEPS[s] || { t: s, g: 'road' }; }
   function groupOf(p) { return p.needs_action ? 'fix' : step(p.status).g; }
-  // En retard : ni livré, ni rendu, ni perdu, 3 jours après le départ (ou la création s'il n'est pas parti).
-  // 8 colis livrés sur 10 arrivent en moins de 3 jours (décembre 2026).
-  var LATE_DAYS = 3;
+  // En retard : ni livré, ni rendu, ni perdu, et
+  // - parti il y a 3 jours ou plus (jours du calendrier), ou créé il y a 3 jours sans être ramassé ;
+  // - ou « sorti pour livraison » depuis plus de 24 h. Sans échec, la livraison suit la sortie
+  //   en moins de 20 h (colis de décembre 2026).
+  var LATE_DAYS = 3, LATE_OUT_HOURS = 24;
   function startOf(p) {
     var e = p.events.find(function (x) { return step(x.status).g === 'road'; });
     return new Date(e ? e.at : p.created_at);
   }
-  function lateDays(p) {
+  function startedOn(p) { return p.events.some(function (x) { return step(x.status).g === 'road'; }); }
+  function midnight(d) { return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function lateOf(p) {
     var g = groupOf(p);
-    if (g === 'done' || g === 'back' || p.status === 'lost') return 0;
-    var days = Math.floor((Date.now() - startOf(p)) / 864e5);
-    return days >= LATE_DAYS ? days : 0;
+    if (g === 'done' || g === 'back' || p.status === 'lost') return null;
+    var start = startOf(p), days = Math.round((midnight(new Date()) - midnight(start)) / 864e5);
+    if (days >= LATE_DAYS) return { days: days, since: start };
+    if (p.status !== 'out_for_delivery') return null;
+    var out = p.events.filter(function (x) { return x.status === 'out_for_delivery'; }).pop();
+    var hours = out ? Math.floor((Date.now() - new Date(out.at)) / 36e5) : 0;
+    return hours >= LATE_OUT_HOURS ? { hours: hours, since: new Date(out.at) } : null;
   }
   function lateLine(p) {
-    var n = lateDays(p); if (!n) return '';
-    var d = startOf(p), pad = function (x) { return String(x).padStart(2, '0'); };
-    return '<div class="ship bad"><b>' + tr('تعطل:') + ' ' + n + ' ' + tr(n > 10 ? 'يوم' : 'أيام') + '</b><span>' + tr('من نهار') +
-      ' <bdi dir="ltr">' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + '</bdi></span></div>';
+    var l = lateOf(p); if (!l) return '';
+    var text = l.days ? tr('تعطل:') + ' ' + l.days + ' ' + tr(l.days > 10 ? 'يوم' : 'أيام') : tr('خرج للتوصيل وما توصلش:') + ' ' + l.hours + ' ' + tr('ساعة');
+    return '<div class="ship bad"><b>' + text + '</b><span>' + tr(startedOn(p) ? 'خرج من عندك نهار' : 'تصاوب نهار') + ' <bdi dir="ltr">' + dmy(startOf(p)) + '</bdi></span></div>';
   }
   $('t-late').addEventListener('click', function () { hot = {}; lateOnly = !lateOnly; renderTrack(); });
   // Réclamation : texte proposé dans la langue choisie, modifiable, envoyé seulement au clic
   var REPORT = {
     ar: {
       hello: 'السلام عليكم،', thanks: 'شكرا،', parcel: 'الطرد {ref} ({order}) مع {carrier} إلى {city}',
-      late: ' متأخر: عدد الأيام {n}، منذ {date}.', problem: ' فيه مشكل.', last: 'آخر حالة: {status} ({date}).', reason: 'السبب المذكور: ',
+      late: ' متأخر: عدد الأيام {n}، منذ {date}.', out: ' خرج للتوصيل يوم {date} (قبل {n} ساعة) ولم يصل بعد.', problem: ' فيه مشكل.', last: 'آخر حالة: {status} ({date}).', reason: 'السبب المذكور: ',
       ask: 'المرجو التواصل مع شركة التوصيل وإخباري بما وقع ومتى سيتم الحل.',
       st: { created: 'لم تأخذه شركة التوصيل بعد', picked_up: 'تم أخذه', carrier_received: 'وصل إلى شركة التوصيل', in_transit: 'في الطريق', at_handoff: 'ينتقل إلى شركة أخرى', out_for_delivery: 'خرج للتوصيل', attempt_failed: 'فشلت محاولة التوصيل', returning: 'في طريق الرجوع', lost: 'ضائع' }
     },
     fr: {
       hello: 'Bonjour,', thanks: 'Merci,', parcel: 'Le colis {ref} ({order}) avec {carrier} pour {city}',
-      late: ' est en retard : {n} jours depuis le {date}.', problem: ' a un problème.', last: 'Dernier statut : {status} ({date}).', reason: 'Motif indiqué : ',
+      late: ' est en retard : {n} jours depuis le {date}.', out: ' est sorti pour livraison le {date} (il y a {n} heures) et n\'est toujours pas livré.', problem: ' a un problème.', last: 'Dernier statut : {status} ({date}).', reason: 'Motif indiqué : ',
       ask: 'Pouvez-vous contacter le transporteur et me dire ce qui se passe et quand ce sera réglé ?',
       st: { created: 'pas encore ramassé', picked_up: 'ramassé', carrier_received: 'reçu par le transporteur', in_transit: 'en transit', at_handoff: 'en transfert vers un autre transporteur', out_for_delivery: 'en cours de livraison', attempt_failed: 'tentative de livraison échouée', returning: 'en retour', lost: 'perdu' }
     },
     en: {
       hello: 'Hello,', thanks: 'Thank you,', parcel: 'Parcel {ref} ({order}) with {carrier} to {city}',
-      late: ' is late: {n} days since {date}.', problem: ' has a problem.', last: 'Last status: {status} ({date}).', reason: 'Reason given: ',
+      late: ' is late: {n} days since {date}.', out: ' went out for delivery on {date} ({n} hours ago) and is still not delivered.', problem: ' has a problem.', last: 'Last status: {status} ({date}).', reason: 'Reason given: ',
       ask: 'Could you please contact the carrier and tell me what is happening and when it will be solved?',
       st: { created: 'not picked up yet', picked_up: 'picked up', carrier_received: 'received by the carrier', in_transit: 'in transit', at_handoff: 'moving to another carrier', out_for_delivery: 'out for delivery', attempt_failed: 'delivery attempt failed', returning: 'being returned', lost: 'lost' }
     }
   };
   var rf = $('d-report').querySelector('form'), reporting = null;
   function dmy(d) { return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); }
-  function canReport(p) { return groupOf(p) === 'fix' || lateDays(p) > 0; }
+  function canReport(p) { return groupOf(p) === 'fix' || Boolean(lateOf(p)); }
   function reportText(p, l) {
-    var r = REPORT[l], n = lateDays(p);
+    var r = REPORT[l], late = lateOf(p);
     var put = function (s, o) { return s.replace(/\{(\w+)\}/g, function (m, k) { return o[k]; }); };
     var out = [r.hello, '', put(r.parcel, { ref: p.ref, order: p.order_ref, carrier: CARRIERS[p.carrier] || p.carrier, city: p.city }) +
-      (n ? put(r.late, { n: n, date: dmy(startOf(p)) }) : r.problem),
+      (!late ? r.problem : put(late.days ? r.late : r.out, { n: late.days || late.hours, date: dmy(late.since) })),
       put(r.last, { status: r.st[p.status] || p.status, date: dmy(new Date(p.updated_at)) })];
     if (p.needs_action) out.push(r.reason + p.needs_action);
     return out.concat(['', r.ask, '', r.thanks, 'ShriShop']).join('\n');
@@ -914,7 +967,7 @@
     var text = fresh.length > 1 ? fresh.length + ' ' + tr('حوايج جداد فالتتبع') : tr(newsOf(p) === 'road' ? 'خداه الليفرور' : step(p.status).t) + ': ' + p.name + tr('،') + ' ' + p.city;
     chime(); toast(text);
     try {
-      if ('Notification' in window && Notification.permission === 'granted') {
+      if (!device && 'Notification' in window && Notification.permission === 'granted') {
         new Notification(tr('التتبع'), { body: text }).onclick = function () { window.focus(); };
       }
     } catch (e) {}
@@ -937,7 +990,7 @@
       return !trackFilter || groupOf(p) === trackFilter;
     });
     // Filtre « en retard » de l'onglet ouvert, le plus ancien d'abord
-    var late = q ? [] : shown.filter(lateDays);
+    var late = q ? [] : shown.filter(lateOf);
     $('t-late').hidden = !!q || (!late.length && !lateOnly);
     $('t-late').setAttribute('aria-pressed', lateOnly);
     $('t-late').innerHTML = (lateOnly ? '✓ ' : '') + tr('غير المتأخرين') + '<b>' + late.length + '</b>';
@@ -1139,6 +1192,10 @@
   });
 
   /* ---------- Alertes ---------- */
+  // Les navigateurs gardent le son coupé jusqu'au premier clic
+  document.addEventListener('pointerdown', function () {
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
+  }, { once: true });
   function chime() {
     try {
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
@@ -1154,20 +1211,89 @@
     chime();
     toast(tr('طلب جديد من') + ' ' + o.name + tr('،') + ' ' + o.city);
     try {
-      if ('Notification' in window && Notification.permission === 'granted') {
+      if (!device && 'Notification' in window && Notification.permission === 'granted') {
         new Notification(tr('طلب جديد'), { body: o.name + tr('،') + ' ' + o.city + '\n' + o.quantity + ' ' + tr('كاس،') + ' ' + o.price + ' ' + tr('درهم') }).onclick = function () { window.focus(); };
       }
     } catch (e) {}
   }
 
+  /* ---------- Application et notifications ---------- */
+  var worker = null, device = null, installer = null;
+  var isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function installed() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+  if ('serviceWorker' in navigator) {
+    worker = navigator.serviceWorker.register('/admin-sw.js', { scope: '/admin' }).then(function (reg) {
+      return reg.pushManager ? reg.pushManager.getSubscription().then(function (s) { device = s; return reg; }) : reg;
+    });
+    worker.catch(function () {});
+    navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.view) openView(e.data.view); });
+  }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installer = e; drawApp(); });
+  window.addEventListener('appinstalled', function () { installer = null; drawApp(); });
+  // Depuis une notification
+  function openView(v) {
+    if (!token || $('app').hidden) return;
+    document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); });
+    showView(v === 'track' ? 'track' : 'orders'); renderTrack(); loadTrack(); load(); scrollTo(0, 0);
+  }
+  // L'appareil est déjà inscrit : on garde le serveur à jour (langue comprise)
+  async function syncDevice() {
+    if (!worker || !token) return;
+    try { await worker; if (device) await api('push', 'POST', { subscription: device.toJSON(), lang: lang, quiet: true }); } catch (e) {}
+  }
+  function drawApp() {
+    var can = 'PushManager' in window && 'Notification' in window && worker;
+    var blocked = can && Notification.permission === 'denied';
+    $('app-state').textContent = tr(installed() ? 'التطبيق مأنسطالي وراك داخل منو.' : installer ? 'التطبيق كيتأنسطالا بكليكة وحدة.'
+      : isApple ? 'فالآيفون: حل هاد الصفحة فـ Safari، برك على بوطون المشاركة، ومن بعد «Add to Home Screen».'
+      : 'إلا ما كانش مأنسطالي: حل المينيو ديال المتصفح (⋮) واختار «Install app» ولا «Add to Home screen».');
+    $('app-install').hidden = !installer || installed();
+    $('push-state').textContent = tr(!can ? (isApple && !installed() ? 'نانسطالي التطبيق هو الأول، وحلو من الأيقونة ديالو، ومن بعد شعل الإشعارات من هنا.' : 'هاد المتصفح ما كيقبلش الإشعارات. جرب Chrome ولا Edge.')
+      : blocked ? 'الإشعارات مسدودة. حلهم من الإعدادات ديال المتصفح لهاد الموقع، وعاود جرب.'
+      : device ? 'الإشعارات خدامين فهاد الجهاز.'
+      : 'ملي تشعلهم، الطلبات الجداد والليفريزون كيوصلوك حتى والتطبيق مسدود. وكيتزاد رابط ديال الموقع فالحساب ديالك عند Shiplayer (Webhook) باش يعلمنا بالليفريزون.');
+    $('push-on').hidden = !can || blocked || Boolean(device);
+    $('push-off').hidden = !can || !device;
+  }
+  $('app-install').addEventListener('click', async function () {
+    var ask = installer; installer = null;
+    if (ask) { ask.prompt(); await ask.userChoice; }
+    drawApp();
+  });
+  function keyBytes(k) {
+    var raw = atob(k.replace(/-/g, '+').replace(/_/g, '/')), out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  $('push-on').addEventListener('click', async function () {
+    var btn = $('push-on'), err = $('d-app').querySelector('.err'); err.textContent = ''; btn.disabled = true;
+    try {
+      chime();
+      if (await Notification.requestPermission() === 'granted') {
+        var reg = await worker; await navigator.serviceWorker.ready;
+        var sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes((await api('push')).key) });
+        var r;
+        try { r = await api('push', 'POST', { subscription: sub.toJSON(), lang: lang }); } catch (x) { await sub.unsubscribe(); throw x; }
+        device = sub;
+        toast(tr(r.deliveries === 'busy' ? 'الإشعارات ديال الطلبات تشعلو، ولكن ديال الليفريزون لا: كاين Webhook آخر فالحساب ديالك عند Shiplayer.'
+          : r.deliveries === 'error' ? 'الإشعارات ديال الطلبات تشعلو، ولكن Shiplayer ما قبلوش الربط ديال الليفريزون. عاود جرب من بعد.'
+          : 'الإشعارات تشعلو. خاصك توصلك وحدة دابا.'));
+      }
+    } catch (x) { err.textContent = x.name === 'AbortError' || x.name === 'NotSupportedError' ? tr('هاد المتصفح ما كيقبلش الإشعارات. جرب Chrome ولا Edge.') : x.message; }
+    btn.disabled = false; drawApp();
+  });
+  async function dropDevice() {
+    if (!device) return;
+    var old = device; device = null;
+    try { await api('push', 'DELETE', { endpoint: old.endpoint }); } catch (e) {}
+    try { await old.unsubscribe(); } catch (e) {}
+  }
+  $('push-off').addEventListener('click', async function () { await dropDevice(); drawApp(); toast(tr('الإشعارات تطفاو فهاد الجهاز.')); });
+
   /* ---------- Menu ---------- */
   var actions = {
     add: function () { openOrder(null); },
-    alerts: async function () {
-      chime();
-      var p = 'Notification' in window ? await Notification.requestPermission() : 'denied';
-      toast(p === 'granted' ? tr('الصوت والإشعارات خدامين.') : tr('الصوت خدام. الإشعارات مسدودة فهاد المتصفح.'));
-    },
+    app: function () { $('d-app').querySelector('.err').textContent = ''; drawApp(); $('d-app').showModal(); },
     stock: async function () {
       try {
         var s = (await api('stock')).stock, x = sf.elements;
@@ -1189,7 +1315,7 @@
       } catch (e) { toast(tr('ما تيليشارجاش الملف. عاود جرب.')); }
     },
     pass: function () { wf.reset(); wf.querySelector('.err').textContent = ''; $('d-pass').showModal(); },
-    logout: function () { if (confirm(tr('واش بغيتي تخرج؟'))) signOut(); }
+    logout: function () { if (confirm(tr('واش بغيتي تخرج؟'))) dropDevice().then(signOut); }
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-do]');
