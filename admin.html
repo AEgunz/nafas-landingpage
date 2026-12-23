@@ -86,6 +86,9 @@
     .badge { display: inline-block; min-width: 24px; padding: 0 7px; margin-inline-start: 8px; border-radius: 99px; background: #c81e1e; color: #fff; font: 700 14px/24px var(--display); text-align: center; }
     .badge[hidden] { display: none; }
     .parcel.fresh { border-color: #c81e1e; box-shadow: 0 0 0 2px #c81e1e; }
+    .late { min-height: 44px; margin: -6px 0 16px; padding: 0 16px; border: 2px solid var(--red); border-radius: 12px; background: #fff; color: var(--red); font-weight: 600; }
+    .late[aria-pressed="true"] { background: var(--rose); }
+    .late b { margin-inline-start: 6px; }
     .steps { list-style: none; padding: 0; display: grid; gap: 10px; margin-top: 10px; }
     .steps li { position: relative; padding-inline-start: 22px; font-size: 15px; }
     .steps li::before { content: ""; position: absolute; inset-inline-start: 2px; top: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
@@ -208,6 +211,7 @@
       </div>
       <input type="search" id="t-search" placeholder="قلب بالسمية، النمرة ولا رقم الطرد" aria-label="قلب على طرد">
       <div class="tabs" id="t-tabs"></div>
+      <button class="late" id="t-late" aria-pressed="false" hidden></button>
       <div id="t-list"></div>
     </section>
   </main>
@@ -288,7 +292,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var token = localStorage.getItem('admin_token') || '';
   var orders = [], packs = [], filter = 'جديد', lastJson = '', maxId = null, fresh = {}, timer = null, editing = null, audio = null, shiplayer = false;
-  var track = null, trackJson = '', trackTimer = null, trackFilter = 'road', openSteps = {}, hot = {}, told = null;
+  var track = null, trackJson = '', trackTimer = null, trackFilter = 'road', openSteps = {}, hot = {}, told = null, lateOnly = false;
 
   /* ---------- Langue ---------- */
   // Le texte arabe sert de clé. Un texte sans traduction reste en arabe.
@@ -424,6 +428,12 @@
     "نقص بوحدو مع الطلبات": "Reduce automatically with orders",
     "هاد الأثمنة كيتعمرو بوحدهم ملي كتزيد طلب بيدك. الأثمنة اللي فالموقع ما كيتبدلوش من هنا.": "These prices fill in automatically when you add an order by hand. Website prices are not changed from here.",
     "واتساب": "WhatsApp",
+    "غير المتأخرين": "Late only",
+    "تعطل:": "Late:",
+    "أيام": "days",
+    "يوم": "days",
+    "من نهار": "since",
+    "ما بقى حتى طرد متأخر هنا.": "No late parcels left here.",
     "حوايج جداد فالتتبع": "updates in Tracking",
     "انسخ رسالة لـ Shiplayer بـ:": "Copy a message to Shiplayer in:",
     "الرسالة تنسخات. لصقها فالإيميل ولا الشات ديال Shiplayer.": "Message copied. Paste it in an email or chat to Shiplayer.",
@@ -596,7 +606,7 @@
     var min = Math.floor((Date.now() - d) / 60000), y = new Date(); y.setDate(y.getDate() - 1);
     var pad = function (n) { return String(n).padStart(2, '0'); }, hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
     if (min < 1) return tr('دابا');
-    if (min < 60) return lang === 'en' ? min + ' min ago' : 'هادي~ ' + min + ' دقيقة';
+    if (min < 60) return lang === 'en' ? min + ' min ago' : 'هادي ' + min + ' دقيقة';
     if (isToday(d)) return tr('اليوم') + ' ' + hm;
     if (d.toDateString() === y.toDateString()) return tr('البارح') + ' ' + hm;
     return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + hm;
@@ -685,6 +695,26 @@
 
   function step(s) { return STEPS[s] || { t: s, g: 'road' }; }
   function groupOf(p) { return p.needs_action ? 'fix' : step(p.status).g; }
+  // En retard : ni livré, ni rendu, ni perdu, 3 jours après le départ (ou la création s'il n'est pas parti).
+  // 8 colis livrés sur 10 arrivent en moins de 3 jours (décembre 2026).
+  var LATE_DAYS = 3;
+  function startOf(p) {
+    var e = p.events.find(function (x) { return step(x.status).g === 'road'; });
+    return new Date(e ? e.at : p.created_at);
+  }
+  function lateDays(p) {
+    var g = groupOf(p);
+    if (g === 'done' || g === 'back' || p.status === 'lost') return 0;
+    var days = Math.floor((Date.now() - startOf(p)) / 864e5);
+    return days >= LATE_DAYS ? days : 0;
+  }
+  function lateLine(p) {
+    var n = lateDays(p); if (!n) return '';
+    var d = startOf(p), pad = function (x) { return String(x).padStart(2, '0'); };
+    return '<div class="ship bad"><b>' + tr('تعطل:') + ' ' + n + ' ' + tr(n > 10 ? 'يوم' : 'أيام') + '</b><span>' + tr('من نهار') +
+      ' <bdi dir="ltr">' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + '</bdi></span></div>';
+  }
+  $('t-late').addEventListener('click', function () { hot = {}; lateOnly = !lateOnly; renderTrack(); });
   function parcelOf(o) {
     var ref = track && track.by_order[o.id];
     var p = ref && track.parcels.find(function (x) { return x.ref === ref; });
@@ -755,16 +785,18 @@
     toast(await copy(claimText(b.dataset.claim)) ? tr('الرسالة تنسخات. لصقها فالإيميل ولا الشات ديال Shiplayer.') : tr('الرسالة ما تنسخاتش. عاود جرب.'));
   });
 
-  // Nouveautés du suivi : livré, problème ou retour, pas encore vu sur cet appareil.
+  // Nouveautés du suivi : pris par le livreur, livré, problème ou retour, pas encore vu sur cet appareil.
   function newsOf(p) {
     var g = groupOf(p);
+    // Une seule nouveauté pour tout le trajet : le départ. Les étapes suivantes ne comptent pas.
+    if (g === 'road') return 'road';
     return g === 'done' || g === 'fix' || p.status === 'returned' ? p.status + '|' + p.needs_action : '';
   }
   function readSeen() {
     try { return JSON.parse(localStorage.getItem('admin_seen')); } catch (e) { return null; }
   }
   function unseen(seen) {
-    return track.parcels.filter(function (p) { var n = newsOf(p); return n && seen[p.ref] !== n; });
+    return track.parcels.filter(function (p) { var n = newsOf(p); return n && (n === 'road' ? !seen[p.ref] : seen[p.ref] !== n); });
   }
   function markSeen(list, seen) {
     // On ne garde que les colis encore dans la liste
@@ -777,14 +809,17 @@
   // Son et message pour ce qui change pendant que la page est ouverte. À l'ouverture, le chiffre rouge suffit.
   function tellNews() {
     var seen = readSeen();
-    if (!seen) seen = markSeen(unseen({}), {}); // première visite : l'ancien n'est pas une nouveauté
+    // Première visite, ou première fois avec les départs : l'ancien n'est pas une nouveauté
+    if (!seen) seen = markSeen(unseen({}), {});
+    else if (localStorage.getItem('admin_seen_v') !== '2') seen = markSeen(unseen(seen).filter(function (p) { return newsOf(p) === 'road'; }), seen);
+    localStorage.setItem('admin_seen_v', '2');
     var list = unseen(seen), first = told === null, before = told || {};
     told = {};
     list.forEach(function (p) { told[p.ref] = newsOf(p); });
     var fresh = list.filter(function (p) { return before[p.ref] !== newsOf(p); });
     if (first || !fresh.length) return;
     var p = fresh[0];
-    var text = fresh.length > 1 ? fresh.length + ' ' + tr('حوايج جداد فالتتبع') : tr(step(p.status).t) + ': ' + p.name + tr('،') + ' ' + p.city;
+    var text = fresh.length > 1 ? fresh.length + ' ' + tr('حوايج جداد فالتتبع') : tr(newsOf(p) === 'road' ? 'خداه الليفرور' : step(p.status).t) + ': ' + p.name + tr('،') + ' ' + p.city;
     chime(); toast(text);
     try {
       if ('Notification' in window && Notification.permission === 'granted') {
@@ -809,6 +844,12 @@
       if (q) return [p.name, p.city, p.ref, p.order_ref, p.carrier_ref].join(' ').toLowerCase().indexOf(q) > -1 || (digits.length > 5 && digits === q.replace(/[\s+]/g, '') && p.phone.replace(/\D/g, '').indexOf(digits.replace(/^0/, '')) > -1);
       return !trackFilter || groupOf(p) === trackFilter;
     });
+    // Filtre « en retard » de l'onglet ouvert, le plus ancien d'abord
+    var late = q ? [] : shown.filter(lateDays);
+    $('t-late').hidden = !!q || (!late.length && !lateOnly);
+    $('t-late').setAttribute('aria-pressed', lateOnly);
+    $('t-late').innerHTML = (lateOnly ? '✓ ' : '') + tr('غير المتأخرين') + '<b>' + late.length + '</b>';
+    if (lateOnly && !q) shown = late.sort(function (a, b) { return startOf(a) - startOf(b); });
     // Ce qui est affiché devient vu, mais reste encadré et en tête jusqu'au prochain changement d'onglet
     var seen = readSeen() || {}, news = {}, left;
     if (!$('v-track').hidden && !document.hidden) {
@@ -824,7 +865,7 @@
     $('t-tabs').innerHTML = GROUPS.map(function (g) {
       return '<button data-group="' + g[0] + '" aria-pressed="' + (trackFilter === g[0]) + '">' + tr(g[1]) + '<b>' + (g[0] ? count[g[0]] || 0 : track.parcels.length) + '</b>' + (g[0] ? badge(news[g[0]]) : '') + '</button>';
     }).join('');
-    $('t-list').innerHTML = shown.map(parcelCard).join('') || '<p class="empty">' + (q ? tr('ما لقينا والو بهاد البحث.') : tr('ما كاين حتى طرد هنا.')) + '</p>';
+    $('t-list').innerHTML = shown.map(parcelCard).join('') || '<p class="empty">' + (q ? tr('ما لقينا والو بهاد البحث.') : lateOnly ? tr('ما بقى حتى طرد متأخر هنا.') : tr('ما كاين حتى طرد هنا.')) + '</p>';
   }
 
   function parcelCard(p) {
@@ -836,6 +877,7 @@
       '<div class="who"><div><h2>' + esc(p.name) + '</h2><p>' + esc(p.city) + '</p><p><bdi dir="ltr">' + esc(p.phone) + '</bdi></p></div>' +
       '<div class="sum"><b>' + esc(Number(p.cod || 0)) + ' ' + tr('درهم') + '</b>' + tr('التوصيل:') + ' ' + esc(Number(p.fee || 0)) + '</div></div>' +
       '<div class="ship ' + TONE[g] + '"><span>' + tr(step(p.status).t) + (p.needs_action ? '. ' + tr('خاصك تجاوب عند') + ' Shiplayer: ' + esc(p.needs_action) : '') + '</span><span>' + when(p.updated_at) + '</span></div>' +
+      lateLine(p) +
       '<details' + (openSteps[p.ref] ? ' open' : '') + '><summary>' + tr('المراحل ديالو') + '</summary><ol class="steps">' + p.events.slice().reverse().map(function (e) {
         return '<li>' + tr(step(e.status).t) + '<small>' + when(e.at) + (e.location ? tr('،') + ' ' + esc(e.location) : '') + '</small></li>';
       }).join('') + '</ol></details>' +
@@ -849,7 +891,7 @@
   });
   $('t-tabs').addEventListener('click', function (e) {
     var b = e.target.closest('[data-group]'); if (!b) return;
-    hot = {}; trackFilter = b.dataset.group; $('t-search').value = ''; renderTrack();
+    hot = {}; lateOnly = false; trackFilter = b.dataset.group; $('t-search').value = ''; renderTrack();
   });
   $('t-search').addEventListener('input', renderTrack);
   $('t-list').addEventListener('toggle', function (e) {
