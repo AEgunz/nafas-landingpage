@@ -315,6 +315,10 @@ async function initTables() {
         sent INTEGER NOT NULL DEFAULT 0,
         error TEXT DEFAULT ''
       );
+  `);
+
+  // One statement per call: Neon rejects several in the same query
+  await dbExec(`
       CREATE TABLE IF NOT EXISTS order_parcel_options (
         order_id INTEGER PRIMARY KEY,
         fragile INTEGER NOT NULL,
