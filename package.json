@@ -41,7 +41,6 @@
     "node-notifier": "^11.0.0",
     "pg": "^8.23.1",
     "sharp": "^0.35.5",
-    "web-push": "^4.0.0",
     "ws": "^8.22.0"
   },
   "devDependencies": {

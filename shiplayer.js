@@ -74,8 +74,8 @@ async function remove(remoteId) {
 // Colis, argent à recevoir et livraisons ratées, en lecture seule.
 // Gardé 45 s pour ne pas appeler Shiplayer à chaque rafraîchissement de l'admin.
 let cache = null;
-async function tracking(fresh) {
-  if (!fresh && cache && Date.now() - cache.at < 45000) return cache.data;
+async function tracking() {
+  if (cache && Date.now() - cache.at < 45000) return cache.data;
   const [list, overview, positions, failed, obligations, claims] = await Promise.all([
     call('/shipments?limit=200'),
     call('/merchants/me/overview?period=all').catch(() => ({})),
@@ -151,17 +151,6 @@ async function claim(ref, body) {
   cache = null;
 }
 
-// Demande à Shiplayer d'appeler notre adresse à chaque changement de statut.
-// Une adresse déjà réglée pour un autre système n'est jamais remplacée.
-async function watch(url) {
-  const now = await call('/merchants/me/webhook');
-  if (!now.ok) throw new Error(explain(now));
-  if (now.data && now.data.configured) return now.data.url === url ? 'on' : 'busy';
-  const set = await call('/merchants/me/webhook', 'PUT', { url });
-  if (!set.ok) throw new Error(explain(set));
-  return 'on';
-}
-
 async function label(ref) {
   const res = await fetch(`${BASE}/shipments/${encodeURIComponent(ref)}/label.pdf`, {
     headers: { Authorization: `Bearer ${KEY}` }, signal: AbortSignal.timeout(9000)
@@ -170,4 +159,4 @@ async function label(ref) {
   return Buffer.from(await res.arrayBuffer());
 }
 
-module.exports = { enabled: Boolean(KEY), create, remove, tracking, label, claim, watch };
+module.exports = { enabled: Boolean(KEY), create, remove, tracking, label, claim };

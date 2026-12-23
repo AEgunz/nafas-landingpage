@@ -249,8 +249,6 @@ function verifyAuthToken(token) {
   return false;
 }
 
-const push = require('./push')({ dbGet, dbQuery, dbRun });
-
 // Initialize Database Tables
 async function initTables() {
   if (!neonSql && !sqliteDb) {
@@ -316,21 +314,6 @@ async function initTables() {
         attempt INTEGER NOT NULL DEFAULT 1,
         sent INTEGER NOT NULL DEFAULT 0,
         error TEXT DEFAULT ''
-      );
-  `);
-
-  await dbExec(`
-      CREATE TABLE IF NOT EXISTS push_devices (
-        endpoint TEXT PRIMARY KEY,
-        data TEXT NOT NULL,
-        lang TEXT NOT NULL DEFAULT 'ar'
-      );
-  `);
-
-  await dbExec(`
-      CREATE TABLE IF NOT EXISTS push_parcels (
-        ref TEXT PRIMARY KEY,
-        state TEXT NOT NULL
       );
   `);
 
@@ -552,8 +535,6 @@ app.post('/api/orders', async (req, res) => {
     };
 
     broadcastNewOrder(createdOrder);
-    // Waited for because Vercel stops the function after the answer, but never more than 3 s
-    await Promise.race([push.newOrder(createdOrder), new Promise(done => setTimeout(done, 3000))]);
 
     res.status(201).json({
       success: true,
@@ -651,28 +632,6 @@ app.post('/api/admin/orders/:id/delivery', authenticateAdmin, async (req, res) =
 // delivered); new and cancelled orders are never touched.
 const ON_THE_ROAD = ['picked_up', 'carrier_received', 'in_transit', 'at_handoff', 'out_for_delivery', 'attempt_failed', 'returning', 'returned', 'lost'];
 
-async function applyTracking(tracking) {
-  // A modified parcel is a new one with the same order: keep the live one, else the newest
-  const current = new Map();
-  for (const p of tracking.parcels) {
-    if (!p.order_id) continue;
-    const other = current.get(p.order_id);
-    const live = p.status !== 'cancelled', otherLive = other && other.status !== 'cancelled';
-    if (!other || (live && !otherLive) || (live === otherLive && p.created_at > other.created_at)) current.set(p.order_id, p);
-  }
-  const open = await dbQuery('SELECT id, status FROM orders WHERE status IN (?, ?)', [CONFIRMED, 'تم الشحن']);
-  let moved = 0;
-  for (const o of open) {
-    const p = current.get(o.id);
-    const next = !p ? null : p.status === 'delivered' ? 'تم التسليم' : ON_THE_ROAD.includes(p.status) && o.status === CONFIRMED ? 'تم الشحن' : null;
-    if (!next) continue;
-    await dbRun('UPDATE orders SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = ?', [next, o.id, o.status]);
-    moved++;
-  }
-  await push.parcels(tracking.parcels);
-  return { moved, tracking: { ...tracking, by_order: Object.fromEntries([...current].map(([id, p]) => [id, p.ref])) } };
-}
-
 app.get('/api/admin/tracking', authenticateAdmin, async (req, res) => {
   if (!shiplayer.enabled) return res.json({ success: true, tracking: null });
   let tracking;
@@ -683,62 +642,26 @@ app.get('/api/admin/tracking', authenticateAdmin, async (req, res) => {
     return res.status(502).json({ success: false, message: error.message });
   }
   try {
-    res.json({ success: true, ...await applyTracking(tracking) });
+    // A modified parcel is a new one with the same order: keep the live one, else the newest
+    const current = new Map();
+    for (const p of tracking.parcels) {
+      if (!p.order_id) continue;
+      const other = current.get(p.order_id);
+      const live = p.status !== 'cancelled', otherLive = other && other.status !== 'cancelled';
+      if (!other || (live && !otherLive) || (live === otherLive && p.created_at > other.created_at)) current.set(p.order_id, p);
+    }
+    const open = await dbQuery('SELECT id, status FROM orders WHERE status IN (?, ?)', [CONFIRMED, 'تم الشحن']);
+    let moved = 0;
+    for (const o of open) {
+      const p = current.get(o.id);
+      const next = !p ? null : p.status === 'delivered' ? 'تم التسليم' : ON_THE_ROAD.includes(p.status) && o.status === CONFIRMED ? 'تم الشحن' : null;
+      if (!next) continue;
+      await dbRun('UPDATE orders SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = ?', [next, o.id, o.status]);
+      moved++;
+    }
+    res.json({ success: true, moved, tracking: { ...tracking, by_order: Object.fromEntries([...current].map(([id, p]) => [id, p.ref])) } });
   } catch (error) {
     console.error('Error updating orders from tracking:', error);
-    res.status(500).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
-  }
-});
-
-// Called by Shiplayer when a parcel changes. The body is only a signal: the parcels are read
-// again with our own key, so nothing in it is trusted.
-app.post('/api/hooks/shiplayer/:token', async (req, res) => {
-  try {
-    if (!shiplayer.enabled || !await push.isHook(req.params.token)) return res.status(404).json({ success: false });
-    if (!req.body || req.body.event !== 'ping') await applyTracking(await shiplayer.tracking(true));
-    res.json({ success: true });
-  } catch (error) {
-    console.error('Shiplayer hook failed:', error.message);
-    res.status(502).json({ success: false }); // Shiplayer tries again later
-  }
-});
-
-// Admin app notifications
-app.get('/api/admin/push', authenticateAdmin, async (req, res) => {
-  try {
-    res.json({ success: true, key: await push.publicKey() });
-  } catch (error) {
-    console.error('Push key failed:', error.message);
-    res.status(500).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
-  }
-});
-
-// quiet: the device was already on, only refresh what we know about it
-app.post('/api/admin/push', authenticateAdmin, async (req, res) => {
-  try {
-    const { subscription, lang, quiet } = req.body || {};
-    if (!await push.subscribe(subscription, lang)) return res.status(400).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
-    if (quiet) return res.json({ success: true });
-    let deliveries = 'off';
-    if (shiplayer.enabled) {
-      deliveries = await push.hookUrl().then(shiplayer.watch).catch(error => {
-        console.error('Shiplayer webhook failed:', error.message);
-        return 'error';
-      });
-    }
-    res.json({ success: true, deliveries, sent: await push.welcome(subscription.endpoint) });
-  } catch (error) {
-    console.error('Push subscribe failed:', error.message);
-    res.status(500).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
-  }
-});
-
-app.delete('/api/admin/push', authenticateAdmin, async (req, res) => {
-  try {
-    await push.unsubscribe(req.body && req.body.endpoint);
-    res.json({ success: true });
-  } catch (error) {
-    console.error('Push unsubscribe failed:', error.message);
     res.status(500).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
   }
 });
