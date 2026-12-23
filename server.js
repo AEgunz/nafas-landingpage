@@ -64,11 +64,10 @@ app.get('/ai-catalog.json', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'ai-catalog.json'));
 });
 
-// Serve static files
+// Serve static files. Never expose the project root: it holds server.js, database.db, etc.
 app.use('/assets', express.static(path.join(__dirname, 'public', 'assets')));
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
 app.use(express.static(path.join(__dirname, 'public')));
-app.use(express.static(__dirname));
 
 const { neon } = require('@neondatabase/serverless');
 
@@ -169,6 +168,52 @@ function hashPassword(password) {
   return crypto.createHash('sha256').update(password + '_nasal_salt').digest('hex');
 }
 
+// Old built-in password. Only used to detect installs that never changed it.
+const LEGACY_DEFAULT_PASSWORD_HASH = hashPassword('admin123');
+
+// Optional ADMIN_PASSWORD env variable: sets the first password, or replaces the old
+// built-in one. It never overrides a password the admin has already changed.
+function getEnvAdminPassword() {
+  const password = process.env.ADMIN_PASSWORD;
+  if (!password) return null;
+  if (password.length < 6 || hashPassword(password) === LEGACY_DEFAULT_PASSWORD_HASH) {
+    console.error('ADMIN_PASSWORD ignored: use at least 6 characters and not the old default password.');
+    return null;
+  }
+  return password;
+}
+
+async function initAdminPassword() {
+  const row = await dbGet('SELECT value FROM settings WHERE key = ?', ['admin_password']);
+  const envPassword = getEnvAdminPassword();
+
+  if (row) {
+    if (row.value !== LEGACY_DEFAULT_PASSWORD_HASH) return;
+    if (envPassword) {
+      await dbRun('UPDATE settings SET value = ? WHERE key = ? AND value = ?', [hashPassword(envPassword), 'admin_password', LEGACY_DEFAULT_PASSWORD_HASH]);
+      console.log('Old default admin password replaced with ADMIN_PASSWORD.');
+    } else {
+      console.warn('⚠️ SECURITY: the admin password is still the old default. Change it from the dashboard now.');
+    }
+    return;
+  }
+
+  if (!envPassword && isVercel) {
+    // Do not write a generated password to hosted logs; login stays closed until this is set.
+    console.error('No admin password configured. Set ADMIN_PASSWORD and redeploy.');
+    return;
+  }
+
+  const password = envPassword || crypto.randomBytes(12).toString('base64url');
+  const result = await dbRun(
+    'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO NOTHING',
+    ['admin_password', hashPassword(password)]
+  );
+  if (!envPassword && result.changes > 0) {
+    console.log(`🔑 First-run admin password (shown only once, change it after login): ${password}`);
+  }
+}
+
 // Stateless HMAC Auth Tokens (for Vercel Serverless Functions persistence)
 const AUTH_SECRET = process.env.ADMIN_AUTH_SECRET || databaseUrl || (!isVercel ? crypto.randomBytes(32).toString('hex') : '');
 
@@ -261,32 +306,20 @@ async function initTables() {
       );
   `);
 
-  // Set default admin password if empty
-  const defaultPasswordRow = await dbGet('SELECT value FROM settings WHERE key = ?', ['admin_password']);
-  if (!defaultPasswordRow) {
-    const defaultHash = hashPassword('admin123');
-    await dbRun('INSERT INTO settings (key, value) VALUES (?, ?)', ['admin_password', defaultHash]);
-    console.log('Default admin password set to: admin123');
+  await initAdminPassword();
+
+  // Pre-populate default packs only when the table is empty, so admin edits survive restarts
+  const checkPacks = await dbGet('SELECT COUNT(*) as count FROM packs');
+  if (!checkPacks || parseInt(checkPacks.count, 10) === 0) {
+    await dbRun(`
+      INSERT INTO packs (name, quantity, price, old_price, badge, sort_order, active)
+      VALUES
+        ('1 Mug Personnalisé', 1, 80.0, 120.0, '', 1, 1),
+        ('Pack 2 Mugs', 2, 150.0, 160.0, '🔥 Économisez 10 DH', 2, 1),
+        ('Pack 3 Mugs', 3, 200.0, 240.0, '🎁 Économisez 40 DH', 3, 1)
+    `);
+    console.log('Default product packs created: 1 Mug = 80 DH, 2 Mugs = 150 DH, 3 Mugs = 200 DH.');
   }
-
-    // Pre-populate default product packs/pricing if empty or update to Mug prices
-    await dbExec('DELETE FROM packs');
-    await dbRun(`
-      INSERT INTO packs (name, quantity, price, old_price, badge, sort_order, active)
-      VALUES (?, 1, 80.0, 120.0, '', 1, 1)
-    `, ['1 Mug Personnalisé']);
-
-    await dbRun(`
-      INSERT INTO packs (name, quantity, price, old_price, badge, sort_order, active)
-      VALUES (?, 2, 150.0, 160.0, '🔥 Économisez 10 DH', 2, 1)
-    `, ['Pack 2 Mugs']);
-
-    await dbRun(`
-      INSERT INTO packs (name, quantity, price, old_price, badge, sort_order, active)
-      VALUES (?, 3, 200.0, 240.0, '🎁 Économisez 40 DH', 3, 1)
-    `, ['Pack 3 Mugs']);
-
-    console.log('Default product packs updated: 1 Mug = 80 DH, 2 Mugs = 150 DH, 3 Mugs = 200 DH.');
 
   // Initialize Stock level if empty
   const checkStock = await dbGet('SELECT COUNT(*) as count FROM stock');
@@ -633,7 +666,10 @@ app.post('/api/admin/login', async (req, res) => {
     }
 
     const row = await dbGet('SELECT value FROM settings WHERE key = ?', ['admin_password']);
-    const storedHash = row ? row.value : hashPassword('admin123');
+    if (!row) {
+      return res.status(503).json({ success: false, message: 'إعدادات حماية لوحة التحكم غير مكتملة.' });
+    }
+    const storedHash = row.value;
     const inputHash = hashPassword(password);
 
     if (inputHash === storedHash) {
@@ -829,9 +865,8 @@ app.post('/api/admin/change-password', authenticateAdmin, async (req, res) => {
     }
 
     const row = await dbGet('SELECT value FROM settings WHERE key = ?', ['admin_password']);
-    const storedHash = row ? row.value : hashPassword('admin123');
 
-    if (hashPassword(currentPassword) !== storedHash) {
+    if (!row || hashPassword(currentPassword) !== row.value) {
       return res.status(400).json({ success: false, message: 'كلمة المرور الحالية غير صحيحة.' });
     }
 
@@ -872,7 +907,7 @@ app.get('/mugs', (req, res) => {
 });
 
 // HTML Route for Admin
-app.get('/admin', (req, res) => {
+app.get(['/admin', '/admin.html'], (req, res) => {
   res.sendFile(path.join(__dirname, 'admin.html'));
 });
 
@@ -889,7 +924,6 @@ if (!isVercel) {
     console.log(`🛒 Landing Page: http://localhost:${PORT}`);
     console.log(`📊 Admin Dashboard: http://localhost:${PORT}/admin`);
     console.log(`⚡ WebSockets: ws://localhost:${PORT}`);
-    console.log(`🔑 Default Admin Password: admin123`);
     console.log(`====================================================`);
   });
 }
