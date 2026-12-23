@@ -74,6 +74,10 @@
     .sum { text-align: end; white-space: nowrap; font-size: 15px; color: var(--soft); }
     .sum b { display: block; font: 800 23px/1.25 var(--display); color: var(--ink); }
     .note { padding: 8px 12px; border-radius: 12px; background: var(--bg); white-space: pre-line; }
+    .ship { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--mint); font-size: 15px; overflow-wrap: anywhere; }
+    .ship.bad { background: var(--rose); color: var(--red); }
+    .ship.none { background: var(--bg); }
+    .ship button { flex: none; min-height: 40px; padding: 0 14px; }
     .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .acts .main { grid-column: 1 / -1; font: 800 19px/1.3 var(--display); min-height: 50px; }
     .links { display: flex; justify-content: space-between; }
@@ -225,7 +229,7 @@
   var MUG = '[MUG_ORDER]\n';
   var $ = function (id) { return document.getElementById(id); };
   var token = localStorage.getItem('admin_token') || '';
-  var orders = [], packs = [], filter = 'جديد', lastJson = '', maxId = null, fresh = {}, timer = null, editing = null, audio = null;
+  var orders = [], packs = [], filter = 'جديد', lastJson = '', maxId = null, fresh = {}, timer = null, editing = null, audio = null, shiplayer = false;
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function stateOf(key) { for (var i = 0; i < STATES.length; i++) if (STATES[i].key === key) return i; return 0; }
@@ -298,7 +302,7 @@
     try { data = await api('orders'); } catch (e) { if (token && !lastJson) toast(e.message); return; }
     var json = JSON.stringify(data.orders);
     if (json === lastJson) return;
-    lastJson = json; orders = data.orders;
+    lastJson = json; orders = data.orders; shiplayer = data.shiplayer;
     var top = orders.reduce(function (m, o) { return Math.max(m, o.id); }, 0);
     if (maxId !== null && top > maxId) {
       var news = orders.filter(function (o) { return o.id > maxId; });
@@ -376,19 +380,27 @@
       '<div class="top"><span class="state s' + i + '">' + s.label + '</span><span>#' + o.id + ' · ' + when(o.created_at) + '</span></div>' +
       '<div class="who"><div><h2>' + esc(o.name) + '</h2><p>' + esc(o.city) + (o.address ? '، ' + esc(o.address) : '') + '</p><p><bdi dir="ltr">' + esc(o.phone) + '</bdi></p></div>' +
       '<div class="sum"><b>' + esc(o.price) + ' درهم</b>' + (isMug(o) ? 'عدد الكيسان: ' : 'الكمية: ') + esc(o.quantity) + '</div></div>' +
-      (note ? '<p class="note">' + esc(note) + '</p>' : '') +
+      (note ? '<p class="note">' + esc(note) + '</p>' : '') + shipLine(o) +
       '<div class="acts">' + (s.next ? '<button class="btn main" data-act="next">' + s.next + '</button>' : '') +
       '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(waLink(o)) + '">واتساب</a>' +
       '<a class="btn" href="tel:' + esc(String(o.phone).replace(/[^\d+]/g, '')) + '">عيط ليه</a></div>' +
       '<div class="links"><button data-act="edit">بدل المعلومات</button>' + (s.next ? '<button data-act="cancel">لغي الطلب</button>' : '') + '</div></article>';
   }
 
+  function shipLine(o) {
+    var d = o.delivery;
+    if (!shiplayer) return '';
+    if (d && d.error) return '<div class="ship bad"><span>' + esc(d.error) + '</span>' + (o.status === 'تم التأكيد' && !d.sent ? '<button class="btn" data-act="ship">عاود صيفط</button>' : '') + '</div>';
+    if (d && d.sent) return '<div class="ship"><span>راه عند Shiplayer برقم <bdi dir="ltr">' + esc(d.remote_id) + '</bdi></span></div>';
+    return o.status === 'تم التأكيد' ? '<div class="ship none"><span>باقي ما مشاش لـ Shiplayer</span><button class="btn" data-act="ship">صيفطو</button></div>' : '';
+  }
+
   async function setStatus(id, status, silent) {
     var o = orders.find(function (x) { return x.id === id; }), before = o.status;
     try {
-      await api('orders/' + id, 'PATCH', { status: status });
+      var d = (await api('orders/' + id, 'PATCH', { status: status })).delivery;
       delete fresh[id];
-      if (!silent) toast(o.name + ': ' + STATES[stateOf(status)].label, function () { setStatus(id, before, true); });
+      if (!silent) toast(o.name + ': ' + STATES[stateOf(status)].label + (d && d.error ? '، ولكن كاين مشكل مع Shiplayer' : d && d.sent && status === 'تم التأكيد' ? '، ومشا لـ Shiplayer' : ''), function () { setStatus(id, before, true); });
       await load();
     } catch (e) { toast(e.message); }
   }
@@ -397,6 +409,15 @@
     var id = Number(b.closest('.order').dataset.id), o = orders.find(function (x) { return x.id === id; });
     if (b.dataset.act === 'edit') return openOrder(o);
     b.disabled = true;
+    if (b.dataset.act === 'ship') {
+      try {
+        var d = (await api('orders/' + id + '/delivery', 'POST')).delivery;
+        toast(d && d.sent ? 'الطلب مشا لـ Shiplayer.' : 'ما مشاش. شوف السبب فالكارطة.');
+        await load();
+      } catch (x) { toast(x.message); }
+      b.disabled = false;
+      return;
+    }
     await setStatus(id, b.dataset.act === 'cancel' ? 'ملغى' : STATES[stateOf(o.status) + 1].key);
     b.disabled = false;
   });
@@ -440,7 +461,7 @@
   });
   $('delete').addEventListener('click', async function () {
     if (!confirm('واش متأكد بغيتي تمسح الطلب #' + editing.id + ' ديال ' + editing.name + '؟ ما يمكنش ترجعو.')) return;
-    try { await api('orders/' + editing.id, 'DELETE'); $('d-order').close(); toast('تمسح الطلب.'); await load(); }
+    try { var d = (await api('orders/' + editing.id, 'DELETE')).delivery; $('d-order').close(); toast(d && d.error ? 'تمسح من هنا، ولكن: ' + d.error : 'تمسح الطلب.'); await load(); }
     catch (e) { of.querySelector('.err').textContent = e.message; }
   });
 

@@ -6,6 +6,7 @@ const http = require('http');
 const fs = require('fs');
 const { WebSocketServer } = require('ws');
 const { Pool } = require('pg');
+const shiplayer = require('./shiplayer');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -306,6 +307,16 @@ async function initTables() {
       );
   `);
 
+  await dbExec(`
+      CREATE TABLE IF NOT EXISTS order_delivery (
+        order_id INTEGER PRIMARY KEY,
+        remote_id TEXT NOT NULL,
+        attempt INTEGER NOT NULL DEFAULT 1,
+        sent INTEGER NOT NULL DEFAULT 0,
+        error TEXT DEFAULT ''
+      );
+  `);
+
   await initAdminPassword();
 
   // Pre-populate default packs only when the table is empty, so admin edits survive restarts
@@ -513,6 +524,68 @@ app.post('/api/orders', async (req, res) => {
   } catch (error) {
     console.error('Error creating order:', error);
     res.status(500).json({ success: false, message: 'حدث خطأ في الخادم أثناء إضافة الطلب.' });
+  }
+});
+
+// ==================== DELIVERY (SHIPLAYER) ====================
+
+const CONFIRMED = 'تم التأكيد';
+
+async function saveDelivery(d) {
+  await dbRun(`
+    INSERT INTO order_delivery (order_id, remote_id, attempt, sent, error) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(order_id) DO UPDATE SET remote_id = excluded.remote_id, attempt = excluded.attempt, sent = excluded.sent, error = excluded.error
+  `, [d.order_id, d.remote_id, d.attempt, d.sent, d.error]);
+}
+
+// Keeps Shiplayer in line with an order. Never throws: the admin action must succeed even
+// when Shiplayer is down; the problem is stored and shown on the order card.
+async function syncDelivery(id, { before = null, force = false } = {}) {
+  if (!shiplayer.enabled) return null;
+  let d = null;
+  try {
+    const order = await dbGet('SELECT * FROM orders WHERE id = ?', [id]);
+    d = await dbGet('SELECT * FROM order_delivery WHERE order_id = ?', [id]);
+    const confirmed = Boolean(order) && order.status === CONFIRMED;
+    const changed = Boolean(order && before) && ['name', 'phone', 'city', 'address', 'quantity', 'price'].some(k => String(order[k] ?? '') !== String(before[k] ?? ''));
+
+    if (d && d.sent) {
+      const withdrawn = !order || order.status === 'جديد' || order.status === 'ملغى';
+      if (!withdrawn && !(confirmed && changed)) return d;
+      await shiplayer.remove(d.remote_id);
+      // A new number for the next send, in case Shiplayer does not accept a deleted one again
+      d = { ...d, sent: 0, error: '', attempt: d.attempt + 1, remote_id: `SHRI-${id}-${d.attempt + 1}` };
+      await saveDelivery(d);
+    }
+
+    const justConfirmed = confirmed && before && before.status !== CONFIRMED;
+    if (confirmed && (justConfirmed || force || d)) {
+      d = d || { order_id: Number(id), remote_id: `SHRI-${id}`, attempt: 1, sent: 0, error: '' };
+      await shiplayer.create(order, d.remote_id);
+      d = { ...d, sent: 1, error: '' };
+      await saveDelivery(d);
+    } else if (d && d.error) {
+      d = { ...d, error: '' };
+      await saveDelivery(d);
+    }
+  } catch (error) {
+    console.error(`Shiplayer sync failed for order ${id}:`, error.message);
+    d = { ...(d || { order_id: Number(id), remote_id: `SHRI-${id}`, attempt: 1, sent: 0 }), error: error.message };
+    await saveDelivery(d).catch(e => console.error('Could not save delivery state:', e.message));
+  }
+  return d;
+}
+
+// Send (or retry) a confirmed order by hand
+app.post('/api/admin/orders/:id/delivery', authenticateAdmin, async (req, res) => {
+  try {
+    if (!shiplayer.enabled) return res.status(400).json({ success: false, message: 'Shiplayer باقي ما مربوطش.' });
+    const order = await dbGet('SELECT * FROM orders WHERE id = ?', [req.params.id]);
+    if (!order || order.status !== CONFIRMED) return res.status(400).json({ success: false, message: 'خاص الطلب يكون مؤكد.' });
+    res.json({ success: true, delivery: await syncDelivery(order.id, { force: true }) });
+  } catch (error) {
+    console.error('Error sending order to Shiplayer:', error);
+    res.status(500).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
   }
 });
 
@@ -749,7 +822,11 @@ app.get('/api/admin/orders', authenticateAdmin, async (req, res) => {
 
     const orders = await dbQuery(sql, params);
 
-    res.json({ success: true, orders });
+    const deliveries = shiplayer.enabled ? await dbQuery('SELECT * FROM order_delivery') : [];
+    const byOrder = new Map(deliveries.map(d => [d.order_id, d]));
+    orders.forEach(o => { o.delivery = byOrder.get(o.id) || null; });
+
+    res.json({ success: true, orders, shiplayer: shiplayer.enabled });
   } catch (error) {
     console.error('Error fetching orders:', error);
     res.status(500).json({ success: false, message: 'خطأ أثناء جلب الطلبات.' });
@@ -797,8 +874,9 @@ app.post('/api/admin/orders', authenticateAdmin, async (req, res) => {
     };
 
     broadcastNewOrder(createdOrder);
+    const delivery = statusVal === CONFIRMED ? await syncDelivery(createdOrder.id, { force: true }) : null;
 
-    res.status(201).json({ success: true, message: 'تمت إضافة الطلب يدوياً بنجاح.', id: result.lastInsertRowid });
+    res.status(201).json({ success: true, message: 'تمت إضافة الطلب يدوياً بنجاح.', id: result.lastInsertRowid, delivery });
   } catch (error) {
     console.error('Error adding manual order:', error);
     res.status(500).json({ success: false, message: 'خطأ أثناء إضافة الطلب.' });
@@ -831,7 +909,8 @@ app.patch('/api/admin/orders/:id', authenticateAdmin, async (req, res) => {
       WHERE id = ?
     `, [updatedStatus, updatedNotes, updatedName, updatedPhone, updatedCity, updatedQuantity, updatedAddress, updatedPrice, id]);
 
-    res.json({ success: true, message: 'تم تحديث الطلب بنجاح.' });
+    const delivery = await syncDelivery(id, { before: existing });
+    res.json({ success: true, message: 'تم تحديث الطلب بنجاح.', delivery });
   } catch (error) {
     console.error('Error updating order:', error);
     res.status(500).json({ success: false, message: 'خطأ أثناء تحديث الطلب.' });
@@ -848,7 +927,8 @@ app.delete('/api/admin/orders/:id', authenticateAdmin, async (req, res) => {
       return res.status(404).json({ success: false, message: 'الطلب غير موجود.' });
     }
 
-    res.json({ success: true, message: 'تم حذف الطلب بنجاح.' });
+    const delivery = await syncDelivery(id);
+    res.json({ success: true, message: 'تم حذف الطلب بنجاح.', delivery });
   } catch (error) {
     console.error('Error deleting order:', error);
     res.status(500).json({ success: false, message: 'خطأ أثناء حذف الطلب.' });

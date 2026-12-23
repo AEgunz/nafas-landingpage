@@ -1,0 +1,70 @@
+// Shiplayer (livraison) : https://shiplayer.online/developpeurs
+// Une commande confirmée dans l'admin arrive dans « Commandes » chez Shiplayer.
+// On n'achète pas l'expédition ici : le marchand choisit le transporteur dans son tableau de bord.
+// La clé se met uniquement dans la variable d'environnement SHIPLAYER_API_KEY.
+const BASE = process.env.SHIPLAYER_URL || 'https://shiplayer.online';
+const KEY = (process.env.SHIPLAYER_API_KEY || '').trim();
+const MUG_KG = 0.5; // poids d'un mug emballé
+
+async function call(path, method = 'GET', body) {
+  let res;
+  try {
+    res = await fetch(BASE + path, {
+      method,
+      headers: { Authorization: `Bearer ${KEY}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(8000)
+    });
+  } catch (e) {
+    throw new Error('Shiplayer ما جاوبش. عاود جرب من بعد شوية.');
+  }
+  const data = await res.json().catch(() => null);
+  return { status: res.status, ok: res.ok, data };
+}
+
+function explain({ status, data }) {
+  if (status === 401) return 'الساروت ديال Shiplayer غالط ولا تلغى.';
+  const detail = data && data.detail;
+  const text = Array.isArray(detail) ? detail.map(d => `${(d.loc || []).slice(1).join('.')}: ${d.msg}`).join(' / ') : detail;
+  return `Shiplayer رفض الطلب: ${text || status}`;
+}
+
+async function create(order, remoteId) {
+  const [me, city] = await Promise.all([
+    call('/merchants/me'),
+    call('/cities/suggest?n=1&q=' + encodeURIComponent(String(order.city).slice(0, 80)))
+  ]);
+  if (!me.ok) throw new Error(explain(me));
+  if (!city.ok) throw new Error(explain(city));
+  if (!city.data.resolved) throw new Error(`المدينة "${order.city}" ما عرفهاش Shiplayer. صلحها من "بدل المعلومات".`);
+
+  const shop = me.data;
+  const phone = shop.contact_phone || shop.label_phone;
+  if (!shop.origin_address || !phone) throw new Error('كمل العنوان والنمرة ديال المتجر فالحساب ديالك عند Shiplayer.');
+
+  const amount = String(order.price);
+  const res = await call('/orders', 'POST', {
+    order_id: remoteId,
+    origin: { raw: shop.origin_address, city: shop.origin_city, phone, recipient_name: shop.name },
+    destination: { raw: order.address || city.data.resolved.name, city: city.data.resolved.name, phone: order.phone, recipient_name: order.name },
+    parcel: { weight_kg: String(MUG_KG * order.quantity) },
+    payment_mode: 'cod',
+    cod_amount_mad: amount,
+    declared_value_mad: amount,
+    ready_at: new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 19),
+    contents: `Mug personnalisé x${order.quantity} (fragile)`
+  });
+  // 409 : un essai précédent avec ce même numéro était déjà passé
+  if (!res.ok && res.status !== 409) throw new Error(explain(res));
+  // Le client a déjà confirmé. Facultatif : un échec ici ne bloque rien.
+  await call(`/orders/${encodeURIComponent(remoteId)}/confirmation`, 'POST', { outcome: 'confirmed' }).catch(() => {});
+}
+
+async function remove(remoteId) {
+  const res = await call(`/orders/${encodeURIComponent(remoteId)}`, 'DELETE');
+  if (res.ok || res.status === 404) return;
+  if (res.status === 401) throw new Error(explain(res));
+  throw new Error('الطلب راه خرج من عند Shiplayer. بدلو ولا لغيه من الحساب ديالك تما.');
+}
+
+module.exports = { enabled: Boolean(KEY), create, remove };
