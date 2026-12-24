@@ -112,6 +112,9 @@
     .free svg g { animation: bump .7s ease-in-out infinite; }
     [dir="rtl"] .free svg { transform: scaleX(-1); }
     [dir="rtl"] .free::after { animation-direction: reverse; }
+    .hero .free { margin: 12px 0 16px; padding: 7px 14px 13px; border-radius: 16px; color: #fff; font-size: clamp(20px, 6.2vw, 28px); white-space: nowrap; }
+    .hero .free svg { width: clamp(50px, 15vw, 68px); height: auto; }
+    .hero .free::after { bottom: 6px; }
     form .free { width: fit-content; margin: 0 auto; padding-inline: 26px; border-radius: 18px; }
     @keyframes road { to { transform: translateX(-36px); } }
     @keyframes bump { 50% { transform: translateY(-1.5px); } }
@@ -255,7 +258,6 @@
   </symbol>
 </svg>
 
-<p class="free"><span><span data-fr="Livraison">التوصيل</span> <b data-fr="gratuite">بالمجان</b></span><svg viewBox="0 0 50 32" aria-hidden="true"><g><rect x="1" y="3" width="29" height="21" rx="3" fill="#FFCB2E"/><path d="M32 9h8.500a3 3 0 0 1 2.500 1.400l5 7.600a3 3 0 0 1 .5 1.600V24H32Z" fill="#fff"/><path d="M36 12.500h4.200l3.600 5.500H36Z" fill="#0A6EBD"/><path d="M15.500 18.500l-5-5a3 3 0 0 1 5-3.300 3 3 0 0 1 5 3.300Z" fill="#0B2A4A"/></g><circle cx="11" cy="25" r="5" fill="#fff"/><circle cx="11" cy="25" r="2" fill="#0B2A4A"/><circle cx="39" cy="25" r="5" fill="#FFCB2E"/><circle cx="39" cy="25" r="2" fill="#0B2A4A"/></svg></p>
 <header>
   <div class="wrap">
     <img src="/assets/logo.png" alt="ShriShop" width="164" height="120">
@@ -275,6 +277,7 @@
       </div>
       <div>
         <h1 data-fr="Votre photo sur un mug">تصويرتك فوق الكاس</h1>
+        <p class="free"><span><span data-fr="Livraison">التوصيل</span> <b data-fr="gratuite">بالمجان</b></span><svg viewBox="0 0 50 32" aria-hidden="true"><g><rect x="1" y="3" width="29" height="21" rx="3" fill="#FFCB2E"/><path d="M32 9h8.500a3 3 0 0 1 2.500 1.400l5 7.600a3 3 0 0 1 .5 1.600V24H32Z" fill="#fff"/><path d="M36 12.500h4.200l3.600 5.500H36Z" fill="#0A6EBD"/><path d="M15.500 18.500l-5-5a3 3 0 0 1 5-3.300 3 3 0 0 1 5 3.300Z" fill="#0B2A4A"/></g><circle cx="11" cy="25" r="5" fill="#fff"/><circle cx="11" cy="25" r="2" fill="#0B2A4A"/><circle cx="39" cy="25" r="5" fill="#FFCB2E"/><circle cx="39" cy="25" r="2" fill="#0B2A4A"/></svg></p>
         <p data-fr="Envoyez-nous votre photo. On prépare le design gratuitement et on livre chez vous. Vous payez à la réception.">صيفط لينا تصويرتك. نصاوبو ليك الديزاين فابور، ونوصلو ليك الكاس حتى للدار. كتخلص ملي يوصلك.</p>
         <div class="cta">
           <a class="btn" href="#order" data-fr="Commander mon mug">طلب الكاس ديالك</a>
