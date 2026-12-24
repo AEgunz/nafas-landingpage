@@ -104,6 +104,11 @@
     h1 { font-size: clamp(42px, 8vw, 76px); line-height: 1.1; }
     .hero p { margin: 10px 0 22px; font-size: 18px; max-width: 32em; }
     .cta { display: grid; gap: 12px; }
+    .free, .hero .free { display: flex; align-items: center; justify-content: center; gap: 10px; width: fit-content; margin: 0; padding: 6px 18px; border-radius: 99px; background: var(--wa); color: #fff; font: 800 20px/1.4 var(--display); }
+    .hero .free { margin-bottom: 18px; }
+    .free svg { width: 26px; height: 26px; flex: none; }
+    [dir="rtl"] .free svg { transform: scaleX(-1); }
+    form .free { margin-inline: auto; }
 
     /* Étapes */
     .steps { list-style: none; padding: 0; display: grid; gap: 32px; }
@@ -147,6 +152,9 @@
     .err:empty { display: none; }
     .note { text-align: center; color: var(--soft); font-size: 15px; }
     form .btn { width: 100%; }
+    .bulk { max-width: 720px; margin: 20px auto 0; padding: 24px 18px; border-radius: 28px; background: var(--sun-pale); text-align: center; }
+    .bulk h3 { font-size: 27px; }
+    .bulk p { margin: 6px 0 18px; }
 
     /* Questions */
     .faq .wrap { max-width: 720px; }
@@ -191,6 +199,8 @@
       figure.wide { grid-column: span 3; }
       figure.wide img { aspect-ratio: 16 / 10; }
       form { padding: 40px; }
+      .bulk { padding: 32px 40px; }
+      .bulk .btn { width: fit-content; margin-inline: auto; }
       .fields { grid-template-columns: 1fr 1fr; }
       .packs svg { height: 76px; }
       .packs strong { font-size: 24px; }
@@ -252,6 +262,7 @@
       <div>
         <h1 data-fr="Votre photo sur un mug">تصويرتك فوق الكاس</h1>
         <p data-fr="Envoyez-nous votre photo. On prépare le design gratuitement et on livre chez vous. Vous payez à la réception.">صيفط لينا تصويرتك. نصاوبو ليك الديزاين فابور، ونوصلو ليك الكاس حتى للدار. كتخلص ملي يوصلك.</p>
+        <p class="free"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v10H2ZM14 10h4l4 3.500V16h-8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7" cy="17.500" r="2.200" fill="currentColor"/><circle cx="17.500" cy="17.500" r="2.200" fill="currentColor"/></svg><span data-fr="Livraison gratuite">التوصيل بالمجان</span></p>
         <div class="cta">
           <a class="btn" href="#order" data-fr="Commander mon mug">طلب الكاس ديالك</a>
           <a class="btn line wa-link" target="_blank" rel="noopener" href="https://wa.me/212693360625"><svg aria-hidden="true"><use href="#wa"/></svg><span data-fr="Une question ? WhatsApp">عندك سؤال؟ واتساب</span></a>
@@ -363,9 +374,15 @@
         </div>
 
         <p class="err" id="err" role="alert"></p>
+        <p class="free"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v10H2ZM14 10h4l4 3.500V16h-8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7" cy="17.500" r="2.200" fill="currentColor"/><circle cx="17.500" cy="17.500" r="2.200" fill="currentColor"/></svg><span data-fr="Livraison gratuite">التوصيل بالمجان</span></p>
         <button class="btn" id="submit" type="submit"></button>
         <p class="note" data-fr="Rien à payer maintenant. Vous payez à la réception.">ما كتخلص والو دابا. كتخلص ملي يوصلك.</p>
       </form>
+      <div class="bulk">
+        <h3 data-fr="Vous commandez en gros ?">بغيتي الكيسان بالجملة؟</h3>
+        <p data-fr="On vous fait un bon prix pour les grandes quantités. Parlez-nous sur WhatsApp.">كنديرو ليك ثمن مناسب للكميات الكبيرة. تواصل معانا فواتساب.</p>
+        <a class="btn wa wa-link" data-msg="bulk" target="_blank" rel="noopener" href="https://wa.me/212693360625"><svg aria-hidden="true"><use href="#wa"/></svg><span data-fr="Prix de gros">سول على ثمن الجملة</span></a>
+      </div>
     </div>
   </section>
 
@@ -418,6 +435,7 @@
       fill: 'عمّر هاد الخانة عافاك', phone: 'النمرة ما شي هي هاديك. كتبها بحال: 0612345678',
       fail: 'ما تسجلش الطلب. عاود جرب، ولا كتب لينا فواتساب.',
       hello: 'السلام عليكم، بغيت كاس فيه التصويرة ديالي.',
+      bulk: 'السلام عليكم، بغيت الكيسان بالجملة. شحال الثمن؟',
       done: function (o) { return 'شكرا ' + o.name + '! بقات غير حاجة وحدة: صيفط لينا التصويرة فواتساب باش نبداو الديزاين.'; },
       msg: function (o) { return 'السلام عليكم، درت الكومند رقم ' + o.id + '\nالسمية: ' + o.name + '\nالمدينة: ' + o.city + '\nعدد الكيسان: ' + o.quantity + '\nالمجموع: ' + o.total + ' درهم\n\nها هي التصويرة ديالي:'; }
     },
@@ -429,6 +447,7 @@
       fill: 'Merci de remplir ce champ', phone: 'Ce numéro semble incorrect. Exemple : 0612345678',
       fail: "La commande n'est pas passée. Réessayez ou écrivez-nous sur WhatsApp.",
       hello: 'Bonjour, je voudrais un mug avec ma photo.',
+      bulk: 'Bonjour, je voudrais des mugs en gros. Quel est le prix ?',
       done: function (o) { return 'Merci ' + o.name + ' ! Dernière chose : envoyez votre photo sur WhatsApp pour lancer le design.'; },
       msg: function (o) { return 'Bonjour, commande n° ' + o.id + '\nNom : ' + o.name + '\nVille : ' + o.city + '\nMugs : ' + o.quantity + '\nTotal : ' + o.total + ' DH\n\nVoici ma photo :'; }
     }
@@ -464,7 +483,7 @@
     });
     all('[data-dh]').forEach(function (el) { el.textContent = t.dh(el.getAttribute('data-dh')); });
     all('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-lang') === lang); });
-    all('.wa-link').forEach(function (a) { a.href = waUrl(t.hello); });
+    all('.wa-link').forEach(function (a) { a.href = waUrl(t[a.getAttribute('data-msg') || 'hello']); });
     $('err').textContent = errorKey ? t[errorKey] : '';
     if (lastOrder) fillDone();
     drawQty();
@@ -543,7 +562,7 @@
   $('done-wa').addEventListener('click', function () { fbq('track', 'Lead', { content_name: 'WhatsApp Order Mug' }); });
   // Clics sur les boutons WhatsApp hors commande : événement Contact, avec l'emplacement du bouton
   all('.wa-link').forEach(function (a) {
-    var place = a.closest('.hero') ? 'haut' : a.closest('.bar') ? 'barre' : 'pied';
+    var place = a.closest('.hero') ? 'haut' : a.closest('.bar') ? 'barre' : a.closest('.bulk') ? 'gros' : 'pied';
     a.addEventListener('click', function () { fbq('track', 'Contact', { content_name: 'WhatsApp ' + place }); });
   });
   $('done-close').addEventListener('click', function () { $('done').close(); });
