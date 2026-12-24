@@ -273,32 +273,6 @@ async function claim(ref, body) {
   cache = null;
 }
 
-// Demande à Shiplayer d'appeler notre adresse à chaque changement de statut.
-// Une adresse déjà réglée pour un autre système n'est jamais remplacée.
-async function watch(url) {
-  const now = await call('/merchants/me/webhook');
-  if (!now.ok) throw new Error(explain(now));
-  if (now.data && now.data.configured) return now.data.url === url ? 'on' : 'busy';
-  const set = await call('/merchants/me/webhook', 'PUT', { url });
-  if (!set.ok) throw new Error(explain(set));
-  return 'on';
-}
-
-// Ce que Shiplayer a enregistré : 'on' (notre adresse), 'busy' (une autre) ou 'off'
-async function watching(url) {
-  const now = await call('/merchants/me/webhook');
-  if (!now.ok) throw new Error(explain(now));
-  const other = now.data && now.data.url || '';
-  if (!other && !(now.data && now.data.configured)) return { state: 'off', other: '' };
-  return other === url ? { state: 'on', other: '' } : { state: 'busy', other };
-}
-
-// Demande un envoi d'essai (« ping »). C'est sa réception par le site qui prouve que le lien marche.
-async function ping() {
-  const res = await call('/merchants/me/webhook/test', 'POST');
-  if (!res.ok) throw new Error(explain(res));
-}
-
 async function label(ref) {
   const res = await fetch(`${BASE}/shipments/${encodeURIComponent(ref)}/label.pdf`, {
     headers: { Authorization: `Bearer ${KEY}` }, signal: AbortSignal.timeout(9000)
@@ -307,4 +281,4 @@ async function label(ref) {
   return Buffer.from(await res.arrayBuffer());
 }
 
-module.exports = { enabled: Boolean(KEY), create, remove, tracking, follow, label, claim, claimMoney, watch, watching, ping, decide, money, requestPayout };
+module.exports = { enabled: Boolean(KEY), create, remove, tracking, follow, label, claim, claimMoney, decide, money, requestPayout };

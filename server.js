@@ -751,35 +751,15 @@ app.post('/api/hooks/shiplayer/:token', async (req, res) => {
   }
 });
 
-// Link with Shiplayer's webhook: what they have on file, and when they last called us
+// Shiplayer refuses webhook changes made with an API key: the merchant pastes this address in
+// their dashboard. A call received here is the proof that it works.
 app.get('/api/admin/webhook', authenticateAdmin, async (req, res) => {
-  if (!shiplayer.enabled) return res.json({ success: true, state: null });
+  if (!shiplayer.enabled) return res.json({ success: true, url: null });
   try {
-    res.json({ success: true, ...await shiplayer.watching(await push.hookUrl()), heard: await push.lastHeard() });
+    res.json({ success: true, url: await push.hookUrl(), heard: await push.lastHeard() });
   } catch (error) {
-    console.error('Shiplayer webhook check failed:', error.message);
-    res.status(502).json({ success: false, message: error.message });
-  }
-});
-
-// Adds our address if none is set (never replaces another), then asks for a test call
-app.post('/api/admin/webhook', authenticateAdmin, async (req, res) => {
-  if (!shiplayer.enabled) return res.status(404).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
-  try {
-    const url = await push.hookUrl(), before = await push.lastHeard();
-    await shiplayer.watch(url);
-    const now = await shiplayer.watching(url);
-    if (now.state !== 'on') return res.json({ success: true, ...now, heard: before, works: false });
-    await shiplayer.ping();
-    let heard = before;
-    for (let i = 0; i < 6 && heard === before; i++) {
-      if (i) await new Promise(done => setTimeout(done, 700));
-      heard = await push.lastHeard();
-    }
-    res.json({ success: true, ...now, heard, works: heard !== before });
-  } catch (error) {
-    console.error('Shiplayer webhook link failed:', error.message);
-    res.status(502).json({ success: false, message: error.message });
+    console.error('Shiplayer webhook address failed:', error.message);
+    res.status(500).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
   }
 });
 
@@ -799,14 +779,7 @@ app.post('/api/admin/push', authenticateAdmin, async (req, res) => {
     const { subscription, lang, quiet } = req.body || {};
     if (!await push.subscribe(subscription, lang)) return res.status(400).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
     if (quiet) return res.json({ success: true });
-    let deliveries = 'off';
-    if (shiplayer.enabled) {
-      deliveries = await push.hookUrl().then(shiplayer.watch).catch(error => {
-        console.error('Shiplayer webhook failed:', error.message);
-        return 'error';
-      });
-    }
-    res.json({ success: true, deliveries, sent: await push.welcome(subscription.endpoint) });
+    res.json({ success: true, sent: await push.welcome(subscription.endpoint) });
   } catch (error) {
     console.error('Push subscribe failed:', error.message);
     res.status(500).json({ success: false, message: 'وقع مشكل. عاود جرب.' });

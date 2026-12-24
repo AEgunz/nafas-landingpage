@@ -371,7 +371,14 @@
   <div class="step" id="hook" hidden>
     <h3>3. الربط مع Shiplayer</h3>
     <p id="hook-state" role="status"></p>
-    <button class="btn main" id="hook-on" hidden></button>
+    <ol id="hook-how">
+      <li>كوبي الرابط من هنا.</li>
+      <li>فـ Shiplayer: الإعدادات (Paramètres)، ومن بعد Webhook. لصقو فالخانة وكليكي Enable.</li>
+      <li>كليكي تما على بوطون التجربة (Test)، ورجع لهنا وكليكي "شوف واش وصلات".</li>
+    </ol>
+    <input id="hook-url" type="text" readonly dir="ltr" aria-label="الرابط ديال Webhook">
+    <button class="btn main" id="hook-copy">كوبي الرابط</button>
+    <button class="btn" id="hook-check">شوف واش وصلات</button>
   </div>
   <button class="btn" data-close>رجع</button>
 </dialog>
@@ -699,25 +706,23 @@
     "فالآيفون: حل هاد الصفحة فـ Safari، برك على بوطون المشاركة، ومن بعد «Add to Home Screen».": "On iPhone: open this page in Safari, tap the Share button, then “Add to Home Screen”.",
     "إلا ما كانش مأنسطالي: حل المينيو ديال المتصفح (⋮) واختار «Install app» ولا «Add to Home screen».": "If it is not installed yet: open the browser menu (⋮) and choose “Install app” or “Add to Home screen”.",
     "3. الربط مع Shiplayer": "3. Link with Shiplayer",
-    "اربط مع Shiplayer": "Link with Shiplayer",
-    "جرب الربط": "Test the link",
-    "كنجربو...": "Testing...",
-    "الربط ما خدامش:": "The link does not work:",
-    "كاين رابط آخر فـ Webhook عند Shiplayer. حيدو من تما وعاود جرب:": "Shiplayer already has another Webhook address. Remove it there and try again:",
-    "باقي ما مربوطش. كليكي على البوطون والرابط كيتزاد بوحدو عند Shiplayer.": "Not linked yet. Click the button and the address is added to Shiplayer for you.",
-    "الرابط راه عند Shiplayer، ولكن التجربة ما وصلاتش للموقع. عاود جرب من بعد شوية.": "Shiplayer has the address, but the test did not reach this site. Try again in a moment.",
-    "الربط خدام. Shiplayer صيفط تجربة ووصلات.": "The link works. Shiplayer sent a test and it arrived.",
-    "الرابط راه عند Shiplayer.": "Shiplayer has the address.",
-    "آخر مرة عيط لينا:": "Last call received:",
-    "باقي ما عيط لينا حتى مرة.": "No call received yet.",
+    "كوبي الرابط من هنا.": "Copy the address from here.",
+    "فـ Shiplayer: الإعدادات (Paramètres)، ومن بعد Webhook. لصقو فالخانة وكليكي Enable.": "In Shiplayer: Settings, then Webhook. Paste it in the field and click Enable.",
+    "كليكي تما على بوطون التجربة (Test)، ورجع لهنا وكليكي \"شوف واش وصلات\".": "Click the Test button there, then come back here and click \"Check if it arrived\".",
+    "الرابط ديال Webhook": "Webhook address",
+    "شوف واش وصلات": "Check if it arrived",
+    "الربط خدام.": "The link works.",
+    "آخر مرة عيط لينا Shiplayer:": "Last call from Shiplayer:",
+    "باقي ما عيط لينا Shiplayer حتى مرة.": "No call from Shiplayer yet.",
+    "باقي ما وصل والو. كليكي على التجربة عند Shiplayer وعاود شوف.": "Nothing has arrived yet. Click Test on Shiplayer and check again.",
+    "الرابط تكوبا. لصقو عند Shiplayer.": "Address copied. Paste it on Shiplayer.",
+    "الرابط ما تكوباش. كوبيه بيدك من الخانة.": "The address was not copied. Copy it by hand from the field.",
+    "ملي تشعلهم، الطلبات الجداد كيوصلوك حتى والتطبيق مسدود. باش توصلك حتى الليفريزون، دير الربط مع Shiplayer من لتحت.": "Once on, new orders reach you even when the app is closed. To get deliveries too, set up the link with Shiplayer below.",
     "الإشعارات خدامين فهاد الجهاز.": "Notifications are on for this device.",
-    "ملي تشعلهم، الطلبات الجداد والليفريزون كيوصلوك حتى والتطبيق مسدود. وكيتزاد رابط ديال الموقع فالحساب ديالك عند Shiplayer (Webhook) باش يعلمنا بالليفريزون.": "Once on, new orders and deliveries reach you even when the app is closed. A link to this site is also added to your Shiplayer account (Webhook) so it can tell us about deliveries.",
     "نانسطالي التطبيق هو الأول، وحلو من الأيقونة ديالو، ومن بعد شعل الإشعارات من هنا.": "Install the app first, open it from its icon, then turn on notifications here.",
     "هاد المتصفح ما كيقبلش الإشعارات. جرب Chrome ولا Edge.": "This browser does not support notifications. Try Chrome or Edge.",
     "الإشعارات مسدودة. حلهم من الإعدادات ديال المتصفح لهاد الموقع، وعاود جرب.": "Notifications are blocked. Allow them for this site in the browser settings, then try again.",
     "الإشعارات تشعلو. خاصك توصلك وحدة دابا.": "Notifications are on. You should get one now.",
-    "الإشعارات ديال الطلبات تشعلو، ولكن ديال الليفريزون لا: كاين Webhook آخر فالحساب ديالك عند Shiplayer.": "Order notifications are on, but not deliveries: your Shiplayer account already has another Webhook.",
-    "الإشعارات ديال الطلبات تشعلو، ولكن Shiplayer ما قبلوش الربط ديال الليفريزون. عاود جرب من بعد.": "Order notifications are on, but Shiplayer did not accept the delivery link. Try again later.",
     "الإشعارات تطفاو فهاد الجهاز.": "Notifications are off on this device.",
     "دير شكاية": "File a complaint",
     "شنو المشكل؟": "What is the problem?",
@@ -1844,7 +1849,7 @@
     $('push-state').textContent = tr(!can ? (isApple && !installed() ? 'نانسطالي التطبيق هو الأول، وحلو من الأيقونة ديالو، ومن بعد شعل الإشعارات من هنا.' : 'هاد المتصفح ما كيقبلش الإشعارات. جرب Chrome ولا Edge.')
       : blocked ? 'الإشعارات مسدودة. حلهم من الإعدادات ديال المتصفح لهاد الموقع، وعاود جرب.'
       : device ? 'الإشعارات خدامين فهاد الجهاز.'
-      : 'ملي تشعلهم، الطلبات الجداد والليفريزون كيوصلوك حتى والتطبيق مسدود. وكيتزاد رابط ديال الموقع فالحساب ديالك عند Shiplayer (Webhook) باش يعلمنا بالليفريزون.');
+      : 'ملي تشعلهم، الطلبات الجداد كيوصلوك حتى والتطبيق مسدود. باش توصلك حتى الليفريزون، دير الربط مع Shiplayer من لتحت.');
     $('push-on').hidden = !can || blocked || Boolean(device);
     $('push-off').hidden = !can || !device;
   }
@@ -1853,22 +1858,22 @@
     if (ask) { ask.prompt(); await ask.userChoice; }
     drawApp();
   });
-  // Webhook : l'état vient de Shiplayer, pas de ce que l'admin croit
-  function drawHook(h, error) {
-    var b = $('hook-on'); $('hook').hidden = !error && !(h && h.state); if ($('hook').hidden) return;
-    b.hidden = Boolean(h && h.state === 'busy'); b.textContent = tr(h && h.state === 'on' ? 'جرب الربط' : 'اربط مع Shiplayer');
-    $('hook-state').innerHTML = error ? '<b>' + tr('الربط ما خدامش:') + '</b> ' + esc(error) :
-      h.state === 'busy' ? tr('كاين رابط آخر فـ Webhook عند Shiplayer. حيدو من تما وعاود جرب:') + ' <bdi dir="ltr">' + esc(h.other || '؟') + '</bdi>' :
-      h.state === 'off' ? tr('باقي ما مربوطش. كليكي على البوطون والرابط كيتزاد بوحدو عند Shiplayer.') :
-      h.works === false ? tr('الرابط راه عند Shiplayer، ولكن التجربة ما وصلاتش للموقع. عاود جرب من بعد شوية.') :
-      tr(h.works ? 'الربط خدام. Shiplayer صيفط تجربة ووصلات.' : 'الرابط راه عند Shiplayer.') + (h.heard ? ' ' + tr('آخر مرة عيط لينا:') + ' ' + when(h.heard) : ' ' + tr('باقي ما عيط لينا حتى مرة.'));
-  }
-  async function askHook(method) {
-    var b = $('hook-on'); b.disabled = true;
-    try { drawHook(await api('webhook', method)); } catch (x) { drawHook(null, x.message); }
+  // Webhook : l'adresse se colle à la main chez Shiplayer, une clé API n'en a pas le droit
+  async function askHook(e) {
+    var b = $('hook-check'); b.disabled = true;
+    try {
+      var h = await api('webhook'); $('hook').hidden = !h.url; $('hook-url').value = h.url || '';
+      $('hook-state').innerHTML = h.heard ? '<b>' + tr('الربط خدام.') + '</b> ' + tr('آخر مرة عيط لينا Shiplayer:') + ' ' + when(h.heard) : tr(e ? 'باقي ما وصل والو. كليكي على التجربة عند Shiplayer وعاود شوف.' : 'باقي ما عيط لينا Shiplayer حتى مرة.');
+      $('hook-how').hidden = Boolean(h.heard);
+    } catch (x) { $('hook-state').textContent = x.message; }
     b.disabled = false;
   }
-  $('hook-on').addEventListener('click', function () { $('hook-state').textContent = tr('كنجربو...'); askHook('POST'); });
+  $('hook-check').addEventListener('click', askHook);
+  $('hook-copy').addEventListener('click', async function () {
+    var i = $('hook-url'); i.focus(); i.select();
+    var ok = document.execCommand('copy'); if (!ok) try { await navigator.clipboard.writeText(i.value); ok = true; } catch (x) {}
+    this.textContent = tr(ok ? 'الرابط تكوبا. لصقو عند Shiplayer.' : 'الرابط ما تكوباش. كوبيه بيدك من الخانة.');
+  });
 
   function keyBytes(k) {
     var raw = atob(k.replace(/-/g, '+').replace(/_/g, '/')), out = new Uint8Array(raw.length);
@@ -1882,12 +1887,9 @@
       if (await Notification.requestPermission() === 'granted') {
         var reg = await worker; await navigator.serviceWorker.ready;
         var sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes((await api('push')).key) });
-        var r;
-        try { r = await api('push', 'POST', { subscription: sub.toJSON(), lang: lang }); } catch (x) { await sub.unsubscribe(); throw x; }
+        try { await api('push', 'POST', { subscription: sub.toJSON(), lang: lang }); } catch (x) { await sub.unsubscribe(); throw x; }
         device = sub;
-        toast(tr(r.deliveries === 'busy' ? 'الإشعارات ديال الطلبات تشعلو، ولكن ديال الليفريزون لا: كاين Webhook آخر فالحساب ديالك عند Shiplayer.'
-          : r.deliveries === 'error' ? 'الإشعارات ديال الطلبات تشعلو، ولكن Shiplayer ما قبلوش الربط ديال الليفريزون. عاود جرب من بعد.'
-          : 'الإشعارات تشعلو. خاصك توصلك وحدة دابا.'));
+        toast(tr('الإشعارات تشعلو. خاصك توصلك وحدة دابا.'));
       }
     } catch (x) { err.textContent = x.name === 'AbortError' || x.name === 'NotSupportedError' ? tr('هاد المتصفح ما كيقبلش الإشعارات. جرب Chrome ولا Edge.') : x.message; }
     btn.disabled = false; drawApp();
@@ -1903,7 +1905,7 @@
   /* ---------- Menu ---------- */
   var actions = {
     add: function () { openOrder(null); },
-    app: function () { $('d-app').querySelector('.err').textContent = ''; drawApp(); $('d-app').showModal(); askHook(); },
+    app: function () { $('d-app').querySelector('.err').textContent = ''; drawApp(); $('hook-copy').textContent = tr('كوبي الرابط'); $('d-app').showModal(); askHook(); },
     stock: async function () {
       try {
         var s = (await api('stock')).stock, x = sf.elements;
