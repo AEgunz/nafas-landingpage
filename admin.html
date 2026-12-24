@@ -368,6 +368,11 @@
     <button class="btn" id="push-off" hidden>طفي الإشعارات فهاد الجهاز</button>
     <p class="err" role="alert"></p>
   </div>
+  <div class="step" id="hook" hidden>
+    <h3>3. الربط مع Shiplayer</h3>
+    <p id="hook-state" role="status"></p>
+    <button class="btn main" id="hook-on" hidden></button>
+  </div>
   <button class="btn" data-close>رجع</button>
 </dialog>
 
@@ -693,6 +698,18 @@
     "التطبيق كيتأنسطالا بكليكة وحدة.": "The app installs with one tap.",
     "فالآيفون: حل هاد الصفحة فـ Safari، برك على بوطون المشاركة، ومن بعد «Add to Home Screen».": "On iPhone: open this page in Safari, tap the Share button, then “Add to Home Screen”.",
     "إلا ما كانش مأنسطالي: حل المينيو ديال المتصفح (⋮) واختار «Install app» ولا «Add to Home screen».": "If it is not installed yet: open the browser menu (⋮) and choose “Install app” or “Add to Home screen”.",
+    "3. الربط مع Shiplayer": "3. Link with Shiplayer",
+    "اربط مع Shiplayer": "Link with Shiplayer",
+    "جرب الربط": "Test the link",
+    "كنجربو...": "Testing...",
+    "الربط ما خدامش:": "The link does not work:",
+    "كاين رابط آخر فـ Webhook عند Shiplayer. حيدو من تما وعاود جرب:": "Shiplayer already has another Webhook address. Remove it there and try again:",
+    "باقي ما مربوطش. كليكي على البوطون والرابط كيتزاد بوحدو عند Shiplayer.": "Not linked yet. Click the button and the address is added to Shiplayer for you.",
+    "الرابط راه عند Shiplayer، ولكن التجربة ما وصلاتش للموقع. عاود جرب من بعد شوية.": "Shiplayer has the address, but the test did not reach this site. Try again in a moment.",
+    "الربط خدام. Shiplayer صيفط تجربة ووصلات.": "The link works. Shiplayer sent a test and it arrived.",
+    "الرابط راه عند Shiplayer.": "Shiplayer has the address.",
+    "آخر مرة عيط لينا:": "Last call received:",
+    "باقي ما عيط لينا حتى مرة.": "No call received yet.",
     "الإشعارات خدامين فهاد الجهاز.": "Notifications are on for this device.",
     "ملي تشعلهم، الطلبات الجداد والليفريزون كيوصلوك حتى والتطبيق مسدود. وكيتزاد رابط ديال الموقع فالحساب ديالك عند Shiplayer (Webhook) باش يعلمنا بالليفريزون.": "Once on, new orders and deliveries reach you even when the app is closed. A link to this site is also added to your Shiplayer account (Webhook) so it can tell us about deliveries.",
     "نانسطالي التطبيق هو الأول، وحلو من الأيقونة ديالو، ومن بعد شعل الإشعارات من هنا.": "Install the app first, open it from its icon, then turn on notifications here.",
@@ -1836,6 +1853,23 @@
     if (ask) { ask.prompt(); await ask.userChoice; }
     drawApp();
   });
+  // Webhook : l'état vient de Shiplayer, pas de ce que l'admin croit
+  function drawHook(h, error) {
+    var b = $('hook-on'); $('hook').hidden = !error && !(h && h.state); if ($('hook').hidden) return;
+    b.hidden = Boolean(h && h.state === 'busy'); b.textContent = tr(h && h.state === 'on' ? 'جرب الربط' : 'اربط مع Shiplayer');
+    $('hook-state').innerHTML = error ? '<b>' + tr('الربط ما خدامش:') + '</b> ' + esc(error) :
+      h.state === 'busy' ? tr('كاين رابط آخر فـ Webhook عند Shiplayer. حيدو من تما وعاود جرب:') + ' <bdi dir="ltr">' + esc(h.other || '؟') + '</bdi>' :
+      h.state === 'off' ? tr('باقي ما مربوطش. كليكي على البوطون والرابط كيتزاد بوحدو عند Shiplayer.') :
+      h.works === false ? tr('الرابط راه عند Shiplayer، ولكن التجربة ما وصلاتش للموقع. عاود جرب من بعد شوية.') :
+      tr(h.works ? 'الربط خدام. Shiplayer صيفط تجربة ووصلات.' : 'الرابط راه عند Shiplayer.') + (h.heard ? ' ' + tr('آخر مرة عيط لينا:') + ' ' + when(h.heard) : ' ' + tr('باقي ما عيط لينا حتى مرة.'));
+  }
+  async function askHook(method) {
+    var b = $('hook-on'); b.disabled = true;
+    try { drawHook(await api('webhook', method)); } catch (x) { drawHook(null, x.message); }
+    b.disabled = false;
+  }
+  $('hook-on').addEventListener('click', function () { $('hook-state').textContent = tr('كنجربو...'); askHook('POST'); });
+
   function keyBytes(k) {
     var raw = atob(k.replace(/-/g, '+').replace(/_/g, '/')), out = new Uint8Array(raw.length);
     for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
@@ -1869,7 +1903,7 @@
   /* ---------- Menu ---------- */
   var actions = {
     add: function () { openOrder(null); },
-    app: function () { $('d-app').querySelector('.err').textContent = ''; drawApp(); $('d-app').showModal(); },
+    app: function () { $('d-app').querySelector('.err').textContent = ''; drawApp(); $('d-app').showModal(); askHook(); },
     stock: async function () {
       try {
         var s = (await api('stock')).stock, x = sf.elements;

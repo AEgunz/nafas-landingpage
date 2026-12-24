@@ -742,11 +742,44 @@ app.put('/api/admin/messages/:id', authenticateAdmin, async (req, res) => {
 app.post('/api/hooks/shiplayer/:token', async (req, res) => {
   try {
     if (!shiplayer.enabled || !await push.isHook(req.params.token)) return res.status(404).json({ success: false });
+    await push.heard();
     if (!req.body || req.body.event !== 'ping') await applyTracking(await shiplayer.tracking(true));
     res.json({ success: true });
   } catch (error) {
     console.error('Shiplayer hook failed:', error.message);
     res.status(502).json({ success: false }); // Shiplayer tries again later
+  }
+});
+
+// Link with Shiplayer's webhook: what they have on file, and when they last called us
+app.get('/api/admin/webhook', authenticateAdmin, async (req, res) => {
+  if (!shiplayer.enabled) return res.json({ success: true, state: null });
+  try {
+    res.json({ success: true, ...await shiplayer.watching(await push.hookUrl()), heard: await push.lastHeard() });
+  } catch (error) {
+    console.error('Shiplayer webhook check failed:', error.message);
+    res.status(502).json({ success: false, message: error.message });
+  }
+});
+
+// Adds our address if none is set (never replaces another), then asks for a test call
+app.post('/api/admin/webhook', authenticateAdmin, async (req, res) => {
+  if (!shiplayer.enabled) return res.status(404).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
+  try {
+    const url = await push.hookUrl(), before = await push.lastHeard();
+    await shiplayer.watch(url);
+    const now = await shiplayer.watching(url);
+    if (now.state !== 'on') return res.json({ success: true, ...now, heard: before, works: false });
+    await shiplayer.ping();
+    let heard = before;
+    for (let i = 0; i < 6 && heard === before; i++) {
+      if (i) await new Promise(done => setTimeout(done, 700));
+      heard = await push.lastHeard();
+    }
+    res.json({ success: true, ...now, heard, works: heard !== before });
+  } catch (error) {
+    console.error('Shiplayer webhook link failed:', error.message);
+    res.status(502).json({ success: false, message: error.message });
   }
 });
 

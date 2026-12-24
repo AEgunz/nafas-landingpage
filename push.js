@@ -149,5 +149,10 @@ module.exports = function createPush({ dbGet, dbQuery, dbRun }) {
     return b.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
   }
 
-  return { publicKey: async () => (await keys()).publicKey, subscribe, unsubscribe, welcome, newOrder, parcels, hookUrl, isHook };
+  // Dernier appel reçu de Shiplayer
+  const heard = () => dbRun('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+    ['shiplayer_hook_at', new Date().toISOString()]);
+  const lastHeard = async () => (await setting('shiplayer_hook_at')) || '';
+
+  return { publicKey: async () => (await keys()).publicKey, subscribe, unsubscribe, welcome, newOrder, parcels, hookUrl, isHook, heard, lastHeard };
 };
