@@ -64,6 +64,20 @@ async function create(order, remoteId, options) {
   await call(`/orders/${encodeURIComponent(remoteId)}/confirmation`, 'POST', { outcome: 'confirmed' }).catch(() => {});
 }
 
+// Ligne du fichier Excel à importer chez Shiplayer, avec les mêmes valeurs que create().
+// Le modèle n'a pas de colonne pour l'assurance.
+async function fileRow(order, remoteId, options) {
+  const city = await call('/cities/suggest?n=1&q=' + encodeURIComponent(String(order.city).slice(0, 80)));
+  if (!city.ok) throw new Error(explain(city));
+  if (!city.data.resolved) throw new Error(`المدينة "${order.city}" ما عرفهاش Shiplayer. صلحها من "بدل المعلومات".`);
+  const name = city.data.resolved.name;
+  return [
+    order.name, String(order.phone).replace(/[^\d+]/g, '').replace(/^(\+|00)212/, '0'), name, order.address || name, order.price, 'COD',
+    `Mug personnalisé x${order.quantity}`, '', remoteId, MUG_KG * order.quantity, '', '', '',
+    options.fragile ? 'oui' : '', options.allow_open ? 'oui' : ''
+  ];
+}
+
 async function remove(remoteId) {
   const res = await call(`/orders/${encodeURIComponent(remoteId)}`, 'DELETE');
   if (res.ok || res.status === 404) return;
@@ -281,4 +295,4 @@ async function label(ref) {
   return Buffer.from(await res.arrayBuffer());
 }
 
-module.exports = { enabled: Boolean(KEY), create, remove, tracking, follow, label, claim, claimMoney, decide, money, requestPayout };
+module.exports = { enabled: Boolean(KEY), create, fileRow, remove, tracking, follow, label, claim, claimMoney, decide, money, requestPayout };

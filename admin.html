@@ -243,6 +243,7 @@
       <div><b id="n-money">0</b>درهم، بلا الملغيين</div>
     </div>
     <input type="search" id="search" placeholder="قلب بالسمية، النمرة ولا المدينة" aria-label="قلب على طلب">
+    <button class="btn" id="file-open" data-do="file" style="width:100%;margin:12px 0" hidden>إكسبور لـ Shiplayer (Excel)</button>
     <div class="tabs" id="tabs"></div>
     <div id="list"></div>
     </section>
@@ -351,6 +352,19 @@
     </div>
     <p class="err" role="alert"></p>
     <div class="foot"><button class="btn main">سجل العرض</button><button type="button" class="btn" data-close>رجع</button></div>
+  </form>
+</dialog>
+
+<dialog id="d-file">
+  <h2>تيليشارجي Excel لـ Shiplayer</h2>
+  <form>
+    <p class="hint">ختار الطلبات المؤكدة، تيليشارجي الملف، ومن بعد دخلو فـ Shiplayer من بلاصة الـ import ديال Excel. فيه فراجيل وواش الكليان يقدر يحل الكولي.</p>
+    <div id="file-list"></div>
+    <p class="hint" id="file-insured" hidden>الموديل ديال Shiplayer ما فيهش لاسيرونس. زيدها من عندهم للطلبات اللي بغيتيها فيهم.</p>
+    <p class="hint">الطلب اللي كان مشا بوحدو لـ Shiplayer كيتحيد من تما ملي تيليشارجي الملف، باش ما يتعاودش جوج مرات. داكشي علاش ضروري تدخل الملف.</p>
+    <div class="note" id="file-done" role="status" hidden></div>
+    <p class="err" role="alert"></p>
+    <div class="foot"><button class="btn main">تيليشارجي الملف</button><button type="button" class="btn" data-close>رجع</button></div>
   </form>
 </dialog>
 
@@ -608,6 +622,25 @@
     "توصل وتخلص": "Delivered and paid",
     "توصلو": "Delivered",
     "تيليشارجي الطلبات (CSV)": "Download orders (CSV)",
+    "إكسبور لـ Shiplayer (Excel)": "Export for Shiplayer (Excel)",
+    "تيليشارجي Excel لـ Shiplayer": "Download Excel for Shiplayer",
+    "ختار الطلبات المؤكدة، تيليشارجي الملف، ومن بعد دخلو فـ Shiplayer من بلاصة الـ import ديال Excel. فيه فراجيل وواش الكليان يقدر يحل الكولي.": "Choose the confirmed orders, download the file, then import it in Shiplayer from its Excel import page. It carries fragile and whether the customer may open the parcel.",
+    "الطلب اللي كان مشا بوحدو لـ Shiplayer كيتحيد من تما ملي تيليشارجي الملف، باش ما يتعاودش جوج مرات. داكشي علاش ضروري تدخل الملف.": "An order that was already sent to Shiplayer automatically is removed there when you download the file, so it is not there twice. That is why you must import the file.",
+    "ما كاين حتى طلب مؤكد كيتسنى الشحن.": "No confirmed order is waiting to be shipped.",
+    "تيليشارجيتيه من قبل": "Already downloaded",
+    "الموديل ديال Shiplayer ما فيهش لاسيرونس. زيدها من عندهم للطلبات اللي بغيتيها فيهم.": "Shiplayer's template has no insurance column. Add it on their side for the orders that need it.",
+    "الطلب تبدل من بعد ما تيليشارجيتي الملف. تيليشارجي ملف جديد ودخلو لـ Shiplayer.": "The order changed after you downloaded the file. Download a new file and import it in Shiplayer.",
+    "ختار الطلبات اللي بغيتي.": "Choose the orders you want.",
+    "الطلب راه عندو طرد عند Shiplayer.": "This order already has a parcel at Shiplayer.",
+    "الملف ما بغاش يتصايب. عاود جرب.": "The file could not be made. Try again.",
+    "تيليشارجي الملف": "Download the file",
+    "كنصايب الملف...": "Making the file...",
+    "ختار شي طلب.": "Choose an order.",
+    "تيليشارجا الملف. عدد الطلبات:": "File downloaded. Number of orders:",
+    "دابا دخلو فـ Shiplayer.": "Now import it in Shiplayer.",
+    "هادو ما دخلوش فالملف:": "These are not in the file:",
+    "فملف Excel برقم": "In the Excel file, number",
+    "صيفطو بلا ملف": "Send without file",
     "جداد": "New",
     "جديد": "New",
     "خاصك تجاوب عند": "You need to reply on",
@@ -912,7 +945,7 @@
     try { data = await api('orders'); } catch (e) { if (token && !lastJson) toast(e.message); return; }
     var json = JSON.stringify(data.orders);
     if (json === lastJson) return;
-    lastJson = json; orders = data.orders; shiplayer = data.shiplayer;
+    lastJson = json; orders = data.orders; shiplayer = data.shiplayer; $('file-open').hidden = !shiplayer;
     var top = orders.reduce(function (m, o) { return Math.max(m, o.id); }, 0);
     if (maxId !== null && top > maxId) {
       var news = orders.filter(function (o) { return o.id > maxId; });
@@ -1642,6 +1675,7 @@
     if (!shiplayer) return '';
     if (p) return '<div class="ship ' + TONE[groupOf(p)] + '"><span>' + tr(step(p.status).t) + ' · ' + esc(CARRIERS[p.carrier] || p.carrier) + '</span><button class="btn" data-act="track">' + tr('التتبع') + '</button></div>' + reportLine(p);
     if (d && d.error) return '<div class="ship bad"><span>' + esc(trError(d.error)) + '</span>' + (o.status === 'تم التأكيد' && !d.sent ? '<button class="btn" data-act="ship">' + tr('عاود صيفط') + '</button>' : '') + '</div>';
+    if (d && d.sent === 2) return '<div class="ship"><span>' + tr('فملف Excel برقم') + ' <bdi dir="ltr">' + esc(d.remote_id) + '</bdi></span>' + (o.status === 'تم التأكيد' ? '<button class="btn" data-act="ship">' + tr('صيفطو بلا ملف') + '</button>' : '') + '</div>';
     if (d && d.sent) return '<div class="ship"><span>' + tr('راه عند Shiplayer برقم') + ' <bdi dir="ltr">' + esc(d.remote_id) + '</bdi></span></div>';
     return o.status === 'تم التأكيد' ? '<div class="ship none"><span>' + tr('باقي ما مشاش لـ') + ' Shiplayer</span><button class="btn" data-act="ship">' + tr('صيفطو') + '</button></div>' : '';
   }
@@ -1902,6 +1936,43 @@
   }
   $('push-off').addEventListener('click', async function () { await dropDevice(); drawApp(); toast(tr('الإشعارات تطفاو فهاد الجهاز.')); });
 
+  /* ---------- Fichier Excel pour Shiplayer ---------- */
+  var xf = $('d-file').querySelector('form');
+  function drawFile() {
+    var list = orders.filter(function (o) { return o.status === 'تم التأكيد' && !parcelOf(o); });
+    $('file-list').innerHTML = list.map(function (o) {
+      var d = o.delivery, old = d && d.sent === 2 && !d.error, p = o.parcel || {};
+      var info = [o.city, Number(o.price) + ' ' + tr('درهم')].concat(p.fragile ? tr('فراجيل') : [], p.allow_open ? tr('يقدر يحل الكولي') : [], old ? tr('تيليشارجيتيه من قبل') : []);
+      return '<label class="check pack"><input type="checkbox" value="' + o.id + '"' + (old ? '' : ' checked') + '><span>' + esc(o.name) + '<br><small class="hint">' + esc(info.join(' · ')) + '</small></span></label>';
+    }).join('') || '<p class="empty">' + tr('ما كاين حتى طلب مؤكد كيتسنى الشحن.') + '</p>';
+    $('file-insured').hidden = !list.some(function (o) { return o.parcel && o.parcel.insured; });
+    xf.querySelector('.btn.main').disabled = !list.length;
+  }
+  xf.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var b = xf.querySelector('.btn.main'), err = xf.querySelector('.err'), done = $('file-done');
+    var ids = Array.from(xf.querySelectorAll('input:checked')).map(function (i) { return Number(i.value); });
+    err.textContent = ''; done.hidden = true;
+    if (!ids.length) { err.textContent = tr('ختار شي طلب.'); return; }
+    b.disabled = true; b.textContent = tr('كنصايب الملف...');
+    try {
+      var r = await api('shiplayer-file', 'POST', { ids: ids });
+      if (r.file) {
+        var a = document.createElement('a'), bytes = Uint8Array.from(atob(r.file), function (c) { return c.charCodeAt(0); });
+        a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+        a.download = 'shiplayer-' + new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-') + '.xlsx';
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+        done.textContent = tr('تيليشارجا الملف. عدد الطلبات:') + ' ' + r.count + '. ' + tr('دابا دخلو فـ Shiplayer.');
+        done.hidden = false;
+      }
+      if (r.skipped.length) err.textContent = tr('هادو ما دخلوش فالملف:') + ' ' + r.skipped.map(function (s) { return s.name + ': ' + trError(s.reason); }).join(' / ');
+      await load();
+      drawFile();
+    } catch (x) { err.textContent = x.message; }
+    b.disabled = !xf.querySelector('input'); b.textContent = tr('تيليشارجي الملف');
+  });
+
   /* ---------- Menu ---------- */
   var actions = {
     add: function () { openOrder(null); },
@@ -1915,6 +1986,7 @@
       } catch (e) { toast(e.message); }
     },
     packs: function () { resetPack(); loadPacks(); $('d-packs').showModal(); },
+    file: function () { xf.querySelector('.err').textContent = ''; $('file-done').hidden = true; drawFile(); $('d-file').showModal(); },
     csv: async function () {
       try {
         var res = await fetch('/api/admin/export-csv', { headers: { Authorization: 'Bearer ' + token } });

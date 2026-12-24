@@ -7,6 +7,7 @@ const fs = require('fs');
 const { WebSocketServer } = require('ws');
 const { Pool } = require('pg');
 const shiplayer = require('./shiplayer');
+const ordersFile = require('./orders-file');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -613,6 +614,9 @@ async function saveParcelOptions(id, o) {
   `, [Number(id), o.fragile ? 1 : 0, o.allow_open ? 1 : 0, o.insured ? 1 : 0]);
 }
 
+// order_delivery.sent: 0 = not at Shiplayer, 1 = sent by API, 2 = given in the Excel file the merchant imports by hand
+const IN_FILE = 2;
+
 // Keeps Shiplayer in line with an order. Never throws: the admin action must succeed even
 // when Shiplayer is down; the problem is stored and shown on the order card.
 async function syncDelivery(id, { before = null, force = false, resend = false } = {}) {
@@ -628,8 +632,15 @@ async function syncDelivery(id, { before = null, force = false, resend = false }
 
     if (d && d.sent) {
       const withdrawn = !order || order.status === 'جديد' || order.status === 'ملغى';
-      if (!withdrawn && !(confirmed && changed)) return d;
+      const inFile = d.sent === IN_FILE;
+      if (!withdrawn && !(confirmed && (changed || (force && inFile)))) return d;
       await shiplayer.remove(d.remote_id);
+      if (inFile && !withdrawn && !force) {
+        // The merchant chose the file for this order: never send it by API behind their back
+        d = { ...d, attempt: d.attempt + 1, remote_id: `SHRI-${id}-${d.attempt + 1}`, error: 'الطلب تبدل من بعد ما تيليشارجيتي الملف. تيليشارجي ملف جديد ودخلو لـ Shiplayer.' };
+        await saveDelivery(d);
+        return d;
+      }
       // A new number for the next send, in case Shiplayer does not accept a deleted one again
       d = { ...d, sent: 0, error: '', attempt: d.attempt + 1, remote_id: `SHRI-${id}-${d.attempt + 1}` };
       await saveDelivery(d);
@@ -664,6 +675,49 @@ app.post('/api/admin/orders/:id/delivery', authenticateAdmin, async (req, res) =
   } catch (error) {
     console.error('Error sending order to Shiplayer:', error);
     res.status(500).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
+  }
+});
+
+// Excel file of confirmed orders, for the import page of Shiplayer. An order already sent by API is
+// taken back first and gets a new number, so that importing the file never makes a second parcel.
+app.post('/api/admin/shiplayer-file', authenticateAdmin, async (req, res) => {
+  try {
+    if (!shiplayer.enabled) return res.status(400).json({ success: false, message: 'Shiplayer باقي ما مربوطش.' });
+    const ids = [...new Set(Array.isArray(req.body && req.body.ids) ? req.body.ids : [])];
+    if (!ids.length || ids.length > 200 || !ids.every(Number.isInteger)) return res.status(400).json({ success: false, message: 'ختار الطلبات اللي بغيتي.' });
+    const shipped = new Set((await shiplayer.tracking(true)).parcels.filter(p => p.order_id && p.status !== 'cancelled').map(p => p.order_id));
+
+    const one = async id => {
+      let order;
+      try {
+        order = await dbGet('SELECT * FROM orders WHERE id = ?', [id]);
+        if (!order || order.status !== CONFIRMED) throw new Error('خاص الطلب يكون مؤكد.');
+        if (shipped.has(id)) throw new Error('الطلب راه عندو طرد عند Shiplayer.');
+        let d = await dbGet('SELECT * FROM order_delivery WHERE order_id = ?', [id]);
+        const options = parcelOptions(await dbGet('SELECT * FROM order_parcel_options WHERE order_id = ?', [id]), d);
+        const next = d && d.sent !== IN_FILE ? { ...d, attempt: d.attempt + 1, remote_id: `SHRI-${id}-${d.attempt + 1}` }
+          : d || { order_id: id, remote_id: `SHRI-${id}`, attempt: 1 };
+        const row = await shiplayer.fileRow(order, next.remote_id, options);
+        // Even a failed send may have reached Shiplayer
+        if (next !== d && d) await shiplayer.remove(d.remote_id);
+        await saveParcelOptions(id, options);
+        await saveDelivery({ ...next, sent: IN_FILE, error: '' });
+        return { row };
+      } catch (error) {
+        return { skipped: { id, name: order ? order.name : `#${id}`, reason: error.message } };
+      }
+    };
+    const results = [];
+    for (let i = 0; i < ids.length; i += 8) results.push(...await Promise.all(ids.slice(i, i + 8).map(one)));
+
+    const rows = results.filter(r => r.row).map(r => r.row);
+    res.json({
+      success: true, count: rows.length, skipped: results.filter(r => r.skipped).map(r => r.skipped),
+      file: rows.length ? ordersFile(rows).toString('base64') : null
+    });
+  } catch (error) {
+    console.error('Error making the Shiplayer file:', error.message);
+    res.status(500).json({ success: false, message: 'الملف ما بغاش يتصايب. عاود جرب.' });
   }
 });
 
@@ -896,7 +950,7 @@ app.put('/api/admin/orders/:id/parcel-options', authenticateAdmin, async (req, r
 
     if (delivery && delivery.sent) {
       const result = await syncDelivery(order.id, { resend: true });
-      if (result.sent && result.error) {
+      if (result.error && result.remote_id === delivery.remote_id) {
         // Shiplayer still holds the old version: keep showing what is really there
         await saveParcelOptions(order.id, old);
         await saveDelivery({ ...result, error: delivery.error });
