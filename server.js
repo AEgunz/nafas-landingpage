@@ -793,6 +793,17 @@ app.post('/api/admin/shipments/:ref/claim', authenticateAdmin, async (req, res) 
   }
 });
 
+// Cash collected on delivery: what is still owed and every transfer received (read only)
+app.get('/api/admin/money', authenticateAdmin, async (req, res) => {
+  if (!shiplayer.enabled) return res.status(404).json({ success: false, message: 'Shiplayer باقي ما مربوطش.' });
+  try {
+    res.json({ success: true, money: await shiplayer.money() });
+  } catch (error) {
+    console.error('Shiplayer money failed:', error.message);
+    res.status(502).json({ success: false, message: error.message });
+  }
+});
+
 // Merchant's decision on a failed delivery, passed on to the carrier by Shiplayer
 app.post('/api/admin/failed/:id/action', authenticateAdmin, async (req, res) => {
   if (!shiplayer.enabled || !/^\d+$/.test(req.params.id)) return res.status(404).json({ success: false, message: 'الطرد ما كاينش.' });

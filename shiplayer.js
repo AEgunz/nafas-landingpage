@@ -156,6 +156,39 @@ async function decide(id, body) {
   return Boolean(res.data && res.data.carrier_accepted);
 }
 
+// Argent des colis livrés : ce qui reste à recevoir et chaque virement reçu, en lecture seule.
+// Mêmes chiffres que « Encaissements » chez Shiplayer (/cod/ledger).
+let moneyCache = null;
+async function money() {
+  if (moneyCache && Date.now() - moneyCache.at < 45000) return moneyCache.data;
+  const res = await call('/cod/ledger');
+  if (!res.ok) throw new Error(res.status === 401 ? explain(res) : 'الفلوس ما بغاوش يتحلو من Shiplayer. عاود جرب من بعد شوية.');
+  const { summary: s, remaining, adjustments, transfers, direct } = res.data || {};
+  if (!s || !Array.isArray(remaining) || !Array.isArray(transfers)) throw new Error('الفلوس ما بغاوش يتحلو من Shiplayer. عاود جرب من بعد شوية.');
+  const n = v => Number(v) || 0;
+  const parcel = p => ({
+    ref: p.shiplayer_ref, order_ref: p.order_id || '', name: p.recipient || '', city: p.city || '', carrier: p.carrier_code || '',
+    shipped_on: p.shipped_on || '', delivered_on: p.delivered_on || '', due_on: p.carrier_due_on || '', state: p.state || '',
+    collected: n(p.collected_mad), fee: n(p.shipping_mad), net: n(p.net_mad)
+  });
+  const data = {
+    remaining: n(s.remaining_mad), remaining_parcels: n(s.remaining_parcels),
+    paid: n(s.paid_mad), paid_transfers: n(s.paid_transfers), paid_parcels: n(s.paid_parcels),
+    last: s.last_transfer ? { net: n(s.last_transfer.net_mad), on: s.last_transfer.paid_on || '' } : null,
+    parcels: remaining.map(parcel),
+    adjustments: (adjustments || []).map(a => ({ label: a.label || '', amount: n(a.amount_mad), on: a.created_on || '' })),
+    transfers: transfers.map(t => ({
+      id: String(t.id), paid: t.status === 'paid', on: t.paid_on || '', bank_ref: t.bank_reference || '',
+      net: n(t.net_mad), parcels_net: n(t.parcels_net_mad), other: n(t.other_mad), count: n(t.parcel_count),
+      deductions: (t.deductions || []).map(d => ({ label: d.label || '', amount: n(d.amount_mad) })),
+      parcels: (t.parcels || []).map(parcel)
+    })),
+    direct: (direct || []).map(parcel)
+  };
+  moneyCache = { at: Date.now(), data };
+  return data;
+}
+
 function utc(at) { return /Z|[+-]\d\d:\d\d$/.test(at) ? at : at + 'Z'; }
 
 // Réclamations encore ouvertes, par colis
@@ -213,4 +246,4 @@ async function label(ref) {
   return Buffer.from(await res.arrayBuffer());
 }
 
-module.exports = { enabled: Boolean(KEY), create, remove, tracking, label, claim, claimMoney, watch, decide };
+module.exports = { enabled: Boolean(KEY), create, remove, tracking, label, claim, claimMoney, watch, decide, money };

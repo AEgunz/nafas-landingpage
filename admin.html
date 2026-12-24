@@ -108,6 +108,21 @@
     .title { margin-top: 20px; font-size: 26px; }
     #f-list > h3 { grid-column: 1 / -1; margin-top: 10px; font: 800 21px/1.3 var(--display); }
     #f-list > .hint { grid-column: 1 / -1; margin-top: -10px; }
+    #m-list { display: grid; gap: 14px; padding-bottom: 60px; align-items: start; }
+    #m-list > .hint { grid-column: 1 / -1; margin-top: -6px; }
+    #m-err { margin-bottom: 14px; }
+    .nums small { display: block; }
+    .line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; font-size: 15px; }
+    .line + .line { border-top: 1px solid var(--line); }
+    .line > span { min-width: 0; overflow-wrap: anywhere; }
+    .line small { display: block; font-size: 14px; color: var(--soft); }
+    .line > b { font-weight: 600; white-space: nowrap; }
+    .line.total > * { font: 800 19px/1.4 var(--display); }
+    .move summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; color: var(--soft); font-size: 15px; }
+    .move summary::-webkit-details-marker { display: none; }
+    .move summary b { display: block; font: 800 23px/1.25 var(--display); color: var(--ink); }
+    .move:not([open]) { gap: 0; }
+    .move[open] > :not(summary) { margin-top: 12px; }
     .opts .danger { border-color: var(--rose); color: var(--red); }
     .opts .best { border-color: var(--sun); background: var(--sun-pale); font-weight: 600; }
     .parcel summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--blue); }
@@ -153,11 +168,12 @@
     #toast button { border: 0; background: none; color: var(--sun); font-weight: 600; min-height: 32px; text-decoration: underline; }
 
     @media (max-width: 480px) {
+      .views { gap: 2px; } .views button { padding: 0 2px; white-space: nowrap; } .views .badge { margin-inline-start: 4px; min-width: 20px; padding: 0 5px; }
       header .wrap { height: auto; padding-block: 8px; flex-wrap: wrap; justify-content: space-between; }
       header .lang { order: 1; flex: 1 0 100%; }
       header .lang button { flex: 1; }
     }
-    @media (min-width: 720px) { #list, #t-list, #f-list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); } .nums b { font-size: 34px; } dialog { padding: 28px; } }
+    @media (min-width: 720px) { #list, #t-list, #f-list, #m-list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); } .nums b { font-size: 34px; } dialog { padding: 28px; } }
   </style>
 </head>
 <body>
@@ -199,6 +215,7 @@
       <button data-view="orders" aria-pressed="true">الطلبات</button>
       <button data-view="track" aria-pressed="false">التتبع<i class="badge" id="t-news" hidden></i></button>
       <button data-view="failed" aria-pressed="false">الفاشلة<i class="badge" id="f-news" hidden></i></button>
+      <button data-view="money" aria-pressed="false">الفلوس</button>
     </div>
     <section id="v-orders">
     <div class="nums">
@@ -240,6 +257,17 @@
         <div><b id="f-saved">0</b>توصلو من بعد</div>
       </div>
       <div id="f-list"></div>
+    </section>
+    <section id="v-money" hidden>
+      <h2 class="title">فلوس التوصيل</h2>
+      <div class="nums">
+        <div><b id="m-left">؟</b>درهم باقي ليك</div>
+        <div><b id="m-paid">؟</b>درهم وصلاتك</div>
+        <div><b id="m-last">؟</b><span>درهم آخر تحويل</span><small id="m-last-on"></small></div>
+      </div>
+      <p class="err" id="m-err" role="alert"></p>
+      <div class="tabs" id="m-tabs"></div>
+      <div id="m-list"></div>
     </section>
   </main>
 </div>
@@ -377,6 +405,42 @@
     "محاولات جديدة": "New attempts",
     "التاريخ": "History",
     "الليفرور غيعاود المحاولة بوحدو. ما خاصك دير والو، غير إلا كانت عندك نمرة ولا عنوان جديد.": "The courier will try again on their own. Nothing to do, unless you have a new number or address.",
+    "الفلوس": "Money",
+    "الفلوس ما بغاوش يتحلو من Shiplayer. عاود جرب من بعد شوية.": "Your money could not be loaded from Shiplayer. Try again shortly.",
+    "فلوس التوصيل": "Cash collection",
+    "درهم باقي ليك": "MAD still to come",
+    "درهم وصلاتك": "MAD received",
+    "درهم آخر تحويل": "MAD last transfer",
+    "باقي ما وصلاتكش": "Not received yet",
+    "هادو طرود توصلو والكليان خلصو. الصافي هو اللي خلص الكليان ناقص التوصيل.": "These parcels were delivered and paid by the customer. Net is what the customer paid, minus delivery.",
+    "التحويلات": "Transfers",
+    "كليكي على التحويل باش تشوف الطرود اللي فيه.": "Tap a transfer to see its parcels.",
+    "خلصاتك شركة التوصيل ديريكت": "Paid directly by the carrier",
+    "التحويل كيتوجد": "Transfer being prepared",
+    "وصلات لـ Shiplayer، كتسنى التحويل ليك": "Received by Shiplayer, transfer to you next",
+    "باقي عند شركة التوصيل": "Still with the carrier",
+    "شركة التوصيل تعطلات فالخلاص": "The carrier is late paying",
+    "خاص شركة التوصيل تأكد التسليم": "The carrier must confirm the delivery",
+    "فيها نزاع مع شركة التوصيل": "In dispute with the carrier",
+    "شركة التوصيل خلصات غير شوية منها": "The carrier paid only part of it",
+    "كتخلصك شركة التوصيل ديريكت": "The carrier pays you directly",
+    "خلص الكليان": "Customer paid",
+    "توصل نهار": "Delivered on",
+    "خاصها توصل قبل": "Payment expected by",
+    "طرد": "parcels",
+    "وصل نهار": "Received on",
+    "مرجع البنك": "Bank reference",
+    "الصافي ديال الطرود": "Net of these parcels",
+    "تعديل آخر": "Other adjustment",
+    "مصاريف تخلصات بوحدها، ما تنقصاتش من هاد التحويل": "Fees billed separately, not taken from this transfer",
+    "تحول ليك": "Transferred to you",
+    "غيتحول ليك": "To be transferred",
+    "كيتنقص من التحويل الجاي": "Taken from the next transfer",
+    "كيتزاد فالتحويل الجاي": "Added to the next transfer",
+    "كنجيبو الفلوس من Shiplayer...": "Loading from Shiplayer...",
+    "ما بقى والو: كلشي وصلك.": "Nothing pending: you have received everything.",
+    "باقي ما وصلك حتى تحويل.": "No transfer yet.",
+    "ما قدرناش نجيبو الجديد. هادي آخر أرقام وصلونا.": "Could not refresh. These are the last figures we received.",
     "ما كاين حتى تسليم فاشل. كلشي مزيان.": "No failed deliveries. All good.",
     "التسليمات الفاشلة ما بغاوش يتحلو من Shiplayer. عاود جرب من بعد شوية.": "Failed deliveries could not be loaded from Shiplayer. Try again shortly.",
     "تعذر الاتصال بالكليان": "Customer unreachable",
@@ -954,7 +1018,7 @@
     return p && p.status !== 'cancelled' ? p : null;
   }
   function showView(v) {
-    $('v-orders').hidden = v !== 'orders'; $('v-track').hidden = v !== 'track'; $('v-failed').hidden = v !== 'failed';
+    $('v-orders').hidden = v !== 'orders'; $('v-track').hidden = v !== 'track'; $('v-failed').hidden = v !== 'failed'; $('v-money').hidden = v !== 'money';
     document.querySelectorAll('#views button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.view === v); });
   }
 
@@ -1065,7 +1129,7 @@
 
   function renderTrack() {
     if (!track) return;
-    renderFailed();
+    renderFailed(); renderMoney();
     var count = {};
     track.parcels.forEach(function (p) { var g = groupOf(p); count[g] = (count[g] || 0) + 1; });
     $('t-road').textContent = count.road || 0;
@@ -1198,9 +1262,78 @@
     loadTrack();
   });
 
+  /* ---------- Argent ---------- */
+  // Mêmes chiffres que « Encaissements » chez Shiplayer (/cod/ledger)
+  var MONEY_STATE = {
+    preparing: ['', 'التحويل كيتوجد'], received: ['', 'وصلات لـ Shiplayer، كتسنى التحويل ليك'], waiting: ['none', 'باقي عند شركة التوصيل'],
+    late: ['bad', 'شركة التوصيل تعطلات فالخلاص'], unconfirmed: ['none', 'خاص شركة التوصيل تأكد التسليم'], disputed: ['bad', 'فيها نزاع مع شركة التوصيل'],
+    short_paid: ['bad', 'شركة التوصيل خلصات غير شوية منها'], direct: ['none', 'كتخلصك شركة التوصيل ديريكت']
+  };
+  var money = null, moneyBusy = false, moneyTab = 'left', openMoves = {};
+  function amount(n) { return Number(n).toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+  function dh(n) { return '<bdi dir="ltr">' + (n < 0 ? '−' : '') + amount(Math.abs(n)) + '</bdi> ' + tr('درهم'); }
+  function day(d) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(d || ''); return m ? '<bdi dir="ltr">' + m[3] + '/' + m[2] + '/' + m[1] + '</bdi>' : ''; }
+
+  async function loadMoney() {
+    if (!token || moneyBusy) return;
+    moneyBusy = true;
+    try { money = (await api('money')).money; $('m-err').textContent = ''; }
+    catch (e) { $('m-err').textContent = e.message + (money ? ' ' + tr('ما قدرناش نجيبو الجديد. هادي آخر أرقام وصلونا.') : ''); }
+    moneyBusy = false; renderMoney();
+  }
+
+  function moneyLine(label, value, cls) { return '<div class="line' + (cls ? ' ' + cls : '') + '"><span>' + label + '</span><b>' + value + '</b></div>'; }
+  function moneyCard(p, withState) {
+    var s = MONEY_STATE[p.state] || ['none', p.state], due = (p.state === 'waiting' || p.state === 'late') && p.due_on;
+    return '<article class="order">' +
+      '<div class="top"><span><bdi dir="ltr">' + esc(p.order_ref || p.ref) + '</bdi></span><span>' + esc(CARRIERS[p.carrier] || p.carrier) + '</span></div>' +
+      '<div class="who"><div><h2>' + esc(p.name || p.ref) + '</h2><p>' + esc(p.city) + '</p>' + (p.delivered_on ? '<p>' + tr('توصل نهار') + ' ' + day(p.delivered_on) + '</p>' : '') + '</div>' +
+      '<div class="sum"><b>' + dh(p.net) + '</b>' + tr('خلص الكليان') + ' ' + dh(p.collected) + '<br>' + tr('التوصيل:') + ' ' + dh(p.fee) + '</div></div>' +
+      (withState ? '<div class="ship ' + s[0] + '"><span>' + esc(tr(s[1])) + (due ? '. ' + tr('خاصها توصل قبل') + ' ' + day(p.due_on) : '') + '</span></div>' : '') + '</article>';
+  }
+  function moneyMove(t) {
+    var other = Math.abs(t.other) >= 0.01;
+    return '<details class="order move" data-move="' + esc(t.id) + '"' + (openMoves[t.id] ? ' open' : '') + '><summary><span><b>' + dh(t.net) + '</b>' +
+      (t.paid ? tr('وصل نهار') + ' ' + day(t.on) : tr('التحويل كيتوجد')) + '</span><span class="state ' + (t.paid ? 's3' : 's0') + '">' + esc(t.count) + ' ' + tr('طرد') + '</span></summary>' +
+      (t.bank_ref ? '<p class="hint">' + tr('مرجع البنك') + ': <bdi dir="ltr">' + esc(t.bank_ref) + '</bdi></p>' : '') +
+      '<div>' + t.parcels.map(function (p) {
+        return moneyLine(esc(p.name || p.ref) + '<small>' + esc(p.city) + (p.city ? ' · ' : '') + '<bdi dir="ltr">' + esc(p.order_ref || p.ref) + '</bdi>' + (p.delivered_on ? ' · ' + day(p.delivered_on) : '') +
+          '<br>' + dh(p.collected) + ' − ' + tr('التوصيل:') + ' ' + dh(p.fee) + '</small>', dh(p.net));
+      }).join('') + '</div><div>' + moneyLine(tr('الصافي ديال الطرود'), dh(t.parcels_net)) +
+      t.deductions.map(function (d) { return moneyLine(esc(d.label), dh(-d.amount)); }).join('') +
+      (other ? moneyLine(tr(t.other > 0 ? 'مصاريف تخلصات بوحدها، ما تنقصاتش من هاد التحويل' : 'تعديل آخر'), dh(t.other)) : '') +
+      moneyLine(tr(t.paid ? 'تحول ليك' : 'غيتحول ليك'), dh(t.net), 'total') + '</div></details>';
+  }
+  function renderMoney() {
+    if (!money) { $('m-list').innerHTML = $('m-err').textContent ? '' : '<p class="empty">' + tr('كنجيبو الفلوس من Shiplayer...') + '</p>'; return; }
+    $('m-left').textContent = amount(money.remaining); $('m-paid').textContent = amount(money.paid);
+    $('m-last').textContent = money.last ? amount(money.last.net) : '0'; $('m-last-on').innerHTML = money.last ? day(money.last.on) : '';
+    var rank = { late: 0, disputed: 0, short_paid: 0 };
+    var rest = money.parcels.slice().sort(function (a, b) { return (a.state in rank ? 0 : 1) - (b.state in rank ? 0 : 1) || (a.delivered_on < b.delivered_on ? -1 : 1); });
+    var none = function (text) { return '<p class="empty">' + tr(text) + '</p>'; }, hint = function (text) { return '<p class="hint">' + tr(text) + '</p>'; };
+    $('m-tabs').innerHTML = [['left', 'باقي ما وصلاتكش', rest.length], ['moves', 'التحويلات', money.transfers.length]].concat(money.direct.length ? [['direct', 'خلصاتك شركة التوصيل ديريكت', money.direct.length]] : []).map(function (t) {
+      return '<button data-money="' + t[0] + '" aria-pressed="' + (moneyTab === t[0]) + '">' + tr(t[1]) + '<b>' + t[2] + '</b></button>';
+    }).join('');
+    $('m-list').innerHTML = moneyTab === 'moves' ?
+      (money.transfers.length ? hint('كليكي على التحويل باش تشوف الطرود اللي فيه.') + money.transfers.map(moneyMove).join('') : none('باقي ما وصلك حتى تحويل.')) :
+      moneyTab === 'direct' ? money.direct.map(function (p) { return moneyCard(p, false); }).join('') :
+      (rest.length || money.adjustments.length ? hint('هادو طرود توصلو والكليان خلصو. الصافي هو اللي خلص الكليان ناقص التوصيل.') : none('ما بقى والو: كلشي وصلك.')) +
+      rest.map(function (p) { return moneyCard(p, true); }).join('') +
+      money.adjustments.map(function (a) {
+        return '<article class="order">' + moneyLine(esc(a.label) + '<small>' + tr(a.amount < 0 ? 'كيتنقص من التحويل الجاي' : 'كيتزاد فالتحويل الجاي') + ' ' + day(a.on) + '</small>', dh(a.amount)) + '</article>';
+      }).join('');
+  }
+  $('m-tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-money]'); if (b) { moneyTab = b.dataset.money; renderMoney(); }
+  });
+  $('m-list').addEventListener('toggle', function (e) {
+    if (e.target.dataset && e.target.dataset.move) openMoves[e.target.dataset.move] = e.target.open;
+  }, true);
+
   $('views').addEventListener('click', function (e) {
     var b = e.target.closest('[data-view]'); if (!b) return;
     hot = {}; showView(b.dataset.view); if (b.dataset.view !== 'orders') { renderTrack(); loadTrack(); }
+    if (b.dataset.view === 'money') loadMoney();
   });
   $('t-tabs').addEventListener('click', function (e) {
     var b = e.target.closest('[data-group]'); if (!b) return;
