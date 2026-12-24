@@ -68,7 +68,7 @@
     .tabs b { font-weight: 600; margin-inline-start: 5px; }
 
     /* Commandes */
-    #list, #t-list { display: grid; gap: 14px; padding-bottom: 60px; align-items: start; }
+    #list, #t-list, #f-list { display: grid; gap: 14px; padding-bottom: 60px; align-items: start; }
     .order { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 16px; display: grid; gap: 12px; }
     .order.fresh { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue); }
     .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; color: var(--soft); }
@@ -105,6 +105,11 @@
     .steps li:first-child::before { background: var(--wa); }
     .steps small { display: block; font-size: 14px; font-weight: 400; color: var(--soft); }
     .parcel .acts:empty { display: none; }
+    .title { margin-top: 20px; font-size: 26px; }
+    #f-list > h3 { grid-column: 1 / -1; margin-top: 10px; font: 800 21px/1.3 var(--display); }
+    #f-list > .hint { grid-column: 1 / -1; margin-top: -10px; }
+    .opts .danger { border-color: var(--rose); color: var(--red); }
+    .opts .best { border-color: var(--sun); background: var(--sun-pale); font-weight: 600; }
     .parcel summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--blue); }
     .alert { margin: 0 0 16px; padding: 12px 16px; border-radius: 14px; background: var(--sun-pale); }
     .alert:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -152,7 +157,7 @@
       header .lang { order: 1; flex: 1 0 100%; }
       header .lang button { flex: 1; }
     }
-    @media (min-width: 720px) { #list, #t-list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); } .nums b { font-size: 34px; } dialog { padding: 28px; } }
+    @media (min-width: 720px) { #list, #t-list, #f-list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); } .nums b { font-size: 34px; } dialog { padding: 28px; } }
   </style>
 </head>
 <body>
@@ -193,6 +198,7 @@
     <div class="views" id="views" hidden>
       <button data-view="orders" aria-pressed="true">الطلبات</button>
       <button data-view="track" aria-pressed="false">التتبع<i class="badge" id="t-news" hidden></i></button>
+      <button data-view="failed" aria-pressed="false">الفاشلة<i class="badge" id="f-news" hidden></i></button>
     </div>
     <section id="v-orders">
     <div class="nums">
@@ -225,6 +231,15 @@
       <div class="tabs" id="t-tabs"></div>
       <button class="late" id="t-late" aria-pressed="false" hidden></button>
       <div id="t-list"></div>
+    </section>
+    <section id="v-failed" hidden>
+      <h2 class="title">التسليمات الفاشلة</h2>
+      <div class="nums">
+        <div><b id="f-todo">0</b>خاصك تقرر فيهم</div>
+        <div><b id="f-wait">0</b>كيتسناو محاولة جديدة</div>
+        <div><b id="f-saved">0</b>توصلو من بعد</div>
+      </div>
+      <div id="f-list"></div>
     </section>
   </main>
 </div>
@@ -310,6 +325,19 @@
   </form>
 </dialog>
 
+<dialog id="d-ndr">
+  <h2></h2>
+  <form>
+    <p id="ndr-info"></p>
+    <label data-for="reschedule">النهار اللي تفاهمتو عليه <input name="reschedule_on" type="date"></label>
+    <label data-for="new_address">العنوان الجديد <input name="new_address" maxlength="300"></label>
+    <label data-for="new_address">المدينة، إلا تبدلات <input name="new_city" maxlength="80"></label>
+    <label data-for="new_phone">النمرة الجديدة <input name="new_phone" type="tel" dir="ltr" maxlength="20"></label>
+    <p class="err" role="alert"></p>
+    <div class="foot"><button class="btn main">صيفط القرار</button><button type="button" class="btn" data-close>رجع</button></div>
+  </form>
+</dialog>
+
 <dialog id="d-pass">
   <h2>بدل كلمة السر</h2>
   <form>
@@ -341,6 +369,49 @@
   /* ---------- Langue ---------- */
   // Le texte arabe sert de clé. Un texte sans traduction reste en arabe.
   var EN = {
+    "الفاشلة": "Failed",
+    "التسليمات الفاشلة": "Failed deliveries",
+    "خاصك تقرر فيهم": "Need your decision",
+    "كيتسناو محاولة جديدة": "Waiting for a new attempt",
+    "توصلو من بعد": "Delivered later",
+    "محاولات جديدة": "New attempts",
+    "التاريخ": "History",
+    "الليفرور غيعاود المحاولة بوحدو. ما خاصك دير والو، غير إلا كانت عندك نمرة ولا عنوان جديد.": "The courier will try again on their own. Nothing to do, unless you have a new number or address.",
+    "ما كاين حتى تسليم فاشل. كلشي مزيان.": "No failed deliveries. All good.",
+    "التسليمات الفاشلة ما بغاوش يتحلو من Shiplayer. عاود جرب من بعد شوية.": "Failed deliveries could not be loaded from Shiplayer. Try again shortly.",
+    "تعذر الاتصال بالكليان": "Customer unreachable",
+    "العنوان ما تلقاش": "Address not found",
+    "الكليان رفض الطرد": "Customer refused the parcel",
+    "الكليان ما عندوش الفلوس": "Customer had no cash",
+    "الكليان طلب نهار آخر": "Customer asked for another day",
+    "المحل مسدود": "Place was closed",
+    "السبب ما تعطاش": "No reason given",
+    "المحاولة رقم": "Attempt",
+    "الوقت سالا باش تقرر": "Time to decide is over",
+    "باقي ليك باش تقرر:": "Time left to decide:",
+    "عاود المحاولة": "Try again",
+    "بدل النهار": "Change the day",
+    "عنوان جديد": "New address",
+    "نمرة جديدة": "New number",
+    "رجعو ليا": "Return it to me",
+    "قررتي فيهم": "Decided",
+    "الاختيار ناقص.": "Something is missing.",
+    "القرار ديالك:": "Your decision:",
+    "شركة التوصيل توصلات بيه.": "The carrier received it.",
+    "شركة التوصيل ما توصلاتش بيه. عيط ليها وعطيها رقم الطرد.": "The carrier did not receive it. Call them and give the parcel number.",
+    "تعاودات المحاولة وفشلات": "Tried again and failed",
+    "الكليان اقترح عنوان آخر:": "The customer suggested another address:",
+    "تأكد معاه قبل.": "Check with them first.",
+    "صيفط القرار": "Send decision",
+    "هضر معاه": "Message them",
+    "الليفرور غيعاود يدي الطرد للكليان.": "The courier will take the parcel to the customer again.",
+    "الطرد غيرجع ليك وما غيتوصلش للكليان.": "The parcel will come back to you and will not reach the customer.",
+    "النهار اللي تفاهمتو عليه": "Agreed day",
+    "العنوان الجديد": "New address",
+    "المدينة، إلا تبدلات": "City, if it changed",
+    "النمرة الجديدة": "New number",
+    "القرار تصيفط لشركة التوصيل.": "Decision sent to the carrier.",
+    "القرار تسجل، ولكن عيط لشركة التوصيل حيت ما توصلاتش بيه.": "Decision saved, but call the carrier: they did not receive it.",
     "6 حروف ولا كثر": "6 characters or more",
     "،": ",",
     "، ولكن كاين مشكل مع": ", but there is a problem with",
@@ -883,7 +954,7 @@
     return p && p.status !== 'cancelled' ? p : null;
   }
   function showView(v) {
-    $('v-orders').hidden = v !== 'orders'; $('v-track').hidden = v !== 'track';
+    $('v-orders').hidden = v !== 'orders'; $('v-track').hidden = v !== 'track'; $('v-failed').hidden = v !== 'failed';
     document.querySelectorAll('#views button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.view === v); });
   }
 
@@ -994,6 +1065,7 @@
 
   function renderTrack() {
     if (!track) return;
+    renderFailed();
     var count = {};
     track.parcels.forEach(function (p) { var g = groupOf(p); count[g] = (count[g] || 0) + 1; });
     $('t-road').textContent = count.road || 0;
@@ -1051,9 +1123,84 @@
       '<div class="links"><a target="_blank" rel="noopener" href="' + esc(p.url) + '">' + tr('صفحة التتبع') + '</a>' + (p.status === 'created' ? '<button data-label>' + tr('التيكيت (PDF)') + '</button>' : '') + '</div></article>';
   }
 
+  /* ---------- Livraisons ratées ---------- */
+  // Mêmes dossiers que « Livraisons échouées » chez Shiplayer (/ndr)
+  var REASONS = {
+    no_answer: 'تعذر الاتصال بالكليان', address_not_found: 'العنوان ما تلقاش', refused: 'الكليان رفض الطرد', no_cash: 'الكليان ما عندوش الفلوس',
+    rescheduled_by_buyer: 'الكليان طلب نهار آخر', closed: 'المحل مسدود', unknown: 'السبب ما تعطاش'
+  };
+  var DECISIONS = { reattempt: 'عاود المحاولة', reschedule: 'بدل النهار', new_address: 'عنوان جديد', new_phone: 'نمرة جديدة', cancel: 'رجعو ليا' };
+  var OUTCOMES = { resolved_delivered: 'توصل', resolved_returned: 'رجع ليك', expired: 'الوقت سالا باش تقرر', superseded: 'تعاودات المحاولة وفشلات' };
+  var nf = $('d-ndr').querySelector('form'), deciding = null;
+
+  function renderFailed() {
+    var all = track.failed || [];
+    var todo = all.filter(function (c) { return c.todo; }).sort(function (a, b) { return (a.hours_left == null ? 1e9 : a.hours_left) - (b.hours_left == null ? 1e9 : b.hours_left); });
+    var told = all.filter(function (c) { return c.status === 'action_taken'; });
+    var wait = all.filter(function (c) { return c.status === 'open' && !c.todo; });
+    var done = all.filter(function (c) { return c.status !== 'open' && c.status !== 'action_taken'; });
+    $('f-news').hidden = !todo.length; $('f-news').textContent = todo.length || '';
+    $('f-todo').textContent = track.failed ? todo.length : tr('؟');
+    $('f-wait').textContent = track.failed ? wait.length + told.filter(function (c) { return c.action !== 'cancel'; }).length : tr('؟');
+    $('f-saved').textContent = track.failed ? done.filter(function (c) { return c.status === 'resolved_delivered'; }).length : tr('؟');
+    var part = function (title, list, hint) { return list.length ? '<h3>' + tr(title) + '</h3>' + (hint ? '<p class="hint">' + tr(hint) + '</p>' : '') + list.map(failedCard).join('') : ''; };
+    $('f-list').innerHTML = !track.failed ? '<p class="empty">' + tr('التسليمات الفاشلة ما بغاوش يتحلو من Shiplayer. عاود جرب من بعد شوية.') + '</p>' :
+      part('خاصك تقرر فيهم', todo) + part('قررتي فيهم', told) +
+      part('محاولات جديدة', wait, 'الليفرور غيعاود المحاولة بوحدو. ما خاصك دير والو، غير إلا كانت عندك نمرة ولا عنوان جديد.') +
+      part('التاريخ', done) || '<p class="empty">' + tr('ما كاين حتى تسليم فاشل. كلشي مزيان.') + '</p>';
+  }
+
+  function failedCard(c) {
+    var p = track.parcels.find(function (x) { return x.ref === c.ref; }) || {}, open = c.status === 'open', active = open || c.status === 'action_taken';
+    var phone = p.phone || '', intl = phone.replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '212');
+    var wa = 'https://wa.me/' + intl + '?text=' + encodeURIComponent('السلام عليكم ' + c.name + '، معاك ShriShop. الليفرور حاول يوصل ليك الطلب ديالك وما توصلش. فوقاش يناسبك يعاود يجي؟');
+    var line = function (tone, text) { return '<div class="ship ' + tone + '"><span>' + text + '</span></div>'; };
+    var state = '';
+    if (c.todo && c.hours_left != null) state = line(c.hours_left < 12 ? 'bad' : 'none', c.hours_left > 0 ? tr('باقي ليك باش تقرر:') + ' ' + c.hours_left + ' ' + tr('ساعة') : tr('الوقت سالا باش تقرر'));
+    if (c.status === 'action_taken') state = line(c.carrier_accepted ? '' : 'bad', tr('القرار ديالك:') + ' ' + esc(tr(DECISIONS[c.action] || c.action)) + '. ' + tr(c.carrier_accepted ? 'شركة التوصيل توصلات بيه.' : 'شركة التوصيل ما توصلاتش بيه. عيط ليها وعطيها رقم الطرد.'));
+    if (!active) state = line(c.status === 'resolved_delivered' ? '' : 'none', esc(tr(OUTCOMES[c.status] || c.status)));
+    if (open && c.proposed_address) state += line('none', tr('الكليان اقترح عنوان آخر:') + ' ' + esc(c.proposed_address) + (c.proposed_city ? tr('،') + ' ' + esc(c.proposed_city) : '') + '. ' + tr('تأكد معاه قبل.'));
+    return '<article class="order parcel" data-case="' + esc(c.id) + '">' +
+      '<div class="top"><span><bdi dir="ltr">' + esc(p.order_ref || c.ref) + '</bdi></span><span>' + esc(CARRIERS[p.carrier] || p.carrier || '') + '</span></div>' +
+      '<div class="who"><div><h2>' + esc(c.name) + '</h2><p>' + esc(c.city) + '</p><p><bdi dir="ltr">' + esc(phone) + '</bdi></p></div>' +
+      '<div class="sum"><b>' + esc(Number(c.cod || 0)) + ' ' + tr('درهم') + '</b><bdi dir="ltr">' + esc(c.ref) + '</bdi></div></div>' +
+      '<div class="ship ' + (c.todo ? 'bad' : 'none') + '"><b>' + esc(tr(REASONS[c.reason] || c.reason)) + '</b><span>' + (c.attempt ? tr('المحاولة رقم') + ' ' + esc(c.attempt) : '') + '</span></div>' + state +
+      (active && phone ? '<div class="acts"><a class="btn wa" target="_blank" rel="noopener" href="' + esc(wa) + '">' + tr('هضر معاه') + '</a><a class="btn" href="tel:' + esc(phone.replace(/[^\d+]/g, '')) + '">' + tr('عيط ليه') + '</a></div>' : '') +
+      (open ? '<div class="opts">' + Object.keys(DECISIONS).map(function (a) {
+        return '<button data-decide="' + a + '"' + (a === 'cancel' ? ' class="danger"' : c.todo && a === c.suggested ? ' class="best"' : '') + '>' + tr(DECISIONS[a]) + '</button>';
+      }).join('') + '</div>' : '') + '</article>';
+  }
+
+  $('f-list').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-decide]'); if (!b) return;
+    var id = b.closest('[data-case]').dataset.case, action = b.dataset.decide;
+    var c = track.failed.find(function (x) { return String(x.id) === id; });
+    deciding = { id: id, action: action };
+    nf.reset(); nf.querySelector('.err').textContent = '';
+    nf.querySelectorAll('[data-for]').forEach(function (l) {
+      l.hidden = l.dataset.for !== action;
+      var i = l.querySelector('input'); i.required = !l.hidden && i.name !== 'new_city';
+    });
+    var now = new Date();
+    nf.elements.reschedule_on.min = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    if (action === 'new_address') { nf.elements.new_address.value = c.proposed_address; nf.elements.new_city.value = c.proposed_city; }
+    $('d-ndr').querySelector('h2').textContent = tr(DECISIONS[action]) + ': ' + c.name;
+    $('ndr-info').textContent = action === 'reattempt' ? tr('الليفرور غيعاود يدي الطرد للكليان.') : action === 'cancel' ? tr('الطرد غيرجع ليك وما غيتوصلش للكليان.') : '';
+    $('ndr-info').hidden = !$('ndr-info').textContent;
+    $('d-ndr').showModal();
+  });
+  handleForm(nf, async function () {
+    var body = { action: deciding.action };
+    nf.querySelectorAll('[data-for="' + deciding.action + '"] input').forEach(function (i) { body[i.name] = i.value; });
+    var r = await api('failed/' + deciding.id + '/action', 'POST', body);
+    $('d-ndr').close();
+    toast(tr(r.carrier_accepted ? 'القرار تصيفط لشركة التوصيل.' : 'القرار تسجل، ولكن عيط لشركة التوصيل حيت ما توصلاتش بيه.'));
+    loadTrack();
+  });
+
   $('views').addEventListener('click', function (e) {
     var b = e.target.closest('[data-view]'); if (!b) return;
-    hot = {}; showView(b.dataset.view); if (b.dataset.view === 'track') { renderTrack(); loadTrack(); }
+    hot = {}; showView(b.dataset.view); if (b.dataset.view !== 'orders') { renderTrack(); loadTrack(); }
   });
   $('t-tabs').addEventListener('click', function (e) {
     var b = e.target.closest('[data-group]'); if (!b) return;

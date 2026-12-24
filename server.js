@@ -793,6 +793,28 @@ app.post('/api/admin/shipments/:ref/claim', authenticateAdmin, async (req, res) 
   }
 });
 
+// Merchant's decision on a failed delivery, passed on to the carrier by Shiplayer
+app.post('/api/admin/failed/:id/action', authenticateAdmin, async (req, res) => {
+  if (!shiplayer.enabled || !/^\d+$/.test(req.params.id)) return res.status(404).json({ success: false, message: 'الطرد ما كاينش.' });
+  const { action } = req.body || {};
+  const text = key => typeof req.body[key] === 'string' ? req.body[key].trim().slice(0, 300) : '';
+  const body = { action };
+  let ok = ['reattempt', 'cancel'].includes(action);
+  if (action === 'reschedule') ok = /^\d{4}-\d\d-\d\d$/.test(body.reschedule_on = text('reschedule_on'));
+  if (action === 'new_phone') ok = text('new_phone').replace(/\D/g, '').length >= 9 && Boolean(body.new_phone = text('new_phone'));
+  if (action === 'new_address') {
+    ok = Boolean(body.new_address = text('new_address'));
+    if (text('new_city')) body.new_city = text('new_city');
+  }
+  if (!ok) return res.status(400).json({ success: false, message: 'الاختيار ناقص.' });
+  try {
+    res.json({ success: true, carrier_accepted: await shiplayer.decide(req.params.id, body) });
+  } catch (error) {
+    console.error('Shiplayer decision failed:', error.message);
+    res.status(502).json({ success: false, message: error.message });
+  }
+});
+
 // Fragile / customer may open / insurance choice. An order already at Shiplayer is sent again with the new choice.
 app.put('/api/admin/orders/:id/parcel-options', authenticateAdmin, async (req, res) => {
   try {

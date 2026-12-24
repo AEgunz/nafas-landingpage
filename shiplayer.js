@@ -119,6 +119,7 @@ async function tracking(fresh) {
   const exact = Math.abs(unpaid.reduce((n, o) => n + Number(o.outstanding_mad), 0) - overdue) < 0.01;
   const data = {
     parcels,
+    failed: failed.ok && Array.isArray(failed.data) ? failed.data.map(failedCase) : null,
     counts: overview.ok ? overview.data.counts : null,
     to_pay: overview.ok ? overview.data.cod.to_pay_mad : null,
     overdue,
@@ -131,6 +132,28 @@ async function tracking(fresh) {
   };
   cache = { at: Date.now(), data };
   return data;
+}
+
+// Livraison ratée, telle que l'admin en a besoin. todo : le marchand doit décider ;
+// sinon le transporteur représente le colis de lui-même.
+function failedCase(c) {
+  return {
+    id: c.id, ref: c.shiplayer_ref, name: c.recipient || '', city: c.city || '', cod: c.cod_mad,
+    reason: c.reason || 'unknown', attempt: c.attempt_no, status: c.status,
+    todo: c.status === 'open' && c.needs_action !== false,
+    hours_left: c.hours_left == null ? null : Math.ceil(c.hours_left),
+    suggested: c.suggested_action || '', action: c.action || '', carrier_accepted: Boolean(c.carrier_accepted),
+    proposed_address: c.buyer_proposed_address || '', proposed_city: c.buyer_proposed_city || ''
+  };
+}
+
+// Décision du marchand après un échec. Renvoie false si le transporteur ne l'a pas reçue
+// par API : il faut alors lui téléphoner.
+async function decide(id, body) {
+  const res = await call(`/ndr/${id}/action`, 'POST', body);
+  if (!res.ok) throw new Error(explain(res));
+  cache = null;
+  return Boolean(res.data && res.data.carrier_accepted);
 }
 
 function utc(at) { return /Z|[+-]\d\d:\d\d$/.test(at) ? at : at + 'Z'; }
@@ -190,4 +213,4 @@ async function label(ref) {
   return Buffer.from(await res.arrayBuffer());
 }
 
-module.exports = { enabled: Boolean(KEY), create, remove, tracking, label, claim, claimMoney, watch };
+module.exports = { enabled: Boolean(KEY), create, remove, tracking, label, claim, claimMoney, watch, decide };
