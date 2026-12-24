@@ -124,6 +124,15 @@
     figure img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 20px; }
     figcaption { margin-top: 10px; font: 600 20px/1.3 var(--display); }
 
+    /* Avis */
+    .reviews { background: var(--mint); }
+    .reviews ul { list-style: none; padding: 0; display: grid; gap: 16px; }
+    .reviews li { padding: 20px 18px; border-radius: 24px; background: #fff; }
+    .reviews q { display: block; font-size: 18px; quotes: none; overflow-wrap: anywhere; }
+    .reviews small { display: block; margin-top: 10px; font-size: 15px; font-weight: 600; color: var(--wa); }
+    .reviews .alias { margin-top: 18px; font-size: 15px; color: var(--soft); }
+    .reviews audio { display: block; width: 100%; margin-bottom: 12px; }
+
     /* Commande */
     .order { background: var(--ink); }
     .order h2 { color: #fff; }
@@ -195,6 +204,7 @@
       figure { grid-column: span 2; }
       figure.wide { grid-column: span 3; }
       figure.wide img { aspect-ratio: 16 / 10; }
+      .reviews ul { grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); }
       form { padding: 40px; }
       .bulk { padding: 32px 40px; }
       .bulk .btn { width: fit-content; margin-inline: auto; }
@@ -253,7 +263,7 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-pic">
-        <img src="/assets/mugs/mug-couple.webp" width="600" height="600" fetchpriority="high" alt="كاس بيض فيه تصويرة ديال العائلة" data-fr-alt="Mug blanc avec une photo de famille">
+        <img src="/assets/mugs/art-duo.webp" width="900" height="900" fetchpriority="high" alt="جوج كيسان: واحد فيه تصويرة ديال العائلة وواحد فيه كوبل" data-fr-alt="Deux mugs : une photo de famille et une photo de couple">
         <div class="tag"><span>80</span><small data-fr="DH">درهم</small></div>
       </div>
       <div>
@@ -323,12 +333,20 @@
     <div class="wrap">
       <h2 data-fr="Que mettre sur votre mug ?">شنو تقدر دير فوق الكاس؟</h2>
       <div class="pics">
-        <figure class="wide"><img loading="lazy" src="/assets/mugs/mug-hero.webp" width="800" height="472" alt="جوج كيسان فيهم تصاور ديال السفر" data-fr-alt="Deux mugs avec des photos de voyage"><figcaption data-fr="Un souvenir de voyage">ذكرى ديال شي سفر</figcaption></figure>
+        <figure class="wide"><img loading="lazy" src="/assets/mugs/art-travel.webp" width="1000" height="590" alt="جوج كيسان فيهم تصاور ديال السفر" data-fr-alt="Deux mugs avec des photos de voyage"><figcaption data-fr="Un souvenir de voyage">ذكرى ديال شي سفر</figcaption></figure>
         <figure class="wide"><img loading="lazy" src="/assets/mugs/mug-gift.webp" width="600" height="429" alt="كاس مكتوبة فيه جملة" data-fr-alt="Mug avec une phrase imprimée"><figcaption data-fr="Une phrase que vous aimez">شي هضرة كتعجبك</figcaption></figure>
-        <figure><img loading="lazy" src="/assets/mugs/mug-magic.webp" width="600" height="600" alt="كيسان فيهم تصويرة ديال كوبل وتاريخ" data-fr-alt="Mugs avec une photo de couple et une date"><figcaption data-fr="Votre couple et une date">تصويرة الكوبل مع التاريخ</figcaption></figure>
-        <figure><img loading="lazy" src="/assets/mugs/mug-family.webp" width="600" height="600" alt="كاس فيه تصويرة ديال العائلة والسمية" data-fr-alt="Mug avec une photo de famille et le nom"><figcaption data-fr="La famille et son nom">العائلة والسمية ديالها</figcaption></figure>
+        <figure><img loading="lazy" src="/assets/mugs/art-couple.webp" width="500" height="500" alt="كاس فيه تصويرة ديال كوبل" data-fr-alt="Mug avec une photo de couple"><figcaption data-fr="Votre couple">تصويرة الكوبل</figcaption></figure>
+        <figure><img loading="lazy" src="/assets/mugs/art-family.webp" width="500" height="500" alt="كاس فيه تصويرة ديال العائلة" data-fr-alt="Mug avec une photo de famille"><figcaption data-fr="Votre famille">تصويرة العائلة</figcaption></figure>
         <figure><img loading="lazy" src="/assets/mugs/mug-color.webp" width="600" height="600" alt="كيسان فيهم بزاف ديال التصاور" data-fr-alt="Mugs avec plusieurs photos"><figcaption data-fr="Plusieurs photos ensemble">بزاف ديال التصاور مجموعين</figcaption></figure>
       </div>
+    </div>
+  </section>
+
+  <section class="reviews" id="reviews" hidden>
+    <div class="wrap">
+      <h2 data-fr="Ce que disent nos clients">شنو قالو الكليان ديالنا</h2>
+      <ul></ul>
+      <p class="alias" data-fr="Les prénoms ont été changés pour protéger la vie privée de nos clients.">الأسماء مستعارة، باش نحافظو على الخصوصية ديال الكليان.</p>
     </div>
   </section>
 
@@ -449,6 +467,30 @@
   // Mêmes prix que server.js (/api/orders)
   function price(n) { return n === 1 ? 80 : n === 2 ? 150 : 200; }
   function waUrl(text) { return 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(text); }
+
+  /* ---------- Avis ---------- */
+  // Uniquement de vrais messages de clients, avec leur accord. Jamais le vrai nom ni le numéro : name est un prénom d'emprunt.
+  // { text: 'mots exacts du client', name: 'سارة', nameFr: 'Sara', city: 'فاس', cityFr: 'Fès', audio: '/assets/avis/1.mp3' } ; city et audio sont facultatifs.
+  // Liste vide : la section reste cachée.
+  var REVIEWS = [
+    { text: 'شكرا بزاف بزاف … اه وصلات شكرا الله يحفضك اخويا', name: 'نادية', nameFr: 'Nadia' },
+    { text: 'C’est joli … Merci ShriShop, j’ai bien reçu les mugs', name: 'إيمان', nameFr: 'Imane' },
+    { text: 'شكرا بزاف، بارك الله فيك', name: 'أمين', nameFr: 'Amine' },
+    { text: 'ناضي شكرا', name: 'ياسين', nameFr: 'Yassine' }
+  ];
+  REVIEWS.forEach(function (r) {
+    var li = document.createElement('li'), q = document.createElement('q'), by = document.createElement('small');
+    if (r.audio) {
+      var a = document.createElement('audio');
+      a.controls = true; a.preload = 'none'; a.src = r.audio; li.appendChild(a);
+    }
+    q.dir = 'auto'; q.textContent = r.text;
+    by.textContent = r.name + (r.city ? '، ' + r.city : '');
+    by.setAttribute('data-fr', r.nameFr + (r.cityFr ? ', ' + r.cityFr : ''));
+    li.appendChild(q); li.appendChild(by);
+    $('reviews').querySelector('ul').appendChild(li);
+  });
+  $('reviews').hidden = !REVIEWS.length;
 
   /* ---------- Langue ---------- */
   // La darija d'origine est gardée en mémoire pour pouvoir y revenir.
