@@ -90,6 +90,11 @@
     .views button[aria-pressed="true"] { background: var(--ink); color: #fff; }
     .badge { display: inline-block; min-width: 24px; padding: 0 7px; margin-inline-start: 8px; border-radius: 99px; background: #c81e1e; color: #fff; font: 700 14px/24px var(--display); text-align: center; }
     .badge[hidden] { display: none; }
+    #w-list, #w-sent { display: grid; gap: 14px; align-items: start; }
+    #w-sent { padding-bottom: 60px; }
+    #w-sent h3 { grid-column: 1 / -1; margin-top: 26px; font: 800 21px/1.3 var(--display); }
+    #v-messages > .hint { margin: 4px 0 16px; }
+    .ship.sun { background: var(--sun-pale); }
     .parcel.fresh { border-color: #c81e1e; box-shadow: 0 0 0 2px #c81e1e; }
     .late { min-height: 44px; margin: -6px 0 16px; padding: 0 16px; border: 2px solid var(--red); border-radius: 12px; background: #fff; color: var(--red); font-weight: 600; }
     .late[aria-pressed="true"] { background: var(--rose); }
@@ -180,12 +185,13 @@
     #toast button { border: 0; background: none; color: var(--sun); font-weight: 600; min-height: 32px; text-decoration: underline; }
 
     @media (max-width: 480px) {
-      .views { gap: 2px; } .views button { padding: 0 2px; white-space: nowrap; } .views .badge { margin-inline-start: 4px; min-width: 20px; padding: 0 5px; }
+      .views { gap: 0; margin-top: 22px; padding: 4px; } .views button { position: relative; flex: 1 1 auto; padding: 0 3px; font-size: 14px; white-space: nowrap; } .views .badge { position: absolute; top: -9px; inset-inline-end: 0; margin: 0; min-width: 20px; padding: 0 5px; font-size: 13px; line-height: 20px; }
       header .wrap { height: auto; padding-block: 8px; flex-wrap: wrap; justify-content: space-between; }
       header .lang { order: 1; flex: 1 0 100%; }
       header .lang button { flex: 1; }
     }
-    @media (min-width: 720px) { #list, #t-list, #f-list, #m-list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); } .nums b { font-size: 34px; } dialog { padding: 28px; } }
+    @media (max-width: 350px) { .views button { padding: 0 1px; font-size: 13px; letter-spacing: -.02em; } }
+    @media (min-width: 720px) { #list, #t-list, #f-list, #m-list, #w-list, #w-sent { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); } .nums b { font-size: 34px; } dialog { padding: 28px; } }
   </style>
 </head>
 <body>
@@ -226,6 +232,7 @@
     <div class="views" id="views" hidden>
       <button data-view="orders" aria-pressed="true">الطلبات</button>
       <button data-view="track" aria-pressed="false">التتبع<i class="badge" id="t-news" hidden></i></button>
+      <button data-view="messages" aria-pressed="false">الرسائل<i class="badge" id="w-news" hidden></i></button>
       <button data-view="failed" aria-pressed="false">الفاشلة<i class="badge" id="f-news" hidden></i></button>
       <button data-view="money" aria-pressed="false">الفلوس</button>
     </div>
@@ -260,6 +267,12 @@
       <div class="tabs" id="t-tabs"></div>
       <button class="late" id="t-late" aria-pressed="false" hidden></button>
       <div id="t-list"></div>
+    </section>
+    <section id="v-messages" hidden>
+      <h2 class="title">رسائل للكليان</h2>
+      <p class="hint">هادو الكليان اللي تبدلات المرحلة ديال الطرد ديالهم فهاد 3 أيام وباقي ما علمتيهمش. كليكي، شوف الرسالة فواتساب وصيفطها.</p>
+      <div id="w-list"></div>
+      <div id="w-sent"></div>
     </section>
     <section id="v-failed" hidden>
       <h2 class="title">التسليمات الفاشلة</h2>
@@ -452,6 +465,17 @@
     "ما كاين حتى درهم واجد للتحويل دابا.": "There is no money ready to transfer right now.",
     "كاين طلب تحويل محلول من قبل.": "There is already an open transfer request.",
     "كتب الطلب قبل ما تصيفطو.": "Write the request before sending it.",
+    "الرسائل": "Messages",
+    "رسائل للكليان": "Messages to customers",
+    "هادو الكليان اللي تبدلات المرحلة ديال الطرد ديالهم فهاد 3 أيام وباقي ما علمتيهمش. كليكي، شوف الرسالة فواتساب وصيفطها.": "Customers whose parcel reached a new stage in the last 3 days and who have not been told yet. Tap, check the message in WhatsApp and send it.",
+    "صيفط الرسالة": "Send message",
+    "حيدو بلا ما تصيفط": "Skip",
+    "علمتيهم": "Already told",
+    "رجعو": "Put back",
+    "كلشي تعلم. ملي يتبدل شي طرد غيبان هنا.": "Everyone is up to date. New parcel stages will show here.",
+    "خرج من عندك": "On its way",
+    "مع الليفرور": "With the courier",
+    "تحيد من الليستة. إلا ما صيفطتيش الرسالة، رجعو من لتحت.": "Removed from the list. If you did not send it, put it back below.",
     "فلوس التوصيل": "Cash collection",
     "درهم باقي ليك": "MAD still to come",
     "درهم وصلاتك": "MAD received",
@@ -1103,7 +1127,7 @@
     return p && p.status !== 'cancelled' ? p : null;
   }
   function showView(v) {
-    $('v-orders').hidden = v !== 'orders'; $('v-track').hidden = v !== 'track'; $('v-failed').hidden = v !== 'failed'; $('v-money').hidden = v !== 'money';
+    $('v-orders').hidden = v !== 'orders'; $('v-track').hidden = v !== 'track'; $('v-failed').hidden = v !== 'failed'; $('v-money').hidden = v !== 'money'; $('v-messages').hidden = v !== 'messages';
     document.querySelectorAll('#views button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.view === v); });
   }
 
@@ -1214,7 +1238,7 @@
 
   function renderTrack() {
     if (!track) return;
-    renderFailed(); renderMoney();
+    renderFailed(); renderMoney(); renderMessages();
     var count = {};
     track.parcels.forEach(function (p) { var g = groupOf(p); count[g] = (count[g] || 0) + 1; });
     $('t-road').textContent = count.road || 0;
@@ -1265,6 +1289,57 @@
   };
   // Page de suivi aux couleurs de ShriShop, à envoyer au client
   function clientPage(p) { return location.origin + '/suivi/' + encodeURIComponent(p.ref); }
+  /* ---------- Messages aux clients ---------- */
+  // Une étape = un message. Seule la dernière compte, et seulement si elle est récente.
+  var TELL_DAYS = 3, STAGES = {
+    failed: { t: 'ما توصلش فهاد المحاولة', tone: 'bad', of: ['attempt_failed'], text: function () { return ASK.attempt_failed; } },
+    out: { t: 'مع الليفرور', tone: 'sun', of: ['out_for_delivery'], text: function (p) { return 'الليفرور خرج بالطلب ديالك. خلي التيليفون حداك' + (Number(p.cod) > 0 ? '، ووجد ' + Number(p.cod) + ' درهم عافاك' : '') + '. تقدر تتبعو من هنا: ' + clientPage(p); } },
+    road: { t: 'خرج من عندك', tone: 'none', of: ['picked_up', 'carrier_received', 'in_transit', 'at_handoff'], text: function (p) { return 'الطلب ديالك خرج من عندنا وراه فالطريق ليك. تقدر تتبعو من هنا: ' + clientPage(p); } },
+    done: { t: 'توصل', tone: '', of: ['delivered'], text: function () { return 'الطلب ديالك توصل. شكرا على الثقة ديالك! إلا عجبك، صيفط لينا الرأي ديالك هنا.'; } }
+  };
+  var toldNow = {}; // clics pas encore revenus du serveur
+  function stageOf(p) {
+    var kind = Object.keys(STAGES).find(function (k) { return STAGES[k].of.includes(p.status); }); if (!kind) return null;
+    var hits = p.events.filter(function (e) { return STAGES[kind].of.includes(e.status); }), once = kind === 'road' || kind === 'done';
+    var hit = once ? hits[0] : hits[hits.length - 1];
+    // Une 2e sortie ou un 2e échec est une nouvelle étape
+    return { id: p.ref + ':' + kind + (once ? 1 : Math.min(99, Math.max(1, hits.length))), kind: kind, at: hit ? hit.at : p.updated_at };
+  }
+  function isTold(id) { return id in toldNow ? toldNow[id] : (track.notified || []).some(function (n) { return n.id === id; }); }
+  async function tell(id, sent) {
+    toldNow[id] = sent; renderMessages();
+    try {
+      await api('messages/' + encodeURIComponent(id), 'PUT', { sent: sent });
+      track.notified = (track.notified || []).filter(function (n) { return n.id !== id; }).concat(sent ? [{ id: id }] : []);
+    } catch (e) { toldNow[id] = !sent; toast(e.message); }
+    renderMessages();
+  }
+  function messageCard(x) {
+    var p = x.p, s = STAGES[x.kind], text = s.text(p);
+    return '<article class="order" data-tell="' + esc(x.id) + '"><div class="who"><div><h2>' + esc(p.name) + '</h2><p>' + esc(p.city) + '</p></div><div class="sum"><bdi dir="ltr">' + esc(p.order_ref) + '</bdi><br><bdi dir="ltr">' + esc(p.phone) + '</bdi></div></div>' +
+      '<div class="ship ' + s.tone + '"><b>' + tr(s.t) + '</b><span>' + when(x.at) + '</span></div><p class="note" lang="ar" dir="rtl">' + esc(text) + '</p>' +
+      '<div class="acts"><a class="btn wa again" target="_blank" rel="noopener" data-sent href="' + esc(waTo(p.phone, p.name, text)) + '">' + tr('صيفط الرسالة') + '</a></div>' +
+      '<div class="links"><button data-skip>' + tr('حيدو بلا ما تصيفط') + '</button></div></article>';
+  }
+  function renderMessages() {
+    if (!track) return;
+    var order = Object.keys(STAGES), limit = Date.now() - TELL_DAYS * 864e5;
+    var all = track.parcels.map(function (p) { var s = p.phone && stageOf(p); return s && new Date(s.at) > limit ? { p: p, id: s.id, kind: s.kind, at: s.at } : null; }).filter(Boolean)
+      .sort(function (a, b) { return order.indexOf(a.kind) - order.indexOf(b.kind) || new Date(b.at) - new Date(a.at); });
+    var todo = all.filter(function (x) { return !isTold(x.id); }), sent = all.filter(function (x) { return isTold(x.id); });
+    $('w-news').hidden = !todo.length; $('w-news').textContent = todo.length;
+    $('w-list').innerHTML = todo.map(messageCard).join('') || '<p class="empty">' + tr('كلشي تعلم. ملي يتبدل شي طرد غيبان هنا.') + '</p>';
+    $('w-sent').innerHTML = !sent.length ? '' : '<h3>' + tr('علمتيهم') + '</h3>' + sent.map(function (x) {
+      return '<div class="ship" data-tell="' + esc(x.id) + '"><span><b>' + esc(x.p.name) + '</b> · ' + tr(STAGES[x.kind].t) + '</span><button class="btn" data-back>' + tr('رجعو') + '</button></div>';
+    }).join('');
+  }
+  $('v-messages').addEventListener('click', function (e) {
+    var box = e.target.closest('[data-tell]'), b = e.target.closest('[data-sent], [data-skip], [data-back]'); if (!box || !b) return;
+    var id = box.dataset.tell, back = 'back' in b.dataset;
+    // Laisser le lien WhatsApp s'ouvrir avant de retirer la carte
+    setTimeout(function () { tell(id, !back); if (!back) toast(tr('تحيد من الليستة. إلا ما صيفطتيش الرسالة، رجعو من لتحت.')); }, 0);
+  });
+
   function parcelCard(p) {
     var g = groupOf(p), tel = p.phone.replace(/[^\d+]/g, '');
     var wa = waTo(p.phone, p.name, 'تقدر تتبع الطلب ديالك من هنا: ' + clientPage(p)), talk = waTo(p.phone, p.name, ASK[p.status] || (g === 'road' ? ASK.road : ASK.other));

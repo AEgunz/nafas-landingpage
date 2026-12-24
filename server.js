@@ -346,6 +346,14 @@ async function initTables() {
       );
   `);
 
+  // Customers already told about a stage of their parcel. id = "SHP...:road1"
+  await dbExec(`
+      CREATE TABLE IF NOT EXISTS client_messages (
+        id TEXT PRIMARY KEY,
+        at TEXT NOT NULL
+      );
+  `);
+
   // One statement per call: Neon rejects several in the same query
   await dbExec(`
       CREATE TABLE IF NOT EXISTS order_parcel_options (
@@ -682,7 +690,8 @@ async function applyTracking(tracking) {
     moved++;
   }
   await push.parcels(tracking.parcels);
-  return { moved, tracking: { ...tracking, by_order: Object.fromEntries([...current].map(([id, p]) => [id, p.ref])) } };
+  const notified = await dbQuery('SELECT id, at FROM client_messages WHERE at > ? ORDER BY at DESC', [new Date(Date.now() - 15 * 864e5).toISOString()]);
+  return { moved, tracking: { ...tracking, notified, by_order: Object.fromEntries([...current].map(([id, p]) => [id, p.ref])) } };
 }
 
 app.get('/api/track/:ref', async (req, res) => {
@@ -710,6 +719,20 @@ app.get('/api/admin/tracking', authenticateAdmin, async (req, res) => {
     res.json({ success: true, ...await applyTracking(tracking) });
   } catch (error) {
     console.error('Error updating orders from tracking:', error);
+    res.status(500).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
+  }
+});
+
+// The merchant told a customer about a stage of their parcel, or takes it back
+app.put('/api/admin/messages/:id', authenticateAdmin, async (req, res) => {
+  const id = req.params.id, sent = req.body && req.body.sent;
+  if (!/^SHP[A-Z0-9-]{1,40}:(road|out|done|failed)\d{1,2}$/.test(id) || typeof sent !== 'boolean') return res.status(400).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
+  try {
+    if (sent) await dbRun('INSERT INTO client_messages (id, at) VALUES (?, ?) ON CONFLICT (id) DO NOTHING', [id, new Date().toISOString()]);
+    else await dbRun('DELETE FROM client_messages WHERE id = ?', [id]);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error saving client message:', error);
     res.status(500).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
   }
 });
