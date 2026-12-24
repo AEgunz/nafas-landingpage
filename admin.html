@@ -117,6 +117,7 @@
     .opts button:disabled { opacity: .5; }
     .ship button { flex: none; min-height: 40px; padding: 0 14px; }
     .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .acts .again { grid-column: 1 / -1; }
     .acts .main { grid-column: 1 / -1; font: 800 19px/1.3 var(--display); min-height: 50px; }
     .links { display: flex; justify-content: space-between; }
     .links button, .links a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 6px; border: 0; background: none; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; }
@@ -468,6 +469,8 @@
     "نقص بوحدو مع الطلبات": "Reduce automatically with orders",
     "هاد الأثمنة كيتعمرو بوحدهم ملي كتزيد طلب بيدك. الأثمنة اللي فالموقع ما كيتبدلوش من هنا.": "These prices fill in automatically when you add an order by hand. Website prices are not changed from here.",
     "واتساب": "WhatsApp",
+    "طلب آخر لنفس الكليان": "New order for this customer",
+    "طلب آخر لـ": "New order for",
     "صيفط شكاية ديريكت لـ Shiplayer": "Send a complaint to Shiplayer",
     "شكاية على الفلوس المعطلة": "Complaint about overdue money",
     "كاينة شكاية محلولة على الفلوس من قبل.": "There is already an open complaint about the money.",
@@ -738,6 +741,7 @@
     $('list').innerHTML = shown.map(card).join('') || '<p class="empty">' + (q ? tr('ما لقينا والو بهاد البحث.') : filter === 'جديد' ? tr('ما كاين حتى طلب جديد دابا. ملي يجي شي واحد غيبان هنا.') : tr('ما كاين حتى طلب هنا.')) + '</p>';
   }
 
+  function AGAIN() { return '<button class="btn again" data-again>' + tr('طلب آخر لنفس الكليان') + '</button>'; }
   function card(o) {
     var i = stateOf(o.status), s = STATES[i], note = noteText(o);
     return '<article class="order' + (fresh[o.id] ? ' fresh' : '') + '" data-id="' + o.id + '">' +
@@ -747,7 +751,7 @@
       (note ? '<p class="note">' + esc(note) + '</p>' : '') + optionLine(o) + shipLine(o) +
       '<div class="acts">' + (s.next ? '<button class="btn main" data-act="next">' + tr(s.next) + '</button>' : '') +
       '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(waLink(o)) + '">' + tr('واتساب') + '</a>' +
-      '<a class="btn" href="tel:' + esc(String(o.phone).replace(/[^\d+]/g, '')) + '">' + tr('عيط ليه') + '</a></div>' +
+      '<a class="btn" href="tel:' + esc(String(o.phone).replace(/[^\d+]/g, '')) + '">' + tr('عيط ليه') + '</a>' + AGAIN() + '</div>' +
       '<div class="links"><button data-act="edit">' + tr('بدل المعلومات') + '</button>' + (s.next ? '<button data-act="cancel">' + tr('لغي الطلب') + '</button>' : '') + '</div></article>';
   }
 
@@ -1043,7 +1047,7 @@
       '<details' + (openSteps[p.ref] ? ' open' : '') + '><summary>' + tr('المراحل ديالو') + '</summary><ol class="steps">' + p.events.slice().reverse().map(function (e) {
         return '<li>' + tr(step(e.status).t) + '<small>' + when(e.at) + (e.location ? tr('،') + ' ' + esc(e.location) : '') + '</small></li>';
       }).join('') + '</ol></details>' +
-      '<div class="acts">' + (active ? '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(wa) + '">' + tr('صيفط ليه التتبع') + '</a><a class="btn" href="tel:' + esc(tel) + '">' + tr('عيط ليه') + '</a>' : '') + '</div>' +
+      '<div class="acts">' + (active ? '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(wa) + '">' + tr('صيفط ليه التتبع') + '</a><a class="btn" href="tel:' + esc(tel) + '">' + tr('عيط ليه') + '</a>' : '') + AGAIN() + '</div>' +
       '<div class="links"><a target="_blank" rel="noopener" href="' + esc(p.url) + '">' + tr('صفحة التتبع') + '</a>' + (p.status === 'created' ? '<button data-label>' + tr('التيكيت (PDF)') + '</button>' : '') + '</div></article>';
   }
 
@@ -1129,17 +1133,34 @@
   /* ---------- Ajouter / modifier ---------- */
   var of = $('d-order').querySelector('form'), f = of.elements;
   f.status.innerHTML = STATES.map(function (s) { return '<option value="' + s.key + '">' + s.label + '</option>'; }).join('');
-  function openOrder(o) {
+  // like : { name, phone, city, address } d'un client qui recommande
+  function openOrder(o, like) {
     editing = o || null;
     of.reset(); of.querySelector('.err').textContent = '';
-    $('d-order').querySelector('h2').textContent = o ? tr('الطلب') + ' #' + o.id : tr('طلب جديد');
+    $('d-order').querySelector('h2').textContent = o ? tr('الطلب') + ' #' + o.id : like ? tr('طلب آخر لـ') + ' ' + like.name : tr('طلب جديد');
     $('delete').hidden = !o;
     if (o) {
       ['name', 'phone', 'city', 'address', 'quantity', 'price', 'status'].forEach(function (k) { f[k].value = o[k] == null ? '' : o[k]; });
       f.notes.value = noteText(o);
-    } else { f.quantity.value = 1; fillPrice(); }
+    } else {
+      f.quantity.value = 1; fillPrice();
+      if (like) ['name', 'phone', 'city', 'address'].forEach(function (k) { f[k].value = like[k] || ''; });
+    }
     $('d-order').showModal();
+    if (like) (f.address.value ? f.quantity : f.address).focus();
   }
+  $('list').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-again]'); if (!b) return;
+    var id = Number(b.closest('.order').dataset.id);
+    openOrder(null, orders.find(function (x) { return x.id === id; }));
+  });
+  // Un colis n'a pas l'adresse : on la reprend de la commande quand elle vient du site
+  $('t-list').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-again]'); if (!b) return;
+    var ref = b.closest('[data-ref]').dataset.ref, p = track.parcels.find(function (x) { return x.ref === ref; });
+    var o = orders.find(function (x) { return x.id === p.order_id; });
+    openOrder(null, o || { name: p.name, phone: p.phone, city: p.city, address: '' });
+  });
   function fillPrice() {
     var n = Number(f.quantity.value); if (editing || !(n >= 1)) return;
     var p = packs.find(function (x) { return x.active && x.quantity === n; });
@@ -1155,7 +1176,7 @@
     if (!editing) maxId = Math.max(maxId || 0, Number(data.id) || 0); // pas d'alerte pour sa propre commande
     $('d-order').close();
     toast(editing ? tr('تسجل التبديل.') : tr('تزاد الطلب.'));
-    if (!editing) { filter = body.status; $('search').value = ''; }
+    if (!editing) { filter = body.status; $('search').value = ''; showView('orders'); }
     await load();
   });
   $('delete').addEventListener('click', async function () {
