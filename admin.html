@@ -598,6 +598,9 @@
     "شحال من كاس": "Number of mugs",
     "شعل": "Turn on",
     "صفحة التتبع": "Tracking page",
+    "صفحة الكليان": "Customer page",
+    "كوبي الرابط": "Copy link",
+    "الرابط تكوبا. لصقو للكليان.": "Link copied. Paste it to the customer.",
     "صيفط ليه التتبع": "Send tracking",
     "صيفطو": "Send it",
     "طلب جديد": "New order",
@@ -1058,6 +1061,11 @@
     setReportLang(REPORT[localStorage.getItem('admin_report_lang')] ? localStorage.getItem('admin_report_lang') : 'fr');
     $('d-report').showModal();
   }
+  $('t-list').addEventListener('click', async function (e) {
+    if (!e.target.closest('[data-copy-page]')) return;
+    var link = clientPage({ ref: e.target.closest('[data-ref]').dataset.ref });
+    try { await navigator.clipboard.writeText(link); toast(tr('الرابط تكوبا. لصقو للكليان.')); } catch (x) { prompt(tr('كوبي الرابط'), link); }
+  });
   $('t-list').addEventListener('click', function (e) {
     var b = e.target.closest('[data-report]'); if (!b) return;
     var ref = b.closest('[data-ref]').dataset.ref;
@@ -1236,9 +1244,11 @@
     $('t-list').innerHTML = shown.map(parcelCard).join('') || '<p class="empty">' + (q ? tr('ما لقينا والو بهاد البحث.') : lateOnly ? tr('ما بقى حتى طرد متأخر هنا.') : tr('ما كاين حتى طرد هنا.')) + '</p>';
   }
 
+  // Page de suivi aux couleurs de ShriShop, à envoyer au client
+  function clientPage(p) { return location.origin + '/suivi/' + encodeURIComponent(p.ref); }
   function parcelCard(p) {
     var g = groupOf(p), tel = p.phone.replace(/[^\d+]/g, '');
-    var wa = 'https://wa.me/' + p.phone.replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '212') + '?text=' + encodeURIComponent('السلام عليكم ' + p.name + '، معاك ShriShop. تقدر تتبع الطلب ديالك من هنا: ' + p.url);
+    var wa = 'https://wa.me/' + p.phone.replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '212') + '?text=' + encodeURIComponent('السلام عليكم ' + p.name + '، معاك ShriShop. تقدر تتبع الطلب ديالك من هنا: ' + clientPage(p));
     var active = g !== 'done' && g !== 'back';
     return '<article class="order parcel' + (hot[p.ref] ? ' fresh' : '') + '" data-ref="' + esc(p.ref) + '">' +
       '<div class="top"><span><bdi dir="ltr">' + esc(p.order_ref) + '</bdi></span><span>' + esc(CARRIERS[p.carrier] || p.carrier) + '</span></div>' +
@@ -1250,7 +1260,7 @@
         return '<li>' + tr(step(e.status).t) + '<small>' + when(e.at) + (e.location ? tr('،') + ' ' + esc(e.location) : '') + '</small></li>';
       }).join('') + '</ol></details>' +
       '<div class="acts">' + (active ? '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(wa) + '">' + tr('صيفط ليه التتبع') + '</a><a class="btn" href="tel:' + esc(tel) + '">' + tr('عيط ليه') + '</a>' : '') + AGAIN() + '</div>' +
-      '<div class="links"><a target="_blank" rel="noopener" href="' + esc(p.url) + '">' + tr('صفحة التتبع') + '</a>' + (p.status === 'created' ? '<button data-label>' + tr('التيكيت (PDF)') + '</button>' : '') + '</div></article>';
+      '<div class="links"><a target="_blank" rel="noopener" href="' + esc(clientPage(p)) + '">' + tr('صفحة الكليان') + '</a><button data-copy-page>' + tr('كوبي الرابط') + '</button>' + (p.status === 'created' ? '<button data-label>' + tr('التيكيت (PDF)') + '</button>' : '') + '</div></article>';
   }
 
   /* ---------- Livraisons ratées ---------- */

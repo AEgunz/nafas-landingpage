@@ -685,6 +685,18 @@ async function applyTracking(tracking) {
   return { moved, tracking: { ...tracking, by_order: Object.fromEntries([...current].map(([id, p]) => [id, p.ref])) } };
 }
 
+app.get('/api/track/:ref', async (req, res) => {
+  if (!shiplayer.enabled || !/^SHP[A-Z0-9-]{1,40}$/.test(req.params.ref)) return res.status(404).json({ success: false });
+  try {
+    const parcel = await shiplayer.follow(req.params.ref);
+    if (!parcel) return res.status(404).json({ success: false });
+    res.json({ success: true, parcel });
+  } catch (error) {
+    console.error('Public tracking failed:', error.message);
+    res.status(502).json({ success: false });
+  }
+});
+
 app.get('/api/admin/tracking', authenticateAdmin, async (req, res) => {
   if (!shiplayer.enabled) return res.json({ success: true, tracking: null });
   let tracking;
@@ -1275,6 +1287,11 @@ app.get('/mugs', (req, res) => {
 // HTML Route for Admin
 app.get(['/admin', '/admin.html'], (req, res) => {
   res.sendFile(path.join(__dirname, 'admin.html'));
+});
+
+// Customer tracking page: /suivi/SHP...
+app.get(['/suivi', '/suivi.html', '/suivi/:ref'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'suivi.html'));
 });
 
 // Fallback route

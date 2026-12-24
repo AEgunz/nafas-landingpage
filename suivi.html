@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar-MA" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>تتبع الطلب ديالك | ShriShop</title>
+  <meta property="og:title" content="تتبع الطلب ديالك | ShriShop">
+  <meta property="og:description" content="شوف فين وصل الطلب ديالك">
+  <meta property="og:image" content="https://www.shrishop.online/assets/app-512.png">
+  <link rel="icon" href="/assets/favicon-32x32.png">
+  <meta name="theme-color" content="#0b2a4a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;800&family=Readex+Pro:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink: #0B2A4A; --soft: #4A6179; --blue: #0A6EBD; --sky: #DDEFFB; --sun: #FFCB2E; --sun-pale: #FFF0BF; --mint: #D6F2E2; --wa: #0E7A43; --line: #C9D8E5; --display: "Baloo Bhaijaan 2", sans-serif; }
+    * { box-sizing: border-box; margin: 0; }
+    [hidden] { display: none !important; }
+    body { min-height: 100vh; font: 400 16px/1.6 "Readex Pro", sans-serif; color: var(--ink); background: #F1F6FA; }
+    button, input { font: inherit; color: inherit; }
+    :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+    .wrap { width: min(560px, 100% - 32px); margin-inline: auto; }
+    header { background: #fff; border-bottom: 1px solid var(--line); }
+    header .wrap { display: flex; align-items: center; justify-content: space-between; min-height: 84px; }
+    header img { display: block; height: 66px; width: auto; }
+    #lang { min-height: 44px; padding: 0 16px; border: 0; border-radius: 13px; background: var(--sky); font-weight: 600; cursor: pointer; }
+    main { padding-block: 22px 48px; display: grid; gap: 16px; }
+    .now { padding: 24px 20px; border-radius: 24px; background: var(--ink); color: #fff; }
+    .now.ok { background: var(--wa); }
+    .now.warn { background: var(--sun); color: var(--ink); }
+    .now p { font-size: 17px; }
+    .now h1 { margin-block: 2px 6px; font: 800 clamp(30px, 9vw, 40px)/1.2 var(--display); text-wrap: balance; }
+    .now .eta { margin-top: 14px; padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,.14); }
+    .card { padding: 20px; border: 1px solid var(--line); border-radius: 24px; background: #fff; }
+    .card h2 { margin-bottom: 14px; font: 800 22px/1.3 var(--display); }
+    .bar { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); }
+    .bar li { position: relative; padding-top: 40px; text-align: center; font-size: 14px; line-height: 1.4; color: var(--soft); }
+    .bar li::before { content: ""; position: absolute; top: 14px; inset-inline-start: -50%; width: 100%; height: 5px; background: var(--line); }
+    .bar li:first-child::before { display: none; }
+    .bar li::after { content: ""; z-index: 1; position: absolute; top: 4px; left: 50%; width: 25px; height: 25px; margin-left: -12.5px; border: 5px solid var(--line); border-radius: 50%; background: #fff; }
+    .bar .on { color: var(--ink); }
+    .bar .on::before { background: var(--blue); }
+    .bar .on::after { border-color: var(--blue); background: var(--blue); }
+    .bar .cur { font-weight: 600; }
+    .bar .cur::after { background: var(--sun); }
+    .log { list-style: none; padding: 0; }
+    .log li { position: relative; padding-inline-start: 28px; padding-bottom: 18px; }
+    .log li:last-child { padding-bottom: 0; }
+    .log li::before { content: ""; position: absolute; inset-inline-start: 6px; top: 12px; bottom: -8px; width: 2px; background: var(--line); }
+    .log li:last-child::before { display: none; }
+    .log li::after { content: ""; position: absolute; inset-inline-start: 0; top: 6px; width: 14px; height: 14px; border-radius: 50%; background: var(--line); }
+    .log li:first-child { font-weight: 600; }
+    .log li:first-child::after { background: var(--blue); }
+    .log small { display: block; font-size: 14px; font-weight: 400; color: var(--soft); }
+    .btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; padding: 8px 18px; border: 0; border-radius: 15px; background: var(--sun); color: var(--ink); font-weight: 600; text-decoration: none; cursor: pointer; }
+    .btn.wa { background: var(--wa); color: #fff; }
+    form { display: grid; gap: 12px; }
+    label { font-weight: 600; }
+    input { width: 100%; min-height: 54px; margin-top: 6px; padding: 8px 14px; border: 2px solid var(--line); border-radius: 14px; background: #fff; font-weight: 400; text-align: start; }
+    .ref { text-align: center; font-size: 14px; color: var(--soft); }
+    .ref a { color: inherit; }
+  </style>
+</head>
+<body>
+<header><div class="wrap">
+  <a href="/"><img src="/assets/logo.png" alt="ShriShop" width="90" height="66"></a>
+  <button id="lang" type="button"></button>
+</div></header>
+<main class="wrap">
+  <section class="now" id="now" aria-live="polite"><p id="top"></p><h1 id="title"></h1><p id="text"></p><p class="eta" id="eta" hidden></p></section>
+  <section class="card" id="bar-card" hidden><ol class="bar" id="bar"></ol></section>
+  <section class="card" id="log-card" hidden><h2 id="log-title"></h2><ol class="log" id="log"></ol></section>
+  <form class="card" id="find" hidden><label><span id="find-label"></span><input id="code" dir="ltr" autocomplete="off" autocapitalize="characters" placeholder="SHP..." required></label><button class="btn" id="find-go"></button></form>
+  <a class="btn wa" id="wa" target="_blank" rel="noopener"></a>
+  <p class="ref" id="ref"></p>
+</main>
+<script>
+(function () {
+  var WHATSAPP = '212693360625';
+  // Pour chaque statut : étape de la barre (0 à 3, sans numéro = pas de barre), titre, phrase, couleur
+  var T = {
+    ar: {
+      other: 'Français', page: 'تتبع الطلب ديالك | ShriShop', city: 'الطلب ديالك لـ ', order: 'الطلب ديالك', log: 'شنو داز حتى لدابا', wa: 'هضر معانا فواتساب', num: 'رقم التتبع: ',
+      eta: 'غالبا غيوصلك ', between: 'بين {a} و {b}', on: 'نهار {a}', hi: 'السلام عليكم، بغيت نسول على الطلب ديالي',
+      bar: ['وجدناه', 'فالطريق', 'مع الليفرور', 'وصلك'], label: 'رقم التتبع', go: 'شوف الطلب',
+      wait: ['كنشوفو فين وصل...', ''], ask: ['فين وصل الطلب ديالك؟', 'كتب رقم التتبع اللي صيفطنا ليك.'],
+      missing: ['ما لقيناش هاد الرقم', 'تأكد من الرقم ولا هضر معانا فواتساب.'], down: ['ما قدرناش نجيبو المعلومات دابا', 'عاود حل الصفحة من بعد شوية، ولا هضر معانا فواتساب.'],
+      st: {
+        created: ['وجدنا الطلب ديالك', 'كنتسناو الليفرور يجي ياخدو.', 'الطلب وجد'], picked_up: ['الطلب ديالك خرج من عندنا', 'راه مع شركة التوصيل.', 'خداتو شركة التوصيل'],
+        carrier_received: ['الطلب ديالك عند شركة التوصيل', 'غيخرج للمدينة ديالك قريب.', 'وصل لشركة التوصيل'], in_transit: ['الطلب ديالك فالطريق', 'راه جاي للمدينة ديالك.', 'فالطريق للمدينة ديالك'],
+        at_handoff: ['الطلب ديالك فالطريق', 'كيدوز لشركة توصيل أخرى باش يوصلك.', 'كيدوز لشركة توصيل أخرى'], out_for_delivery: ['الليفرور جاي عندك', 'خلي التيليفون حداك، يقدر يعيط ليك.', 'خرج مع الليفرور'],
+        delivered: ['الطلب ديالك وصل', 'شكرا على الثقة ديالك فـ ShriShop.', 'توصلتي بيه'], attempt_failed: ['الليفرور ما قدرش يوصل ليك', 'هضر معانا فواتساب باش نعاودو نصيفطوه ليك فالوقت اللي يناسبك.', 'محاولة توصيل ما كملاتش'],
+        returning: ['الطلب ديالك راجع لعندنا', 'إلا باقي بغيتيه، هضر معانا فواتساب.', 'راجع لـ ShriShop'], returned: ['الطلب ديالك رجع لعندنا', 'إلا باقي بغيتيه، هضر معانا فواتساب.', 'رجع لـ ShriShop'],
+        lost: ['وقع مشكل فالطلب ديالك', 'هضر معانا فواتساب باش نحلوه ليك.', 'وقع مشكل فالتوصيل'], cancelled: ['هاد الطلب تلغى', 'إلا بغيتي تعاود تطلب، هضر معانا فواتساب.', 'تلغى'],
+        other: ['الطلب ديالك فالطريق', '', 'جديد فالتوصيل']
+      }
+    },
+    fr: {
+      other: 'العربية', page: 'Suivi de votre commande | ShriShop', city: 'Votre commande pour ', order: 'Votre commande', log: 'Les étapes', wa: 'Nous écrire sur WhatsApp', num: 'Numéro de suivi : ',
+      eta: 'Livraison prévue ', between: 'entre le {a} et le {b}', on: 'le {a}', hi: 'Bonjour, une question sur ma commande',
+      bar: ['Prête', 'En route', 'Avec le livreur', 'Livrée'], label: 'Numéro de suivi', go: 'Voir ma commande',
+      wait: ['On cherche votre commande...', ''], ask: ['Où est votre commande ?', 'Écrivez le numéro de suivi que nous vous avons envoyé.'],
+      missing: ['Numéro introuvable', 'Vérifiez le numéro ou écrivez-nous sur WhatsApp.'], down: ['Suivi indisponible pour le moment', 'Rouvrez la page dans quelques minutes, ou écrivez-nous sur WhatsApp.'],
+      st: {
+        created: ['Votre commande est prête', 'Le livreur va passer la prendre.', 'Commande prête'], picked_up: ['Votre commande est partie', 'Elle est avec la société de livraison.', 'Prise par la société de livraison'],
+        carrier_received: ['Votre commande est chez le livreur', 'Elle part bientôt vers votre ville.', 'Reçue par la société de livraison'], in_transit: ['Votre commande est en route', 'Elle arrive dans votre ville.', 'En route vers votre ville'],
+        at_handoff: ['Votre commande est en route', 'Elle passe chez un autre livreur pour arriver chez vous.', 'Transfert vers un autre livreur'], out_for_delivery: ['Le livreur arrive', 'Gardez votre téléphone près de vous, il peut vous appeler.', 'Sortie avec le livreur'],
+        delivered: ['Votre commande est livrée', 'Merci de votre confiance, l\'équipe ShriShop.', 'Livrée'], attempt_failed: ['Le livreur n\'a pas pu vous livrer', 'Écrivez-nous sur WhatsApp pour choisir un autre moment.', 'Livraison non aboutie'],
+        returning: ['Votre commande revient chez nous', 'Vous la voulez toujours ? Écrivez-nous sur WhatsApp.', 'En retour vers ShriShop'], returned: ['Votre commande est revenue chez nous', 'Vous la voulez toujours ? Écrivez-nous sur WhatsApp.', 'Revenue chez ShriShop'],
+        lost: ['Il y a un problème avec votre commande', 'Écrivez-nous sur WhatsApp, on s\'en occupe.', 'Problème de livraison'], cancelled: ['Cette commande est annulée', 'Pour commander à nouveau, écrivez-nous sur WhatsApp.', 'Annulée'],
+        other: ['Votre commande est en route', '', 'Nouvelle étape']
+      }
+    }
+  };
+  var STAGE = { created: 0, picked_up: 1, carrier_received: 1, in_transit: 1, at_handoff: 1, out_for_delivery: 2, attempt_failed: 2, delivered: 3, other: 1 };
+  var WARN = ['attempt_failed', 'returning', 'returned', 'lost', 'cancelled'];
+  var $ = function (id) { return document.getElementById(id); };
+  var lang = 'ar', state = 'wait', data = null;
+  try { if (localStorage.getItem('lang') === 'fr') lang = 'fr'; } catch (e) {}
+  var ref = ((/^\/suivi\/([^/]+)/.exec(location.pathname) || [])[1] || '').toUpperCase();
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function day(v) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(v); return '\u2066' + m[3] + '/' + m[2] + '\u2069'; }
+  function moment(v) { var d = new Date(v); return isNaN(d) ? '' : '\u2066' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '\u2069'; }
+  function known(s) { return T.ar.st[s] ? s : 'other'; }
+  function add(list, text, cls) { var li = document.createElement('li'); li.textContent = text; if (cls) li.className = cls; list.appendChild(li); return li; }
+
+  function draw() {
+    var t = T[lang], s = data && known(data.status), words = data ? t.st[s] : t[state], stage = data ? STAGE[s] : undefined;
+    document.documentElement.lang = lang === 'fr' ? 'fr' : 'ar-MA'; document.documentElement.dir = lang === 'fr' ? 'ltr' : 'rtl';
+    document.title = t.page; $('lang').textContent = t.other; $('lang').lang = lang === 'fr' ? 'ar' : 'fr';
+    $('now').className = 'now' + (s === 'delivered' ? ' ok' : WARN.indexOf(s) >= 0 ? ' warn' : '');
+    $('top').textContent = data ? (data.city ? t.city + data.city : t.order) : ''; $('title').textContent = words[0]; $('text').textContent = words[1];
+    var a = data && data.eta_from, b = data && data.eta_to, now = new Date(), today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    var eta = Boolean(b && b >= today && stage < 3 && s !== 'attempt_failed'); // une date passée ne sert à rien
+    $('eta').hidden = !eta;
+    if (eta) $('eta').textContent = t.eta + (a && a !== b && a >= today ? t.between.replace('{a}', day(a)).replace('{b}', day(b)) : t.on.replace('{a}', day(b)));
+    $('bar-card').hidden = stage === undefined; $('bar').textContent = '';
+    t.bar.forEach(function (x, i) { var li = add($('bar'), x, (i <= stage ? 'on' : '') + (i === stage ? ' cur' : '')); if (i === stage) li.setAttribute('aria-current', 'step'); });
+    var steps = data ? data.events.slice().reverse() : [];
+    $('log-card').hidden = !steps.length; $('log-title').textContent = t.log; $('log').textContent = '';
+    steps.forEach(function (e) {
+      var small = document.createElement('small'); small.textContent = moment(e.at) + (e.location ? ' · \u2068' + e.location + '\u2069' : '');
+      add($('log'), t.st[known(e.status)][2]).appendChild(small);
+    });
+    $('find').hidden = Boolean(data) || state === 'wait' || state === 'down'; $('find-label').textContent = t.label; $('find-go').textContent = t.go;
+    $('wa').textContent = t.wa; $('wa').href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(t.hi + (data ? ' (' + ref + ')' : ''));
+    $('ref').textContent = data ? t.num + '\u2066' + ref + '\u2069' : '';
+  }
+  async function load() {
+    if (!ref) { state = 'ask'; return draw(); }
+    try {
+      var res = await fetch('/api/track/' + encodeURIComponent(ref)), body = await res.json();
+      if (res.ok) data = body.parcel; else if (!data) state = res.status === 404 ? 'missing' : 'down';
+    } catch (e) { if (!data) state = 'down'; }
+    draw();
+  }
+  $('lang').addEventListener('click', function () { lang = lang === 'fr' ? 'ar' : 'fr'; try { localStorage.setItem('lang', lang); } catch (e) {} draw(); });
+  $('find').addEventListener('submit', function (e) { e.preventDefault(); var c = $('code').value.trim().toUpperCase(); if (c) location.href = '/suivi/' + encodeURIComponent(c); });
+  setInterval(function () { if (ref && !document.hidden && state !== 'missing') load(); }, 60000);
+  draw(); load();
+})();
+</script>
+</body>
+</html>

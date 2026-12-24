@@ -71,6 +71,35 @@ async function remove(remoteId) {
   throw new Error('الطلب راه خرج من عند Shiplayer. بدلو ولا لغيه من الحساب ديالك تما.');
 }
 
+// Étapes d'un colis, de la plus ancienne à la plus récente, sans les répétitions
+function stepsOf(list) {
+  const events = [];
+  [...list].sort((a, b) => a.at < b.at ? -1 : 1).forEach(e => {
+    const last = events[events.length - 1];
+    if (last && e.status === 'created') return; // les transporteurs renvoient parfois « créé » en retard
+    if (!last || last.status !== e.status) events.push({ status: e.status, at: utc(e.at), location: e.location });
+  });
+  return events;
+}
+
+// Suivi pour le client : ni nom, ni téléphone, ni adresse, ni prix. null si la référence n'existe pas.
+const followed = new Map();
+async function follow(ref) {
+  const known = followed.get(ref);
+  if (known && Date.now() - known.at < 45000) return known.data;
+  const res = await call(`/track/${encodeURIComponent(ref)}`);
+  if (res.status === 404) return null;
+  if (!res.ok || !res.data || !Array.isArray(res.data.events)) throw new Error(explain(res));
+  const t = res.data;
+  const data = {
+    status: t.status, city: t.destination_city || '', events: stepsOf(t.events),
+    eta_from: t.estimated_delivery_from || '', eta_to: t.estimated_delivery_to || ''
+  };
+  if (followed.size > 500) followed.clear();
+  followed.set(ref, { at: Date.now(), data });
+  return data;
+}
+
 // Colis, argent à recevoir et livraisons ratées, en lecture seule.
 // Gardé 45 s pour ne pas appeler Shiplayer à chaque rafraîchissement de l'admin.
 let cache = null;
@@ -91,12 +120,7 @@ async function tracking(fresh) {
 
   const parcels = list.data.map(s => {
     const ours = /^SHRI-(\d+)(-\d+)*$/.exec(s.order_id);
-    const events = [];
-    [...s.events].sort((a, b) => a.at < b.at ? -1 : 1).forEach(e => {
-      const last = events[events.length - 1];
-      if (last && e.status === 'created') return; // les transporteurs renvoient parfois « créé » en retard
-      if (!last || last.status !== e.status) events.push({ status: e.status, at: utc(e.at), location: e.location });
-    });
+    const events = stepsOf(s.events);
     const leg = s.legs[s.legs.length - 1] || {};
     return {
       ref: s.shiplayer_ref, order_ref: s.order_id, order_id: ours ? Number(ours[1]) : null,
@@ -268,4 +292,4 @@ async function label(ref) {
   return Buffer.from(await res.arrayBuffer());
 }
 
-module.exports = { enabled: Boolean(KEY), create, remove, tracking, label, claim, claimMoney, watch, decide, money, requestPayout };
+module.exports = { enabled: Boolean(KEY), create, remove, tracking, follow, label, claim, claimMoney, watch, decide, money, requestPayout };

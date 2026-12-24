@@ -25,6 +25,10 @@
       "destination": "/mugs.html"
     },
     {
+      "source": "/suivi/:ref*",
+      "destination": "/suivi.html"
+    },
+    {
       "source": "/admin",
       "destination": "/admin.html"
     },
