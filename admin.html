@@ -111,6 +111,16 @@
     #m-list { display: grid; gap: 14px; padding-bottom: 60px; align-items: start; }
     #m-list > .hint { grid-column: 1 / -1; margin-top: -6px; }
     #m-err { margin-bottom: 14px; }
+    .payout { margin-bottom: 18px; }
+    .payout .btn { width: 100%; min-height: 52px; white-space: normal; }
+    .payout .hint { margin-top: 6px; }
+    @media (min-width: 720px) { .payout .btn { width: auto; } }
+    .mfilter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .mfilter input { flex: 1 1 100%; }
+    .mfilter select { flex: 1 1 140px; width: auto; min-width: 0; } .mfilter #m-state { flex-basis: 260px; }
+    .mfound { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; padding: 6px 14px; border-radius: 14px; background: var(--sun-pale); }
+    .mfound button { min-height: 44px; border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; }
+    @media (min-width: 720px) { .mfilter input { flex: 2 1 300px; } }
     .nums small { display: block; }
     .line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; font-size: 15px; }
     .line + .line { border-top: 1px solid var(--line); }
@@ -266,7 +276,15 @@
         <div><b id="m-last">؟</b><span>درهم آخر تحويل</span><small id="m-last-on"></small></div>
       </div>
       <p class="err" id="m-err" role="alert"></p>
+      <div class="payout" id="m-payout" hidden></div>
       <div class="tabs" id="m-tabs"></div>
+      <div class="mfilter" id="m-filter" hidden>
+        <input id="m-search" type="search" placeholder="قلب بالسمية، المدينة ولا رقم الطلب" aria-label="قلب فالفلوس">
+        <select id="m-state" aria-label="فين واصلة الفلوس"></select>
+        <select id="m-month" aria-label="الشهر"></select>
+        <select id="m-carrier" aria-label="شركة التوصيل"></select>
+      </div>
+      <p class="mfound" id="m-found" role="status" hidden></p>
       <div id="m-list"></div>
     </section>
   </main>
@@ -339,17 +357,17 @@
 </dialog>
 
 <dialog id="d-report">
-  <h2><span data-about="parcel">شكاية على الطرد</span><span data-about="money">شكاية على الفلوس المعطلة</span></h2>
+  <h2><span data-about="parcel">شكاية على الطرد</span><span data-about="money">شكاية على الفلوس المعطلة</span><span data-about="payout">طلب تحويل الفلوس لحسابي</span></h2>
   <form>
     <div class="claim" role="group" aria-labelledby="report-lang">
-      <span id="report-lang">لغة الشكاية:</span>
+      <span id="report-lang"><span data-about="parcel money">لغة الشكاية:</span><span data-about="payout">لغة الطلب:</span></span>
       <button type="button" class="btn" data-report-lang="ar" lang="ar">العربية</button>
       <button type="button" class="btn" data-report-lang="fr" lang="fr">Français</button>
       <button type="button" class="btn" data-report-lang="en" lang="en">English</button>
     </div>
     <label>الرسالة <textarea name="text" rows="11" minlength="10" maxlength="4000" required></textarea><span class="hint">تقدر تبدل فيها قبل ما تصيفطها. كتمشي ديريكت لـ Shiplayer.</span></label>
     <p class="err" role="alert"></p>
-    <div class="foot"><button class="btn main">صيفط الشكاية</button><button type="button" class="btn" data-close>رجع</button></div>
+    <div class="foot"><button class="btn main"><span data-about="parcel money">صيفط الشكاية</span><span data-about="payout">صيفط الطلب</span></button><button type="button" class="btn" data-close>رجع</button></div>
   </form>
 </dialog>
 
@@ -407,6 +425,31 @@
     "الليفرور غيعاود المحاولة بوحدو. ما خاصك دير والو، غير إلا كانت عندك نمرة ولا عنوان جديد.": "The courier will try again on their own. Nothing to do, unless you have a new number or address.",
     "الفلوس": "Money",
     "الفلوس ما بغاوش يتحلو من Shiplayer. عاود جرب من بعد شوية.": "Your money could not be loaded from Shiplayer. Try again shortly.",
+    "قلب بالسمية، المدينة ولا رقم الطلب": "Search by name, city or order number",
+    "قلب فالفلوس": "Search money",
+    "فين واصلة الفلوس": "Where the money is",
+    "الشهر": "Month",
+    "شركة التوصيل": "Carrier",
+    "معطلة ولا فيها مشكل": "Late or with a problem",
+    "وصلات لـ Shiplayer": "Received by Shiplayer",
+    "فين واصلة: كاملين": "All: any stage",
+    "الشهور كاملين": "All months",
+    "الشركات كاملين": "All carriers",
+    "تحويل": "transfers",
+    "حيد الفلتر": "Clear filter",
+    "ما لقينا والو بهاد الفلتر.": "Nothing matches this filter.",
+    "طلب تحويل": "Request transfer of",
+    "لحسابي": "to my account",
+    "طلب تحويل الفلوس لحسابي": "Request a transfer to my account",
+    "لغة الطلب:": "Language:",
+    "صيفط الطلب": "Send request",
+    "طلب التحويل تصيفط لـ Shiplayer.": "Transfer request sent to Shiplayer.",
+    "طلب التحويل عند Shiplayer، كنتسناو الجواب.": "Transfer request sent, waiting for Shiplayer to reply.",
+    "Shiplayer جاوبوك على طلب التحويل. شوف الجواب فـ Réclamations عندهم.": "Shiplayer replied to your transfer request. Read it under Claims on their site.",
+    "هادي هي الفلوس اللي وصلات لـ Shiplayer. اللي باقي عند شركة التوصيل ما يمكنش يتحول دابا.": "This is the money Shiplayer has received. Money still with the carrier cannot be transferred yet.",
+    "ما كاين حتى درهم واجد للتحويل دابا.": "There is no money ready to transfer right now.",
+    "كاين طلب تحويل محلول من قبل.": "There is already an open transfer request.",
+    "كتب الطلب قبل ما تصيفطو.": "Write the request before sending it.",
     "فلوس التوصيل": "Cash collection",
     "درهم باقي ليك": "MAD still to come",
     "درهم وصلاتك": "MAD received",
@@ -965,6 +1008,29 @@
   };
   var rf = $('d-report').querySelector('form'), reporting = null;
   var MONEY = {}; // à la place d'un colis : la réclamation porte sur l'argent en retard
+  var PAYOUT = {}; // demande de virement de l'argent déjà arrivé chez Shiplayer
+  var PAY = {
+    ar: { hello: 'السلام عليكم،', thanks: 'شكرا،', ask: 'أنا تاجر عندكم في Shiplayer (متجر ShriShop). المرجو تحويل المبلغ الذي توصلتم به من الدفع عند الاستلام (COD)، وهو {n}، إلى الحساب البنكي المسجل في حسابي عندكم.', list: 'الطرود المعنية:', more: 'وطرود أخرى: {n}', when: 'المرجو إخباري بتاريخ التحويل.', cur: 'درهم' },
+    fr: { hello: 'Bonjour,', thanks: 'Merci,', ask: 'Je suis marchand sur Shiplayer (boutique ShriShop). Pouvez-vous virer l\'argent de mes paiements à la livraison (COD) que vous avez déjà reçu, soit {n}, sur le compte bancaire enregistré dans mon espace ?', list: 'Colis concernés :', more: 'et {n} autres colis', when: 'Merci de m\'indiquer la date du virement.', cur: 'DH' },
+    en: { hello: 'Hello,', thanks: 'Thank you,', ask: 'I am a merchant on Shiplayer (shop: ShriShop). Could you please transfer the cash on delivery (COD) money you have already received, {n}, to the bank account registered in my account?', list: 'Parcels concerned:', more: 'and {n} more parcels', when: 'Please tell me the date of the transfer.', cur: 'MAD' }
+  };
+  function readyParcels() { return money ? money.parcels.filter(function (p) { return p.state === 'received'; }) : []; }
+  function total(list) { return list.reduce(function (n, p) { return n + p.net; }, 0); }
+  function payoutText(l) {
+    var t = PAY[l], list = readyParcels(), sum = function (n) { return amount(n) + ' ' + t.cur; };
+    var lines = list.slice(0, 40).map(function (p) { return '- ' + p.ref + ' : ' + sum(p.net); });
+    if (list.length > 40) lines.push('- ' + t.more.replace('{n}', list.length - 40));
+    return [t.hello, '', t.ask.replace('{n}', sum(total(list))), '', t.list].concat(lines, ['', t.when, '', t.thanks, 'ShriShop']).join('\n');
+  }
+  function renderPayout() {
+    var ready = readyParcels(), q = money && money.request;
+    $('m-payout').hidden = !money || !(q || money.parcels.length);
+    if ($('m-payout').hidden) return;
+    $('m-payout').innerHTML = q ? '<div class="ship"><span>' + tr(q.unread ? 'Shiplayer جاوبوك على طلب التحويل. شوف الجواب فـ Réclamations عندهم.' : 'طلب التحويل عند Shiplayer، كنتسناو الجواب.') + '</span></div>' :
+      (total(ready) > 0 ? '<button class="btn main"><span>' + tr('طلب تحويل') + ' ' + dh(total(ready)) + ' ' + tr('لحسابي') + '</span></button>' : '<p><b>' + tr('ما كاين حتى درهم واجد للتحويل دابا.') + '</b></p>') +
+      '<p class="hint">' + tr('هادي هي الفلوس اللي وصلات لـ Shiplayer. اللي باقي عند شركة التوصيل ما يمكنش يتحول دابا.') + '</p>';
+  }
+  $('m-payout').addEventListener('click', function (e) { if (e.target.closest('button')) openReport(PAYOUT); });
   function dmy(d) { return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); }
   function canReport(p) { return groupOf(p) === 'fix' || Boolean(lateOf(p)); }
   function reportText(p, l) {
@@ -978,7 +1044,7 @@
   }
   function setReportLang(l) {
     localStorage.setItem('admin_report_lang', l);
-    rf.elements.text.value = reporting === MONEY ? claimText(l) : reportText(reporting, l);
+    rf.elements.text.value = reporting === PAYOUT ? payoutText(l) : reporting === MONEY ? claimText(l) : reportText(reporting, l);
     rf.elements.text.dir = l === 'ar' ? 'rtl' : 'ltr';
     rf.querySelectorAll('[data-report-lang]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.reportLang === l); });
   }
@@ -987,7 +1053,7 @@
   });
   function openReport(what) {
     reporting = what;
-    $('d-report').querySelectorAll('[data-about]').forEach(function (s) { s.hidden = (s.dataset.about === 'money') !== (what === MONEY); });
+    $('d-report').querySelectorAll('[data-about]').forEach(function (s) { s.hidden = !s.dataset.about.split(' ').includes(what === MONEY ? 'money' : what === PAYOUT ? 'payout' : 'parcel'); });
     rf.querySelector('.err').textContent = '';
     setReportLang(REPORT[localStorage.getItem('admin_report_lang')] ? localStorage.getItem('admin_report_lang') : 'fr');
     $('d-report').showModal();
@@ -1002,10 +1068,10 @@
     e.preventDefault();
     var btn = rf.querySelector('.main'), err = rf.querySelector('.err'); if (btn.disabled) return; err.textContent = ''; btn.disabled = true;
     try {
-      await api(reporting === MONEY ? 'overdue/claim' : 'shipments/' + reporting.ref + '/claim', 'POST', { text: rf.elements.text.value });
-      $('d-report').close(); toast(tr('الشكاية تصيفطات لـ Shiplayer.'));
+      await api(reporting === PAYOUT ? 'money/request' : reporting === MONEY ? 'overdue/claim' : 'shipments/' + reporting.ref + '/claim', 'POST', { text: rf.elements.text.value });
+      $('d-report').close(); toast(tr(reporting === PAYOUT ? 'طلب التحويل تصيفط لـ Shiplayer.' : 'الشكاية تصيفطات لـ Shiplayer.'));
     } catch (x) { err.textContent = x.message; }
-    btn.disabled = false; loadTrack();
+    btn.disabled = false; loadTrack(); if (reporting === PAYOUT) loadMoney();
   });
   function claimState(c) { return tr(c.unread ? 'Shiplayer جاوبوك على الشكاية. شوفها فـ Réclamations عندهم.' : 'الشكاية عند Shiplayer، كنتسناو الجواب.'); }
   function reportLine(p) {
@@ -1304,6 +1370,41 @@
       (other ? moneyLine(tr(t.other > 0 ? 'مصاريف تخلصات بوحدها، ما تنقصاتش من هاد التحويل' : 'تعديل آخر'), dh(t.other)) : '') +
       moneyLine(tr(t.paid ? 'تحول ليك' : 'غيتحول ليك'), dh(t.net), 'total') + '</div></details>';
   }
+  // Filtres : où en est l'argent (colis), mois (virements), transporteur et recherche
+  var MONEY_GROUPS = [
+    ['late', 'معطلة ولا فيها مشكل', ['late', 'disputed', 'short_paid']], ['carrier', 'باقي عند شركة التوصيل', ['waiting', 'unconfirmed', 'direct']],
+    ['shiplayer', 'وصلات لـ Shiplayer', ['received']], ['preparing', 'التحويل كيتوجد', ['preparing']]
+  ];
+  var pick = { state: '', month: '', carrier: '', q: '' };
+  function plain(v) { return String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); }
+  function hitParcel(p) { return plain([p.name, p.city, p.order_ref, p.ref].join(' ')).includes(plain(pick.q)); }
+  function inGroup(p, key) { return MONEY_GROUPS.some(function (g) { return g[0] === key && g[2].includes(p.state); }); }
+  function fill(id, key, all, options) { // une seule possibilité : rien à filtrer
+    var el = $(id);
+    if (pick[key] && !options.some(function (o) { return o[0] === pick[key]; })) pick[key] = '';
+    el.hidden = options.length < 2;
+    if (el.hidden) pick[key] = '';
+    el.innerHTML = '<option value="">' + esc(tr(all)) + '</option>' + options.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('');
+    el.value = pick[key];
+  }
+  function fillFilters() {
+    var moves = moneyTab === 'moves', carriers = {}, months = {};
+    var list = moves ? [].concat.apply([], money.transfers.map(function (t) { return t.parcels; })) : moneyTab === 'direct' ? money.direct : money.parcels;
+    list.forEach(function (p) { if (p.carrier) carriers[p.carrier] = CARRIERS[p.carrier] || p.carrier; });
+    money.transfers.forEach(function (t) { if (t.on) months[t.on.slice(0, 7)] = t.on.slice(5, 7) + '/' + t.on.slice(0, 4); });
+    fill('m-state', 'state', 'فين واصلة: كاملين', moneyTab !== 'left' ? [] : MONEY_GROUPS.map(function (g) {
+      return [g[0], tr(g[1]) + ' (' + list.filter(function (p) { return inGroup(p, g[0]); }).length + ')'];
+    }));
+    fill('m-month', 'month', 'الشهور كاملين', moves ? Object.keys(months).sort().reverse().map(function (m) { return [m, months[m]]; }) : []);
+    fill('m-carrier', 'carrier', 'الشركات كاملين', Object.keys(carriers).sort().map(function (c) { return [c, carriers[c]]; }));
+    $('m-filter').hidden = !list.length && !(moves && money.transfers.length);
+  }
+  function clearPick() { pick = { state: '', month: '', carrier: '', q: '' }; $('m-search').value = ''; }
+  $('m-filter').addEventListener('input', function (e) {
+    pick[{ 'm-search': 'q', 'm-state': 'state', 'm-month': 'month', 'm-carrier': 'carrier' }[e.target.id]] = e.target.value; renderMoney();
+  });
+  $('m-found').addEventListener('click', function (e) { if (e.target.closest('button')) { clearPick(); renderMoney(); } });
+
   function renderMoney() {
     if (!money) { $('m-list').innerHTML = $('m-err').textContent ? '' : '<p class="empty">' + tr('كنجيبو الفلوس من Shiplayer...') + '</p>'; return; }
     $('m-left').textContent = amount(money.remaining); $('m-paid').textContent = amount(money.paid);
@@ -1314,17 +1415,27 @@
     $('m-tabs').innerHTML = [['left', 'باقي ما وصلاتكش', rest.length], ['moves', 'التحويلات', money.transfers.length]].concat(money.direct.length ? [['direct', 'خلصاتك شركة التوصيل ديريكت', money.direct.length]] : []).map(function (t) {
       return '<button data-money="' + t[0] + '" aria-pressed="' + (moneyTab === t[0]) + '">' + tr(t[1]) + '<b>' + t[2] + '</b></button>';
     }).join('');
-    $('m-list').innerHTML = moneyTab === 'moves' ?
-      (money.transfers.length ? hint('كليكي على التحويل باش تشوف الطرود اللي فيه.') + money.transfers.map(moneyMove).join('') : none('باقي ما وصلك حتى تحويل.')) :
-      moneyTab === 'direct' ? money.direct.map(function (p) { return moneyCard(p, false); }).join('') :
-      (rest.length || money.adjustments.length ? hint('هادو طرود توصلو والكليان خلصو. الصافي هو اللي خلص الكليان ناقص التوصيل.') : none('ما بقى والو: كلشي وصلك.')) +
-      rest.map(function (p) { return moneyCard(p, true); }).join('') +
-      money.adjustments.map(function (a) {
+    renderPayout(); fillFilters();
+    var filtered = Boolean(pick.state || pick.month || pick.carrier || plain(pick.q));
+    var keep = function (p) { return (!pick.state || inGroup(p, pick.state)) && (!pick.carrier || p.carrier === pick.carrier) && hitParcel(p); };
+    var shown = moneyTab === 'moves' ? money.transfers.filter(function (t) {
+      return (!pick.month || t.on.slice(0, 7) === pick.month) && (!pick.carrier || t.parcels.some(function (p) { return p.carrier === pick.carrier; })) &&
+        (plain(t.id + ' ' + t.bank_ref).includes(plain(pick.q)) || t.parcels.some(hitParcel));
+    }) : (moneyTab === 'direct' ? money.direct : rest).filter(keep);
+    $('m-found').hidden = !filtered;
+    $('m-found').innerHTML = !filtered ? '' : '<span>' + shown.length + ' ' + tr(moneyTab === 'moves' ? 'تحويل' : 'طرد') + ' · <b>' + dh(shown.reduce(function (n, x) { return n + x.net; }, 0)) + '</b></span><button>' + tr('حيد الفلتر') + '</button>';
+    var adjustments = moneyTab === 'left' && !filtered ? money.adjustments : [];
+    var text = filtered ? 'ما لقينا والو بهاد الفلتر.' : moneyTab === 'moves' ? 'باقي ما وصلك حتى تحويل.' : 'ما بقى والو: كلشي وصلك.';
+    $('m-list').innerHTML = !shown.length && !adjustments.length ? none(text) :
+      (moneyTab === 'moves' ? hint('كليكي على التحويل باش تشوف الطرود اللي فيه.') + shown.map(moneyMove).join('') :
+      (moneyTab === 'left' ? hint('هادو طرود توصلو والكليان خلصو. الصافي هو اللي خلص الكليان ناقص التوصيل.') : '') +
+      shown.map(function (p) { return moneyCard(p, moneyTab === 'left'); }).join('') +
+      adjustments.map(function (a) {
         return '<article class="order">' + moneyLine(esc(a.label) + '<small>' + tr(a.amount < 0 ? 'كيتنقص من التحويل الجاي' : 'كيتزاد فالتحويل الجاي') + ' ' + day(a.on) + '</small>', dh(a.amount)) + '</article>';
-      }).join('');
+      }).join(''));
   }
   $('m-tabs').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-money]'); if (b) { moneyTab = b.dataset.money; renderMoney(); }
+    var b = e.target.closest('[data-money]'); if (b) { moneyTab = b.dataset.money; clearPick(); renderMoney(); }
   });
   $('m-list').addEventListener('toggle', function (e) {
     if (e.target.dataset && e.target.dataset.move) openMoves[e.target.dataset.move] = e.target.open;

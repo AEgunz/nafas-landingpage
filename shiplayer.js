@@ -161,7 +161,7 @@ async function decide(id, body) {
 let moneyCache = null;
 async function money() {
   if (moneyCache && Date.now() - moneyCache.at < 45000) return moneyCache.data;
-  const res = await call('/cod/ledger');
+  const [res, claims] = await Promise.all([call('/cod/ledger'), call('/claims').catch(() => ({}))]);
   if (!res.ok) throw new Error(res.status === 401 ? explain(res) : 'الفلوس ما بغاوش يتحلو من Shiplayer. عاود جرب من بعد شوية.');
   const { summary: s, remaining, adjustments, transfers, direct } = res.data || {};
   if (!s || !Array.isArray(remaining) || !Array.isArray(transfers)) throw new Error('الفلوس ما بغاوش يتحلو من Shiplayer. عاود جرب من بعد شوية.');
@@ -183,7 +183,8 @@ async function money() {
       deductions: (t.deductions || []).map(d => ({ label: d.label || '', amount: n(d.amount_mad) })),
       parcels: (t.parcels || []).map(parcel)
     })),
-    direct: (direct || []).map(parcel)
+    direct: (direct || []).map(parcel),
+    request: payoutClaim(claims)
   };
   moneyCache = { at: Date.now(), data };
   return data;
@@ -203,8 +204,29 @@ function openClaims(res) {
 const MONEY = 'Paiement COD en retard';
 function moneyClaim(res) {
   const list = (res.ok && Array.isArray(res.data) ? res.data : [])
-    .filter(c => c.is_open && (c.category === 'money' || String(c.subject || '').startsWith(MONEY)));
+    .filter(c => c.is_open && !isPayout(c) && (c.category === 'money' || String(c.subject || '').startsWith(MONEY)));
   return list.length ? { unread: list.some(c => c.unread) } : null;
+}
+
+// Demande de virement : un message au support, Shiplayer n'a pas d'autre moyen. Une seule ouverte à la fois.
+const PAYOUT = 'Demande de virement';
+function isPayout(c) { return String(c.subject || '').startsWith(PAYOUT); }
+function payoutClaim(res) {
+  const list = (res.ok && Array.isArray(res.data) ? res.data : []).filter(c => c.is_open && isPayout(c));
+  return list.length ? { unread: list.some(c => c.unread) } : null;
+}
+
+async function requestPayout(body) {
+  moneyCache = null;
+  // Seul l'argent déjà arrivé chez Shiplayer peut être viré
+  const ready = (await money()).parcels.filter(p => p.state === 'received').reduce((n, p) => n + p.net, 0);
+  if (!(ready > 0)) throw new Error('ما كاين حتى درهم واجد للتحويل دابا.');
+  const res = await call('/claims');
+  if (!res.ok) throw new Error(explain(res));
+  if (payoutClaim(res)) throw new Error('كاين طلب تحويل محلول من قبل.');
+  const sent = await call('/claims', 'POST', { category: 'money', subject: `${PAYOUT} : ${ready.toFixed(2)} DH`, body, shiplayer_ref: null });
+  if (!sent.ok) throw new Error(explain(sent));
+  moneyCache = null;
 }
 
 async function claimMoney(body) {
@@ -246,4 +268,4 @@ async function label(ref) {
   return Buffer.from(await res.arrayBuffer());
 }
 
-module.exports = { enabled: Boolean(KEY), create, remove, tracking, label, claim, claimMoney, watch, decide, money };
+module.exports = { enabled: Boolean(KEY), create, remove, tracking, label, claim, claimMoney, watch, decide, money, requestPayout };

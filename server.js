@@ -804,6 +804,20 @@ app.get('/api/admin/money', authenticateAdmin, async (req, res) => {
   }
 });
 
+// Ask Shiplayer to transfer the money it already holds, as a message to its support
+app.post('/api/admin/money/request', authenticateAdmin, async (req, res) => {
+  const text = req.body && req.body.text;
+  if (!shiplayer.enabled) return res.status(404).json({ success: false, message: 'Shiplayer باقي ما مربوطش.' });
+  if (typeof text !== 'string' || text.trim().length < 10 || text.length > 4000) return res.status(400).json({ success: false, message: 'كتب الطلب قبل ما تصيفطو.' });
+  try {
+    await shiplayer.requestPayout(text.trim());
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Shiplayer payout request failed:', error.message);
+    res.status(502).json({ success: false, message: error.message });
+  }
+});
+
 // Merchant's decision on a failed delivery, passed on to the carrier by Shiplayer
 app.post('/api/admin/failed/:id/action', authenticateAdmin, async (req, res) => {
   if (!shiplayer.enabled || !/^\d+$/.test(req.params.id)) return res.status(404).json({ success: false, message: 'الطرد ما كاينش.' });
