@@ -541,6 +541,11 @@
     }
   });
   $('done-wa').addEventListener('click', function () { fbq('track', 'Lead', { content_name: 'WhatsApp Order Mug' }); });
+  // Clics sur les boutons WhatsApp hors commande : événement Contact, avec l'emplacement du bouton
+  all('.wa-link').forEach(function (a) {
+    var place = a.closest('.hero') ? 'haut' : a.closest('.bar') ? 'barre' : 'pied';
+    a.addEventListener('click', function () { fbq('track', 'Contact', { content_name: 'WhatsApp ' + place }); });
+  });
   $('done-close').addEventListener('click', function () { $('done').close(); });
 
   // La barre du bas disparaît quand les boutons du haut ou le formulaire sont à l'écran
