@@ -77,6 +77,8 @@
     .who { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
     .who h2 { font-size: 23px; overflow-wrap: anywhere; }
     .who p, .note { color: var(--soft); font-size: 15px; overflow-wrap: anywhere; }
+    .tel { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 4px; padding: 0 14px; border-radius: 12px; background: var(--mint); color: var(--wa); font-weight: 600; text-decoration: none; }
+    .tel svg { flex: none; width: 20px; height: 20px; fill: currentColor; }
     .sum { text-align: end; white-space: nowrap; font-size: 15px; color: var(--soft); }
     .sum b { display: block; font: 800 23px/1.25 var(--display); color: var(--ink); }
     .note { padding: 8px 12px; border-radius: 12px; background: var(--bg); white-space: pre-line; }
@@ -922,12 +924,21 @@
     $('list').innerHTML = shown.map(card).join('') || '<p class="empty">' + (q ? tr('ما لقينا والو بهاد البحث.') : filter === 'جديد' ? tr('ما كاين حتى طلب جديد دابا. ملي يجي شي واحد غيبان هنا.') : tr('ما كاين حتى طلب هنا.')) + '</p>';
   }
 
+  // Lien WhatsApp vers un client : le message est proposé, rien ne part sans lui
+  function waTo(phone, name, text) {
+    return 'https://wa.me/' + String(phone).replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '212') + '?text=' + encodeURIComponent('السلام عليكم ' + name + '، معاك ShriShop. ' + text);
+  }
+  // Tout numéro affiché ouvre WhatsApp
+  function telLink(phone, href) {
+    if (!phone) return '';
+    return '<a class="tel" target="_blank" rel="noopener" href="' + esc(href) + '" aria-label="' + tr('واتساب') + ' ' + esc(phone) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.200 8.200 0 0 1-4.200-1.150l-.3-.18-3 .8.8-2.900-.2-.3A8.200 8.200 0 1 1 12 20.200zm4.700-6.100c-.26-.13-1.520-.75-1.760-.84-.23-.08-.4-.13-.57.13-.17.26-.66.84-.8 1-.15.170-.3.200-.56.070a6.900 6.900 0 0 1-3.450-3.020c-.26-.45.26-.42.74-1.390.08-.17.04-.31-.02-.44l-.8-1.900c-.2-.5-.42-.43-.57-.44h-.49c-.17 0-.44.06-.67.31-.23.26-.88.86-.88 2.100s.9 2.440 1.030 2.600c.13.170 1.780 2.720 4.310 3.810 1.600.69 2.230.75 3.030.63.49-.07 1.520-.62 1.730-1.220.21-.6.21-1.120.15-1.220-.06-.11-.23-.17-.49-.3z"/></svg><bdi dir="ltr">' + esc(phone) + '</bdi></a>';
+  }
   function AGAIN() { return '<button class="btn again" data-again>' + tr('طلب آخر لنفس الكليان') + '</button>'; }
   function card(o) {
     var i = stateOf(o.status), s = STATES[i], note = noteText(o);
     return '<article class="order' + (fresh[o.id] ? ' fresh' : '') + '" data-id="' + o.id + '">' +
       '<div class="top"><span class="state s' + i + '">' + tr(s.label) + '</span><span>#' + o.id + ' · ' + when(o.created_at) + '</span></div>' +
-      '<div class="who"><div><h2>' + esc(o.name) + '</h2><p>' + esc(o.city) + (o.address ? tr('،') + ' ' + esc(o.address) : '') + '</p><p><bdi dir="ltr">' + esc(o.phone) + '</bdi></p></div>' +
+      '<div class="who"><div><h2>' + esc(o.name) + '</h2><p>' + esc(o.city) + (o.address ? tr('،') + ' ' + esc(o.address) : '') + '</p>' + telLink(o.phone, waLink(o)) + '</div>' +
       '<div class="sum"><b>' + esc(o.price) + ' ' + tr('درهم') + '</b>' + (isMug(o) ? tr('عدد الكيسان:') + ' ' : tr('الكمية:') + ' ') + esc(o.quantity) + '</div></div>' +
       (note ? '<p class="note">' + esc(note) + '</p>' : '') + optionLine(o) + shipLine(o) +
       '<div class="acts">' + (s.next ? '<button class="btn main" data-act="next">' + tr(s.next) + '</button>' : '') +
@@ -1244,22 +1255,30 @@
     $('t-list').innerHTML = shown.map(parcelCard).join('') || '<p class="empty">' + (q ? tr('ما لقينا والو بهاد البحث.') : lateOnly ? tr('ما بقى حتى طرد متأخر هنا.') : tr('ما كاين حتى طرد هنا.')) + '</p>';
   }
 
+  // Message proposé selon l'état du colis
+  var ASK = {
+    created: 'الطلب ديالك وجد، وكنتسناو الليفرور ياخدو. غنعلموك ملي يخرج.',
+    road: 'الطلب ديالك خرج من عندنا. واش وصلك ولا مازال؟',
+    delivered: 'واش وصلك الطلب ديالك؟ وواش كلشي مزيان؟',
+    attempt_failed: 'الليفرور حاول يوصل ليك الطلب ديالك وما توصلش. فوقاش يناسبك يعاود يجي؟',
+    other: 'بخصوص الطلب ديالك.'
+  };
   // Page de suivi aux couleurs de ShriShop, à envoyer au client
   function clientPage(p) { return location.origin + '/suivi/' + encodeURIComponent(p.ref); }
   function parcelCard(p) {
     var g = groupOf(p), tel = p.phone.replace(/[^\d+]/g, '');
-    var wa = 'https://wa.me/' + p.phone.replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '212') + '?text=' + encodeURIComponent('السلام عليكم ' + p.name + '، معاك ShriShop. تقدر تتبع الطلب ديالك من هنا: ' + clientPage(p));
+    var wa = waTo(p.phone, p.name, 'تقدر تتبع الطلب ديالك من هنا: ' + clientPage(p)), talk = waTo(p.phone, p.name, ASK[p.status] || (g === 'road' ? ASK.road : ASK.other));
     var active = g !== 'done' && g !== 'back';
     return '<article class="order parcel' + (hot[p.ref] ? ' fresh' : '') + '" data-ref="' + esc(p.ref) + '">' +
       '<div class="top"><span><bdi dir="ltr">' + esc(p.order_ref) + '</bdi></span><span>' + esc(CARRIERS[p.carrier] || p.carrier) + '</span></div>' +
-      '<div class="who"><div><h2>' + esc(p.name) + '</h2><p>' + esc(p.city) + '</p><p><bdi dir="ltr">' + esc(p.phone) + '</bdi></p></div>' +
+      '<div class="who"><div><h2>' + esc(p.name) + '</h2><p>' + esc(p.city) + '</p>' + telLink(p.phone, talk) + '</div>' +
       '<div class="sum"><b>' + esc(Number(p.cod || 0)) + ' ' + tr('درهم') + '</b>' + tr('التوصيل:') + ' ' + esc(Number(p.fee || 0)) + '</div></div>' +
       '<div class="ship ' + TONE[g] + '"><span>' + tr(step(p.status).t) + (p.needs_action ? '. ' + tr('خاصك تجاوب عند') + ' Shiplayer: ' + esc(p.needs_action) : '') + '</span><span>' + when(p.updated_at) + '</span></div>' +
       lateLine(p) + reportLine(p) +
       '<details' + (openSteps[p.ref] ? ' open' : '') + '><summary>' + tr('المراحل ديالو') + '</summary><ol class="steps">' + p.events.slice().reverse().map(function (e) {
         return '<li>' + tr(step(e.status).t) + '<small>' + when(e.at) + (e.location ? tr('،') + ' ' + esc(e.location) : '') + '</small></li>';
       }).join('') + '</ol></details>' +
-      '<div class="acts">' + (active ? '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(wa) + '">' + tr('صيفط ليه التتبع') + '</a><a class="btn" href="tel:' + esc(tel) + '">' + tr('عيط ليه') + '</a>' : '') + AGAIN() + '</div>' +
+      '<div class="acts">' + (active ? '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(wa) + '">' + tr('صيفط ليه التتبع') + '</a><a class="btn" href="tel:' + esc(tel) + '">' + tr('عيط ليه') + '</a>' : p.phone ? '<a class="btn wa again" target="_blank" rel="noopener" href="' + esc(talk) + '">' + tr('هضر معاه') + '</a>' : '') + AGAIN() + '</div>' +
       '<div class="links"><a target="_blank" rel="noopener" href="' + esc(clientPage(p)) + '">' + tr('صفحة الكليان') + '</a><button data-copy-page>' + tr('كوبي الرابط') + '</button>' + (p.status === 'created' ? '<button data-label>' + tr('التيكيت (PDF)') + '</button>' : '') + '</div></article>';
   }
 
@@ -1292,8 +1311,7 @@
 
   function failedCard(c) {
     var p = track.parcels.find(function (x) { return x.ref === c.ref; }) || {}, open = c.status === 'open', active = open || c.status === 'action_taken';
-    var phone = p.phone || '', intl = phone.replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '212');
-    var wa = 'https://wa.me/' + intl + '?text=' + encodeURIComponent('السلام عليكم ' + c.name + '، معاك ShriShop. الليفرور حاول يوصل ليك الطلب ديالك وما توصلش. فوقاش يناسبك يعاود يجي؟');
+    var phone = p.phone || '', wa = waTo(phone, c.name, active ? ASK.attempt_failed : ASK[c.status === 'resolved_delivered' ? 'delivered' : 'other']);
     var line = function (tone, text) { return '<div class="ship ' + tone + '"><span>' + text + '</span></div>'; };
     var state = '';
     if (c.todo && c.hours_left != null) state = line(c.hours_left < 12 ? 'bad' : 'none', c.hours_left > 0 ? tr('باقي ليك باش تقرر:') + ' ' + c.hours_left + ' ' + tr('ساعة') : tr('الوقت سالا باش تقرر'));
@@ -1302,7 +1320,7 @@
     if (open && c.proposed_address) state += line('none', tr('الكليان اقترح عنوان آخر:') + ' ' + esc(c.proposed_address) + (c.proposed_city ? tr('،') + ' ' + esc(c.proposed_city) : '') + '. ' + tr('تأكد معاه قبل.'));
     return '<article class="order parcel" data-case="' + esc(c.id) + '">' +
       '<div class="top"><span><bdi dir="ltr">' + esc(p.order_ref || c.ref) + '</bdi></span><span>' + esc(CARRIERS[p.carrier] || p.carrier || '') + '</span></div>' +
-      '<div class="who"><div><h2>' + esc(c.name) + '</h2><p>' + esc(c.city) + '</p><p><bdi dir="ltr">' + esc(phone) + '</bdi></p></div>' +
+      '<div class="who"><div><h2>' + esc(c.name) + '</h2><p>' + esc(c.city) + '</p>' + telLink(phone, wa) + '</div>' +
       '<div class="sum"><b>' + esc(Number(c.cod || 0)) + ' ' + tr('درهم') + '</b><bdi dir="ltr">' + esc(c.ref) + '</bdi></div></div>' +
       '<div class="ship ' + (c.todo ? 'bad' : 'none') + '"><b>' + esc(tr(REASONS[c.reason] || c.reason)) + '</b><span>' + (c.attempt ? tr('المحاولة رقم') + ' ' + esc(c.attempt) : '') + '</span></div>' + state +
       (active && phone ? '<div class="acts"><a class="btn wa" target="_blank" rel="noopener" href="' + esc(wa) + '">' + tr('هضر معاه') + '</a><a class="btn" href="tel:' + esc(phone.replace(/[^\d+]/g, '')) + '">' + tr('عيط ليه') + '</a></div>' : '') +
