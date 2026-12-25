@@ -96,6 +96,8 @@
     .buy .btn { flex: 1 1 220px; max-width: 340px; }
     .price { font-weight: 800; font-size: 44px; line-height: 1.1; white-space: nowrap; }
     .price small { font-size: 19px; }
+    .was { color: var(--soft); font-weight: 500; text-decoration-thickness: 2px; }
+    .price .was { font-size: 27px; margin-inline-end: 4px; }
     .offer { margin-top: 20px; padding: 14px 18px 16px; max-width: 420px; border-radius: 20px; background: #fff; border: 1.5px solid #f3c6d3; text-align: center; }
     .offer p { font-weight: 700; font-size: 15px; }
     .offer .then { margin-top: 10px; font-weight: 500; font-size: 14px; color: var(--soft); }
@@ -236,7 +238,7 @@
         <h1 data-fr="Chaleur et massage, dans une seule ceinture">الدفا والمساج فحزام واحد</h1>
         <p class="lead" data-fr="Il réchauffe le ventre et le dos, avec un massage léger. Vous le mettez et vous vous reposez.">كيدفي ليك الكرش والضهر، وكيدير ليك مساج خفيف. لبسيه وارتاحي.</p>
         <div class="buy" id="top-buy">
-          <div class="price"><bdi>129</bdi> <small data-fr="DH">درهم</small></div>
+          <div class="price"><del class="was" hidden>149</del> <bdi>129</bdi> <small data-fr="DH">درهم</small></div>
           <a class="btn" href="#order" data-fr="Commander">طلبي ديالك دابا</a>
         </div>
         <div class="offer" hidden>
@@ -302,7 +304,7 @@
         <fieldset>
           <legend class="note" style="margin:0 auto 12px" data-fr="Combien en voulez-vous ?">شحال بغيتي؟</legend>
           <div class="packs">
-            <label><input type="radio" name="pack" value="1" checked><span class="pic"><img src="/assets/hizam/belt-small.webp" width="1400" height="780" alt=""></span><span data-fr="Une ceinture">حزام واحد</span><strong data-dh="129"></strong></label>
+            <label><input type="radio" name="pack" value="1" checked><span class="pic"><img src="/assets/hizam/belt-small.webp" width="1400" height="780" alt=""></span><span data-fr="Une ceinture">حزام واحد</span><del class="was" hidden>149</del><strong data-dh="129"></strong></label>
             <label><input type="radio" name="pack" value="2"><span class="pic two"><img src="/assets/hizam/belt-small.webp" width="1400" height="780" alt=""><img src="/assets/hizam/belt-small.webp" width="1400" height="780" alt=""></span><span data-fr="Deux : une pour votre sœur">جوج، وفرحي ختك</span><strong data-dh="249"></strong></label>
           </div>
         </fieldset>
@@ -496,7 +498,7 @@
   var FIRST_PRICE = 129, loadedAt = Date.now(), ticking;
   function endOffer() {
     PRICES = window.offer.after;
-    all('.offer').forEach(function (el) { el.hidden = true; });
+    all('.offer, .was').forEach(function (el) { el.hidden = true; });
     bindings.forEach(function (b) { [2, 3].forEach(function (i) { b[i] = String(b[i]).replace(FIRST_PRICE, PRICES[1]); }); });
     all('[data-dh="' + FIRST_PRICE + '"]').forEach(function (el) { el.setAttribute('data-dh', PRICES[1]); });
     all('.price bdi').forEach(function (el) { el.textContent = PRICES[1]; });
@@ -507,7 +509,7 @@
     if (s <= 0) { clearInterval(ticking); return endOffer(); }
     var v = { d: Math.floor(s / 86400), h: Math.floor(s / 3600) % 24, m: Math.floor(s / 60) % 60, s: s % 60 };
     all('[data-u]').forEach(function (el) { var u = el.getAttribute('data-u'); el.textContent = u === 'd' ? v.d : ('0' + v[u]).slice(-2); });
-    all('.offer').forEach(function (el) { el.hidden = false; });
+    all('.offer, .was').forEach(function (el) { el.hidden = false; });
   }
   setLang(window.pageLang);
   ticking = setInterval(tick, 1000); tick();
