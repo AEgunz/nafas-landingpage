@@ -487,7 +487,7 @@
     "طلب التحويل تصيفط لـ Shiplayer.": "Transfer request sent to Shiplayer.",
     "طلب التحويل عند Shiplayer، كنتسناو الجواب.": "Transfer request sent, waiting for Shiplayer to reply.",
     "Shiplayer جاوبوك على طلب التحويل. شوف الجواب فـ Réclamations عندهم.": "Shiplayer replied to your transfer request. Read it under Claims on their site.",
-    "كيصيفط رسالة لـ Shiplayer باش يحولو ليك اللي واجد ويطالبو شركة التوصيل باللي باقي. غتشوف الرسالة قبل ما تمشي.": "Sends Shiplayer a message asking them to transfer what is ready and to chase the carrier for the rest. You see the message before it goes.",
+    "كيصيفط رسالة لـ Shiplayer باش يحولو ليك فلوسك كاملين. غتشوف الرسالة قبل ما تمشي.": "Sends Shiplayer a message asking them to transfer all your money. You see the message before it goes.",
     "ما باقي ليك حتى درهم عندهم.": "They do not owe you any money.",
     "كاين طلب تحويل محلول من قبل.": "There is already an open transfer request.",
     "كتب الطلب قبل ما تصيفطو.": "Write the request before sending it.",
@@ -1120,40 +1120,28 @@
   var PAYOUT = {}; // demande de l'argent qui reste à recevoir
   var PAY = {
     ar: {
-      hello: 'السلام عليكم،', thanks: 'شكرا،', cur: 'درهم', more: 'وطرود أخرى: {n}', other: 'تعديلات',
-      ask: 'أنا تاجر عندكم في Shiplayer (متجر ShriShop). المبلغ الباقي لي من الدفع عند الاستلام (COD) للطرود التي تم توصيلها هو {n}.',
-      want: 'المرجو تحويل المبلغ الجاهز إلى الحساب البنكي المسجل في حسابي عندكم، ومطالبة شركات التوصيل بالباقي، وإخباري بتاريخ كل تحويل.',
-      st: { received: 'توصلتم به', preparing: 'التحويل قيد التحضير', late: 'متأخر عند شركة التوصيل', carrier: 'عند شركة التوصيل' }
+      hello: 'السلام عليكم،', thanks: 'شكرا جزيلا على تعاونكم،', cur: 'درهم', more: 'وطرود أخرى: {n}', other: 'تعديلات', list: 'مراجع الطرود المعنية:',
+      ask: 'أنا تاجر عندكم في Shiplayer (متجر ShriShop). أطلب منكم من فضلكم تحويل كامل مستحقاتي من الدفع عند الاستلام (COD)، وقدرها {n}، إلى الحساب البنكي المسجل في حسابي عندكم.',
+      when: 'المرجو إخباري بتاريخ التحويل.'
     },
     fr: {
-      hello: 'Bonjour,', thanks: 'Merci,', cur: 'DH', more: 'et {n} autres colis', other: 'Ajustements',
-      ask: 'Je suis marchand sur Shiplayer (boutique ShriShop). Il me reste à recevoir {n} de paiements à la livraison (COD) pour des colis déjà livrés.',
-      want: 'Pouvez-vous virer ce qui est prêt sur le compte bancaire enregistré dans mon espace, relancer les transporteurs pour le reste et m\'indiquer la date de chaque virement ?',
-      st: { received: 'Déjà reçu par Shiplayer', preparing: 'Virement en préparation', late: 'En retard chez le transporteur', carrier: 'Chez le transporteur' }
+      hello: 'Bonjour,', thanks: 'Merci beaucoup pour votre aide,', cur: 'DH', more: 'et {n} autres colis', other: 'Ajustements', list: 'Références des colis concernés :',
+      ask: 'Je suis marchand sur Shiplayer (boutique ShriShop). Je vous prie de bien vouloir virer la totalité de l\'argent qui me revient (COD), soit {n}, sur le compte bancaire enregistré dans mon espace.',
+      when: 'Pourriez-vous m\'indiquer la date du virement ?'
     },
     en: {
-      hello: 'Hello,', thanks: 'Thank you,', cur: 'MAD', more: 'and {n} more parcels', other: 'Adjustments',
-      ask: 'I am a merchant on Shiplayer (shop: ShriShop). I still have {n} of cash on delivery (COD) money to receive for parcels already delivered.',
-      want: 'Could you please transfer what is ready to the bank account registered in my account, follow up with the carriers for the rest, and tell me the date of each transfer?',
-      st: { received: 'Already received by Shiplayer', preparing: 'Transfer being prepared', late: 'Late at the carrier', carrier: 'With the carrier' }
+      hello: 'Hello,', thanks: 'Thank you very much for your help,', cur: 'MAD', more: 'and {n} more parcels', other: 'Adjustments', list: 'References of the parcels concerned:',
+      ask: 'I am a merchant on Shiplayer (shop: ShriShop). Could you please transfer all the cash on delivery (COD) money owed to me, {n}, to the bank account registered in my account?',
+      when: 'Could you please tell me the date of the transfer?'
     }
   };
-  var PAY_STAGES = [['received', ['received']], ['preparing', ['preparing']], ['late', ['late', 'disputed', 'short_paid']]];
   function total(list) { return list.reduce(function (n, p) { return n + p.net; }, 0); }
   function payoutText(l) {
-    var t = PAY[l], sum = function (n) { return amount(n) + ' ' + t.cur; }, lines = [], left = 40, known = [];
-    var stage = function (key, list) {
-      if (!list.length) return;
-      lines.push('', t.st[key] + ' (' + sum(total(list)) + ') :');
-      list.slice(0, left).forEach(function (p) { lines.push('- ' + p.ref + ' : ' + sum(p.net)); });
-      if (list.length > left) lines.push('- ' + t.more.replace('{n}', list.length - left));
-      left = Math.max(0, left - list.length);
-    };
-    PAY_STAGES.forEach(function (g) { known = known.concat(g[1]); stage(g[0], money.parcels.filter(function (p) { return g[1].includes(p.state); })); });
-    stage('carrier', money.parcels.filter(function (p) { return !known.includes(p.state); }));
-    var other = money.remaining - total(money.parcels);
-    if (Math.abs(other) >= 0.01) lines.push('', t.other + ' : ' + sum(other));
-    return [t.hello, '', t.ask.replace('{n}', sum(money.remaining)), '', t.want].concat(lines, ['', t.thanks, 'ShriShop']).join('\n');
+    var t = PAY[l], list = money.parcels, sum = function (n) { return amount(n) + ' ' + t.cur; };
+    var lines = list.slice(0, 40).map(function (p) { return '- ' + p.ref + ' : ' + sum(p.net); }), other = money.remaining - total(list);
+    if (list.length > 40) lines.push('- ' + t.more.replace('{n}', list.length - 40));
+    if (Math.abs(other) >= 0.01) lines.push('- ' + t.other + ' : ' + sum(other));
+    return [t.hello, '', t.ask.replace('{n}', sum(money.remaining)), '', t.list].concat(lines, ['', t.when, '', t.thanks, 'ShriShop']).join('\n');
   }
   function renderPayout() {
     var q = money && money.request;
@@ -1161,7 +1149,7 @@
     if ($('m-payout').hidden) return;
     $('m-payout').innerHTML = q ? '<div class="ship"><span>' + tr(q.unread ? 'Shiplayer جاوبوك على طلب التحويل. شوف الجواب فـ Réclamations عندهم.' : 'طلب التحويل عند Shiplayer، كنتسناو الجواب.') + '</span></div>' :
       '<button class="btn main"><span>' + tr('طالب بفلوسي:') + ' ' + dh(money.remaining) + '</span></button>' +
-      '<p class="hint">' + tr('كيصيفط رسالة لـ Shiplayer باش يحولو ليك اللي واجد ويطالبو شركة التوصيل باللي باقي. غتشوف الرسالة قبل ما تمشي.') + '</p>';
+      '<p class="hint">' + tr('كيصيفط رسالة لـ Shiplayer باش يحولو ليك فلوسك كاملين. غتشوف الرسالة قبل ما تمشي.') + '</p>';
   }
   $('m-payout').addEventListener('click', function (e) { if (e.target.closest('button')) openReport(PAYOUT); });
   function dmy(d) { return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); }
