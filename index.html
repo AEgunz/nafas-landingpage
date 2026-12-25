@@ -99,12 +99,11 @@
     .hero { background: var(--sky); padding-block: 0 44px; }
     .hero .wrap { display: grid; gap: 26px; }
     .hero-pic { position: relative; margin-inline: -20px; }
-    .slide img { width: 100%; height: min(80vw, 36vh); min-height: 250px; object-fit: cover; object-position: 50% 45%; }
+    .slide img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
     /* Diaporama : le mug, puis les deux packs */
     .slides { position: relative; overflow: hidden; touch-action: pan-y; }
     .slide { opacity: 0; transition: opacity .6s; }
     .slide + .slide { position: absolute; inset: 0; }
-    .slide + .slide img { object-position: 50% 62%; }
     .slide.on { opacity: 1; }
     /* Les trois offres avec leur prix, toujours visibles ; un clic montre la photo */
     .offers { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: -14px 12px 0; }
@@ -163,6 +162,8 @@
     figure { flex: 0 0 72%; scroll-snap-align: start; }
     figure img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 20px; }
     figcaption { margin-top: 10px; font: 600 20px/1.3 var(--display); }
+    /* Sur téléphone, les photos larges gardent leur forme : rien n’est coupé */
+    @media (max-width: 799px) { .pics { align-items: flex-end; } figure.wide { flex-basis: 86%; } figure.wide img { height: auto; aspect-ratio: auto; } }
 
     /* Avis */
     .reviews { background: var(--mint); }
@@ -235,7 +236,6 @@
       .hero { padding-block: 56px; }
       .hero .wrap { grid-template-columns: 1fr 1fr; align-items: center; gap: 56px; }
       .hero-pic { order: 2; margin: 0; }
-      .slide img { height: auto; aspect-ratio: 1; }
       .slides { border-radius: 32px; }
       .offers { margin: -48px 24px 0; gap: 12px; }
       .offers img { width: 76px; height: 76px; }
