@@ -8,7 +8,7 @@ const { WebSocketServer } = require('ws');
 const { Pool } = require('pg');
 const shiplayer = require('./shiplayer');
 const ordersFile = require('./orders-file');
-const { PRODUCTS, productOf, beltOffer, BELT_COOKIE, BELT_PRICES_AFTER } = require('./products');
+const { PRODUCTS, productOf, beltOffer, BELT_COOKIE, BELT_PRICES_AFTER, KEYCHAINS, KEYCHAIN_MAX, keychainTotal } = require('./products');
 const { publicOrders } = require('./public-orders');
 
 const app = express();
@@ -535,9 +535,19 @@ app.post('/api/orders', async (req, res) => {
       else if (requestedQuantity === 3) price = 200;
       else price = 200 + (requestedQuantity - 3) * 65;
 
+      // Keychains go first in the instructions, so the admin page shows them with the order.
+      const wanted = req.body.keychains || {};
+      const counts = Object.keys(KEYCHAINS).map(k => [k, Number(wanted[k] || 0)]);
+      const keychainCount = counts.reduce((sum, [, n]) => sum + n, 0);
+      if (counts.some(([, n]) => !Number.isInteger(n) || n < 0 || n > KEYCHAIN_MAX)) {
+        return res.status(400).json({ success: false, message: 'عدد البورت كلي غير صالح.' });
+      }
+      price += keychainTotal(keychainCount, requestedQuantity);
+      const keychainText = counts.filter(([, n]) => n).map(([k, n]) => `${KEYCHAINS[k]} × ${n}`).join('، ');
+
       orderQty = requestedQuantity;
       orderNotes = `[MUG_ORDER]\n${JSON.stringify({
-        instructions
+        instructions: [keychainText && `بورت كلي: ${keychainText}`, instructions].filter(Boolean).join('\n')
       })}`;
     }
 

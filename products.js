@@ -10,6 +10,11 @@ function productOf(order) {
   return String((order && order.notes) || '').startsWith(PRODUCTS.belt.tag) ? 'belt' : 'mug';
 }
 
+// Porte-clés vendus avec les mugs : 50 DH pièce ; dès 2 mugs + 2 porte-clés, 10 DH de moins sur chaque paire en plus. Mêmes prix dans mugs.html.
+const KEYCHAIN_MAX = 10; // par modèle
+const keychainTotal = (n, mugs) => n * 50 - Math.max(0, Math.min(n, mugs) - 1) * 10;
+const KEYCHAINS = { heart: 'القلب', round: 'الدائري' };
+
 // Prix affichés sur /hizam : 129 DH la pièce, 249 DH les deux
 const BELT_PRICES = { 1: 129, 2: 249 };
 // Offre de bienvenue : chaque visiteur a 3 jours à partir de sa première visite, puis la pièce passe à 149 DH pour lui.
@@ -26,4 +31,4 @@ function beltOffer(req, now = Date.now()) {
   return { known, first, msLeft, prices: msLeft > 0 ? BELT_PRICES : BELT_PRICES_AFTER };
 }
 
-module.exports = { PRODUCTS, productOf, beltOffer, BELT_COOKIE, BELT_PRICES_AFTER };
+module.exports = { PRODUCTS, productOf, beltOffer, BELT_COOKIE, BELT_PRICES_AFTER, KEYCHAINS, KEYCHAIN_MAX, keychainTotal };

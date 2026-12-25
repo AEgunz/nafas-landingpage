@@ -99,28 +99,56 @@
     .hero { background: var(--sky); padding-block: 0 44px; }
     .hero .wrap { display: grid; gap: 26px; }
     .hero-pic { position: relative; margin-inline: -20px; }
-    .hero-pic img { width: 100%; height: min(86vw, 40vh); min-height: 250px; object-fit: cover; object-position: 50% 45%; }
-    .tag { position: absolute; bottom: -20px; inset-inline-end: 20px; display: grid; place-content: center; width: 92px; height: 92px; border-radius: 50%; background: var(--sun); font: 800 34px/.9 var(--display); text-align: center; transform: rotate(-8deg); }
-    .tag small { font-size: 17px; line-height: 1.1; }
+    .slide img { width: 100%; height: min(80vw, 36vh); min-height: 250px; object-fit: cover; object-position: 50% 45%; }
+    /* Diaporama : le mug, puis les deux packs */
+    .slides { position: relative; overflow: hidden; touch-action: pan-y; }
+    .slide { opacity: 0; transition: opacity .6s; }
+    .slide + .slide { position: absolute; inset: 0; }
+    .slide + .slide img { object-position: 50% 62%; }
+    .slide.on { opacity: 1; }
+    /* Les trois offres avec leur prix, toujours visibles ; un clic montre la photo */
+    .offers { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: -14px 12px 0; }
+    .offers button { display: flex; flex-direction: column; align-items: center; padding: 8px 2px 10px; border: 2px solid var(--line); border-radius: 18px; background: #fff; cursor: pointer; line-height: 1.35; }
+    .offers button[aria-pressed="true"] { border-color: var(--ink); background: var(--sun); }
+    .offers img { width: 60px; height: 60px; min-height: 0; border-radius: 14px; object-fit: cover; margin-bottom: 6px; }
+    .offers span { font-size: clamp(12px, 3.6vw, 15px); white-space: nowrap; }
+    .offers strong { font: 800 21px/1.3 var(--display); white-space: nowrap; }
     h1 { font-size: clamp(42px, 8vw, 76px); line-height: 1.1; }
     .hero p { margin: 10px 0 22px; font-size: 18px; max-width: 32em; }
     .cta { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .cta .wa-link { grid-column: 1 / -1; }
     @media (max-width: 799px) { .cta .btn:not(.wa-link) { padding-inline: 8px; font-size: clamp(15px, 4.4vw, 20px); } }
-    /* Livraison gratuite : le camion roule sur place, c'est la route qui défile */
-    .free { position: relative; display: flex; align-items: center; justify-content: center; gap: 14px; overflow: hidden; padding: 7px 18px 11px; background: var(--ink); color: #fff; font: 800 22px/1.3 var(--display); }
-    .free b { color: var(--sun); }
-    .free::after { content: ""; position: absolute; bottom: 5px; left: -36px; right: -36px; height: 2px; background: repeating-linear-gradient(90deg, #8FB4D6 0 20px, transparent 20px 36px); animation: road .7s linear infinite; }
-    .free svg { width: 50px; height: 32px; flex: none; margin-bottom: -4px; }
-    .free svg g { animation: bump .7s ease-in-out infinite; }
-    [dir="rtl"] .free svg { transform: scaleX(-1); }
-    [dir="rtl"] .free::after { animation-direction: reverse; }
-    .hero .free { margin: 12px 0 16px; padding: 7px 14px 13px; border-radius: 16px; color: #fff; font-size: clamp(20px, 6.2vw, 28px); white-space: nowrap; }
-    .hero .free svg { width: clamp(50px, 15vw, 68px); height: auto; }
-    .hero .free::after { bottom: 6px; }
-    form .free { width: fit-content; margin: 0 auto; padding-inline: 26px; border-radius: 18px; }
-    @keyframes road { to { transform: translateX(-36px); } }
-    @keyframes bump { 50% { transform: translateY(-1.5px); } }
+    /* Livraison gratuite, paiement à la réception, design offert */
+    .perks { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 16px 0 18px; padding: 14px 0; border-radius: 18px; background: #fff; }
+    .perks li { display: flex; flex-direction: column; align-items: center; padding: 0 6px; text-align: center; }
+    .perks li + li { border-inline-start: 1px solid var(--line); }
+    .perks svg { width: 30px; height: 30px; margin-bottom: 6px; color: var(--blue); }
+    .perks b { font: 800 clamp(14px, 4.1vw, 17px)/1.25 var(--display); text-wrap: balance; }
+    .perks small { margin-top: 3px; font-size: 12px; line-height: 1.4; color: var(--soft); }
+    .ship { display: flex; align-items: center; gap: 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .ship svg { width: 26px; height: 26px; flex: none; color: var(--blue); }
+    .ship b { margin-inline-start: auto; font: 800 20px/1.3 var(--display); color: var(--wa); }
+
+    /* Packs mug + porte-clés */
+    .duo { display: grid; gap: 20px; }
+    .duo-intro { margin: -16px 0 26px; color: var(--soft); max-width: 36em; }
+    .duo article { display: flex; flex-direction: column; border-radius: 28px; overflow: hidden; background: var(--c); color: #fff; }
+    .duo video { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--c); }
+    .duo .txt { display: flex; flex-direction: column; flex: 1; padding: 18px 20px 20px; }
+    .duo h3 { font-size: 28px; }
+    .duo p { margin: 4px 0 16px; }
+    .duo .buy { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: auto; }
+    .duo .buy strong { font: 800 30px/1.2 var(--display); white-space: nowrap; }
+    .duo .btn { min-height: 52px; padding: 6px 22px; }
+    .keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .key { display: flex; flex-direction: column; align-items: center; padding: 14px 0 12px; border: 2px solid var(--line); border-radius: 18px; line-height: 1.35; }
+    .key.on { border-color: var(--blue); background: var(--sky); }
+    .key img { width: 84px; height: 84px; border-radius: 18px; margin-bottom: 8px; cursor: pointer; }
+    .step { display: flex; align-items: center; gap: 2px; margin-top: 8px; }
+    .step button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--ink); color: #fff; font: 800 24px/1 var(--display); cursor: pointer; }
+    .step button:disabled { background: var(--line); cursor: default; }
+    .step output { min-width: clamp(20px, 8vw, 34px); text-align: center; font: 800 24px/1 var(--display); }
+    .hint { margin-top: 10px; font-size: 15px; color: var(--soft); text-align: center; }
 
     /* Étapes */
     .steps { list-style: none; padding: 0; display: grid; gap: 32px; }
@@ -207,11 +235,13 @@
       .hero { padding-block: 56px; }
       .hero .wrap { grid-template-columns: 1fr 1fr; align-items: center; gap: 56px; }
       .hero-pic { order: 2; margin: 0; }
-      .hero-pic img { height: auto; aspect-ratio: 1; border-radius: 32px; }
-      .tag { width: 128px; height: 128px; font-size: 48px; bottom: -22px; inset-inline-end: -8px; }
-      .tag small { font-size: 22px; }
+      .slide img { height: auto; aspect-ratio: 1; }
+      .slides { border-radius: 32px; }
+      .offers { margin: -48px 24px 0; gap: 12px; }
+      .offers img { width: 76px; height: 76px; }
       .cta { display: flex; flex-wrap: wrap; }
       .steps { grid-template-columns: repeat(3, 1fr); gap: 28px; }
+      .duo { grid-template-columns: 1fr 1fr; gap: 28px; }
       .pics { display: grid; grid-template-columns: repeat(6, 1fr); gap: 28px 20px; overflow: visible; margin: 0; padding: 0; }
       figure { grid-column: span 2; }
       figure.wide { grid-column: span 3; }
@@ -255,6 +285,9 @@
     <ellipse cx="49" cy="16" rx="35" ry="6" fill="#7A4A2B"/>
     <use href="#pic" x="19" y="35" width="58" height="58"/>
   </symbol>
+  <symbol id="truck" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 6.500h11.500v10H2.500zM14 10h4l3.500 3.500v3H14z"/><circle cx="7" cy="17.500" r="2"/><circle cx="17.500" cy="17.500" r="2"/></g></symbol>
+  <symbol id="cash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><rect x="2.500" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.800"/><path d="M6 9.500v5M18 9.500v5"/></g></symbol>
+  <symbol id="brush" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8 18.500zM14.500 6l3 3"/></g></symbol>
   <symbol id="wa" viewBox="0 0 24 24">
     <path d="M12 2.500a9.500 9.500 0 0 0-8.200 14.300L2.500 21.500l4.800-1.300A9.500 9.500 0 1 0 12 2.500Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
     <path d="M8.900 7.300c-.6 0-1.500.8-1.500 2.100 0 3 4.200 7.200 7.200 7.200 1.300 0 2.100-.9 2.100-1.500 0-.4-2-1.500-2.400-1.500s-.9 1.100-1.300 1.100c-.7 0-3.100-2.400-3.100-3.100 0-.4 1.100-.9 1.100-1.300S9.400 7.300 8.900 7.300Z" fill="currentColor"/>
@@ -275,12 +308,24 @@
   <section class="hero">
     <div class="wrap">
       <div class="hero-pic">
-        <img src="/assets/mugs/art-duo.webp" width="900" height="900" fetchpriority="high" alt="جوج كيسان: واحد فيه تصويرة ديال العائلة وواحد فيه كوبل" data-fr-alt="Deux mugs : une photo de famille et une photo de couple">
-        <div class="tag"><span>80</span><small data-fr="DH">درهم</small></div>
+        <div class="slides" id="slides">
+          <div class="slide on"><img src="/assets/mugs/art-duo.webp" width="900" height="900" fetchpriority="high" alt="جوج كيسان: واحد فيه تصويرة ديال العائلة وواحد فيه كوبل" data-fr-alt="Deux mugs : une photo de famille et une photo de couple"></div>
+          <div class="slide"><img src="/assets/mugs/packs/hero-qalb-1.webp" width="900" height="900" alt="كاس وبورت كلي على شكل قلب" data-fr-alt="Mug et porte-clés en forme de cœur"></div>
+          <div class="slide"><img src="/assets/mugs/packs/hero-daira-1.webp" width="900" height="900" alt="كاس وبورت كلي دائري كيدور" data-fr-alt="Mug et porte-clés rond qui tourne"></div>
+        </div>
+        <div class="offers">
+          <button type="button"><img src="/assets/mugs/art-duo.webp" width="260" height="260" alt=""><span data-fr="Mug seul">غير الكاس</span><strong data-dh="80"></strong></button>
+          <button type="button"><img src="/assets/mugs/packs/qalb-1.webp" width="260" height="260" alt=""><span data-fr="Mug + cœur">الكاس + القلب</span><strong data-pack-price></strong></button>
+          <button type="button"><img src="/assets/mugs/packs/daira-1.webp" width="260" height="260" alt=""><span data-fr="Mug + rond">الكاس + الدائري</span><strong data-pack-price></strong></button>
+        </div>
       </div>
       <div>
-        <h1 data-fr="Votre photo sur un mug">تصويرتك فوق الكاس</h1>
-        <p class="free"><span><span data-fr="Livraison">التوصيل</span> <b data-fr="gratuite">بالمجان</b></span><svg viewBox="0 0 50 32" aria-hidden="true"><g><rect x="1" y="3" width="29" height="21" rx="3" fill="#FFCB2E"/><path d="M32 9h8.500a3 3 0 0 1 2.500 1.400l5 7.600a3 3 0 0 1 .5 1.600V24H32Z" fill="#fff"/><path d="M36 12.500h4.200l3.600 5.500H36Z" fill="#0A6EBD"/><path d="M15.500 18.500l-5-5a3 3 0 0 1 5-3.300 3 3 0 0 1 5 3.300Z" fill="#0B2A4A"/></g><circle cx="11" cy="25" r="5" fill="#fff"/><circle cx="11" cy="25" r="2" fill="#0B2A4A"/><circle cx="39" cy="25" r="5" fill="#FFCB2E"/><circle cx="39" cy="25" r="2" fill="#0B2A4A"/></svg></p>
+        <h1 data-fr="Votre photo sur un mug et un porte-clés">تصويرتك فوق الكاس والبورت كلي</h1>
+        <ul class="perks">
+          <li><svg aria-hidden="true"><use href="#truck"/></svg><b data-fr="Livraison gratuite">التوصيل بالمجان</b><small data-fr="Partout au Maroc">لجميع المدن</small></li>
+          <li><svg aria-hidden="true"><use href="#cash"/></svg><b data-fr="Paiement à la livraison">الخلاص عند الاستلام</b><small data-fr="Rien à payer avant">ما كتخلص والو دابا</small></li>
+          <li><svg aria-hidden="true"><use href="#brush"/></svg><b data-fr="Design offert">الديزاين فابور</b><small data-fr="Validé avec vous">كنوريوه ليك قبل</small></li>
+        </ul>
         <p data-fr="Envoyez-nous votre photo. On prépare le design gratuitement et on livre chez vous. Vous payez à la réception.">صيفط لينا تصويرتك. نصاوبو ليك الديزاين فابور، ونوصلو ليك الكاس حتى للدار. كتخلص ملي يوصلك.</p>
         <div class="cta">
           <a class="btn" href="#order" data-fr="Commander mon mug">طلب الكاس ديالك</a>
@@ -291,7 +336,32 @@
     </div>
   </section>
 
-  <section>
+  <section id="packs">
+    <div class="wrap">
+      <h2 data-fr="Nouveau : le mug et son porte-clés">جديد: الكاس ومعاه البورت كلي</h2>
+      <p class="duo-intro" data-fr="Le même style sur le mug et sur le porte-clés. Choisissez la forme, on s'occupe du design.">نفس الستيل فوق الكاس وفوق البورت كلي. ختار الشكل، والديزاين علينا.</p>
+      <div class="duo">
+        <article style="--c:#C23A54">
+          <video muted loop playsinline preload="none" poster="/assets/mugs/packs/kas-qalb-1.webp" data-src="/assets/mugs/packs/kas-qalb-1.mp4" aria-label="كاس وبورت كلي على شكل قلب" data-fr-label="Mug et porte-clés en forme de cœur"></video>
+          <div class="txt">
+            <h3 data-fr="Mug + cœur">الكاس + القلب</h3>
+            <p data-fr="Votre design devant, métal brillant derrière.">الديزاين ديالك من القدام، وميتال كيلمع من اللور.</p>
+            <div class="buy"><strong data-pack-price></strong><a class="btn" href="#order" data-key="heart" data-fr="Je le veux">بغيت هادا</a></div>
+          </div>
+        </article>
+        <article style="--c:#176A6E">
+          <video muted loop playsinline preload="none" poster="/assets/mugs/packs/kas-daira-1.webp" data-src="/assets/mugs/packs/kas-daira-1.mp4" aria-label="كاس وبورت كلي دائري كيدور" data-fr-label="Mug et porte-clés rond qui tourne"></video>
+          <div class="txt">
+            <h3 data-fr="Mug + rond">الكاس + الدائري</h3>
+            <p data-fr="Il tourne : un design de chaque côté.">كيدور وفيه جوج وجوه: ديزاين فكل جهة.</p>
+            <div class="buy"><strong data-pack-price></strong><a class="btn" href="#order" data-key="round" data-fr="Je le veux">بغيت هادا</a></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:0">
     <div class="wrap">
       <h2 data-fr="Comment ça marche ?">كيفاش كتخدم؟</h2>
       <ol class="steps">
@@ -383,6 +453,31 @@
           <a class="more" href="#bulk" data-fr="Il vous en faut plus ?">بغيتي كثر؟</a>
         </fieldset>
 
+        <fieldset>
+          <legend data-fr="Avec un porte-clés ?">بغيتي معاه بورت كلي؟</legend>
+          <div class="keys">
+            <div class="key" data-card="heart">
+              <img src="/assets/mugs/packs/qalb-1.webp" width="260" height="260" alt="">
+              <span data-fr="Cœur">القلب</span>
+              <div class="step">
+                <button type="button" data-step="-1" aria-label="نقص" data-fr-label="Enlever">−</button>
+                <output>0</output>
+                <button type="button" data-step="1" aria-label="زيد" data-fr-label="Ajouter">+</button>
+              </div>
+            </div>
+            <div class="key" data-card="round">
+              <img src="/assets/mugs/packs/daira-1.webp" width="260" height="260" alt="">
+              <span data-fr="Rond">الدائري</span>
+              <div class="step">
+                <button type="button" data-step="-1" aria-label="نقص" data-fr-label="Enlever">−</button>
+                <output>0</output>
+                <button type="button" data-step="1" aria-label="زيد" data-fr-label="Ajouter">+</button>
+              </div>
+            </div>
+          </div>
+          <p class="hint" id="key-hint" aria-live="polite"></p>
+        </fieldset>
+
         <div class="fields">
           <label class="f"><span data-fr="Votre nom">السمية</span>
             <input id="name" autocomplete="name" placeholder="السمية والكنية" data-fr-placeholder="Nom et prénom"></label>
@@ -395,7 +490,7 @@
         </div>
 
         <p class="err" id="err" role="alert"></p>
-        <p class="free"><span><span data-fr="Livraison">التوصيل</span> <b data-fr="gratuite">بالمجان</b></span><svg viewBox="0 0 50 32" aria-hidden="true"><g><rect x="1" y="3" width="29" height="21" rx="3" fill="#FFCB2E"/><path d="M32 9h8.500a3 3 0 0 1 2.500 1.400l5 7.600a3 3 0 0 1 .5 1.600V24H32Z" fill="#fff"/><path d="M36 12.500h4.200l3.600 5.500H36Z" fill="#0A6EBD"/><path d="M15.500 18.500l-5-5a3 3 0 0 1 5-3.300 3 3 0 0 1 5 3.300Z" fill="#0B2A4A"/></g><circle cx="11" cy="25" r="5" fill="#fff"/><circle cx="11" cy="25" r="2" fill="#0B2A4A"/><circle cx="39" cy="25" r="5" fill="#FFCB2E"/><circle cx="39" cy="25" r="2" fill="#0B2A4A"/></svg></p>
+        <p class="ship"><svg aria-hidden="true"><use href="#truck"/></svg><span data-fr="Livraison partout au Maroc">التوصيل لجميع المدن</span><b data-fr="Gratuite">بالمجان</b></p>
         <button class="btn" id="submit" type="submit"></button>
         <p class="note" data-fr="Rien à payer maintenant. Vous payez à la réception.">ما كتخلص والو دابا. كتخلص ملي يوصلك.</p>
       </form>
@@ -447,38 +542,46 @@
 <script>
 (function () {
   var WHATSAPP = '212693360625';
+  // Porte-clés : mêmes prix que keychainTotal() dans products.js. 50 DH pièce ; dès 2 mugs + 2 porte-clés, 10 DH de moins sur chaque paire en plus.
+  var KEY_FIRST = 50, KEY_NEXT = 40, KEY_MAX = 10;
+  var KEY_NAMES = { ar: { heart: 'القلب', round: 'الدائري' }, fr: { heart: 'cœur', round: 'rond' } };
+  function keyText(k, l) { return ['heart', 'round'].filter(function (n) { return k[n]; }).map(function (n) { return KEY_NAMES[l][n] + ' × ' + k[n]; }).join(l === 'fr' ? ', ' : '، '); }
   var T = {
     ar: {
       title: 'ShriShop | تصويرتك فوق الكاس',
       desc: 'صيفط لينا تصويرتك، نصاوبو ليك الديزاين فابور ونوصلو ليك الكاس حتى للدار. كتخلص ملي يوصلك.',
       dh: function (n) { return n + ' درهم'; },
+      keyFirst: 'البورت كلي بـ50 درهم.', keyMore: 'زيد بورت كلي آخر غير بـ40 درهم، ووفّر 10.', keySaved: function (n) { return 'وفّرتي ' + n + ' درهم فالبورت كلي.'; },
       submit: 'أكد الطلب', sending: 'صبر شوية...',
       fill: 'عمّر هاد الخانة عافاك', phone: 'النمرة ما شي هي هاديك. كتبها بحال: 0600000000',
       fail: 'ما تسجلش الطلب. عاود جرب، ولا كتب لينا فواتساب.',
       hello: 'السلام عليكم، بغيت كاس فيه التصويرة ديالي.',
       bulk: 'السلام عليكم، بغيت الكيسان بالجملة. شحال الثمن؟',
       done: function (o) { return 'شكرا ' + o.name + '! بقات غير حاجة وحدة: صيفط لينا التصويرة فواتساب باش نبداو الديزاين.'; },
-      msg: function (o) { return 'السلام عليكم، درت الكومند رقم ' + o.id + '\nالسمية: ' + o.name + '\nالمدينة: ' + o.city + '\nعدد الكيسان: ' + o.quantity + '\nالمجموع: ' + o.total + ' درهم\n\nها هي التصويرة ديالي:'; }
+      msg: function (o) { return 'السلام عليكم، درت الكومند رقم ' + o.id + '\nالسمية: ' + o.name + '\nالمدينة: ' + o.city + '\nعدد الكيسان: ' + o.quantity + (keyText(o.keys, 'ar') ? '\nالبورت كلي: ' + keyText(o.keys, 'ar') : '') + '\nالمجموع: ' + o.total + ' درهم\n\nها هي التصويرة ديالي:'; }
     },
     fr: {
       title: 'ShriShop | Votre photo sur un mug',
       desc: 'Envoyez votre photo, on prépare le design gratuitement et on livre partout au Maroc. Paiement à la réception.',
       dh: function (n) { return n + ' DH'; },
+      keyFirst: 'Le porte-clés à 50 DH.', keyMore: 'Ajoutez un autre porte-clés à 40 DH seulement : 10 DH de moins.', keySaved: function (n) { return 'Vous économisez ' + n + ' DH sur les porte-clés.'; },
       submit: 'Confirmer', sending: 'Un instant...',
       fill: 'Merci de remplir ce champ', phone: 'Ce numéro semble incorrect. Exemple : 0600000000',
       fail: "La commande n'est pas passée. Réessayez ou écrivez-nous sur WhatsApp.",
       hello: 'Bonjour, je voudrais un mug avec ma photo.',
       bulk: 'Bonjour, je voudrais des mugs en gros. Quel est le prix ?',
       done: function (o) { return 'Merci ' + o.name + ' ! Dernière chose : envoyez votre photo sur WhatsApp pour lancer le design.'; },
-      msg: function (o) { return 'Bonjour, commande n° ' + o.id + '\nNom : ' + o.name + '\nVille : ' + o.city + '\nMugs : ' + o.quantity + '\nTotal : ' + o.total + ' DH\n\nVoici ma photo :'; }
+      msg: function (o) { return 'Bonjour, commande n° ' + o.id + '\nNom : ' + o.name + '\nVille : ' + o.city + '\nMugs : ' + o.quantity + (keyText(o.keys, 'fr') ? '\nPorte-clés : ' + keyText(o.keys, 'fr') : '') + '\nTotal : ' + o.total + ' DH\n\nVoici ma photo :'; }
     }
   };
   var $ = function (id) { return document.getElementById(id); };
   var all = function (s) { return [].slice.call(document.querySelectorAll(s)); };
-  var lang, qty = 1, busy = false, lastOrder = null, errorKey = null;
+  var lang, qty = 1, keys = { heart: 0, round: 0 }, busy = false, lastOrder = null, errorKey = null;
 
   // Mêmes prix que server.js (/api/orders)
-  function price(n) { return n === 1 ? 80 : n === 2 ? 150 : 200; }
+  function price(n) { return (n === 1 ? 80 : n === 2 ? 150 : 200) + keyPrice(keys.heart + keys.round, n); }
+  function keySaved(k, mugs) { return Math.max(0, Math.min(k, mugs) - 1) * (KEY_FIRST - KEY_NEXT); }
+  function keyPrice(k, mugs) { return k * KEY_FIRST - keySaved(k, mugs); }
   function waUrl(text) { return 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(text); }
 
   /* ---------- Avis ---------- */
@@ -547,9 +650,48 @@
   /* ---------- Quantité ---------- */
   function drawQty() {
     all('[name="pack"]').forEach(function (r) { r.checked = Number(r.value) === qty; });
+    var t = T[lang], n = keys.heart + keys.round;
+    all('[data-card]').forEach(function (c) {
+      var k = keys[c.getAttribute('data-card')];
+      c.classList.toggle('on', k > 0);
+      c.querySelector('output').textContent = k;
+      c.querySelector('[data-step="-1"]').disabled = !k;
+      c.querySelector('[data-step="1"]').disabled = k >= KEY_MAX;
+    });
+    $('key-hint').textContent = !n ? t.keyFirst : n < qty ? t.keyMore : keySaved(n, qty) ? t.keySaved(keySaved(n, qty)) : '';
+    all('[data-pack-price]').forEach(function (el) { el.textContent = t.dh(80 + KEY_FIRST); });
     $('submit').textContent = busy ? T[lang].sending : T[lang].submit + ' · ' + T[lang].dh(price(qty));
   }
   all('[name="pack"]').forEach(function (r) { r.addEventListener('change', function () { qty = Number(r.value); drawQty(); }); });
+  function stepKey(name, by) {
+    keys[name] = Math.min(KEY_MAX, Math.max(0, keys[name] + by));
+    drawQty();
+  }
+  all('[data-card]').forEach(function (c) {
+    var name = c.getAttribute('data-card');
+    c.querySelectorAll('[data-step]').forEach(function (b) { b.addEventListener('click', function () { stepKey(name, Number(b.getAttribute('data-step'))); }); });
+    c.querySelector('img').addEventListener('click', function () { if (!keys[name]) stepKey(name, 1); });
+  });
+  all('[data-key]').forEach(function (a) { a.addEventListener('click', function () { var k = a.getAttribute('data-key'); if (!keys[k]) stepKey(k, 1); }); });
+
+  /* ---------- Diaporama ---------- */
+  (function () {
+    var box = $('slides'), slides = all('.slide'), offers = all('.offers button'), now = 0, timer, x0 = null;
+    function show(i) {
+      now = (i + slides.length) % slides.length;
+      slides.forEach(function (s, j) { s.classList.toggle('on', j === now); s.setAttribute('aria-hidden', j !== now); });
+      offers.forEach(function (o, j) { o.setAttribute('aria-pressed', j === now); });
+    }
+    function pick(i) { clearInterval(timer); show(i); } // Le visiteur a la main : on arrête le défilement
+    offers.forEach(function (o, j) { o.addEventListener('click', function () { pick(j); }); });
+    box.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    box.addEventListener('touchend', function (e) {
+      var dx = x0 === null ? 0 : e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 40) pick(now + ((dx < 0) === (document.documentElement.dir !== 'rtl') ? 1 : -1));
+    });
+    show(0);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(function () { if (!document.hidden) show(now + 1); }, 3500);
+  })();
 
   /* ---------- Commande ---------- */
   // Accepte 06 12..., +212 6..., 00212 6... et les chiffres arabes. Renvoie 0XXXXXXXXX ou null.
@@ -571,7 +713,7 @@
   $('form').addEventListener('submit', async function (e) {
     e.preventDefault();
     if (busy) return;
-    var o = { quantity: qty, total: price(qty) }, ids = ['name', 'phone', 'city', 'address'];
+    var o = { quantity: qty, total: price(qty), keys: { heart: keys.heart, round: keys.round } }, ids = ['name', 'phone', 'city', 'address'];
     for (var i = 0; i < ids.length; i++) {
       o[ids[i]] = $(ids[i]).value.trim();
       if (!o[ids[i]]) return showError('fill', $(ids[i]));
@@ -583,17 +725,17 @@
       var res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productType: 'custom_mug', name: o.name, phone: o.phone, city: o.city, address: o.address, quantity: o.quantity })
+        body: JSON.stringify({ productType: 'custom_mug', name: o.name, phone: o.phone, city: o.city, address: o.address, quantity: o.quantity, keychains: o.keys })
       });
       var data = await res.json();
       if (!res.ok) throw new Error('HTTP ' + res.status);
       o.id = data.orderId;
       lastOrder = o;
-      fbq('track', 'Purchase', { content_name: 'Mugs Personnalisés', value: o.total, currency: 'MAD' });
+      fbq('track', 'Purchase', { content_name: o.keys.heart + o.keys.round ? 'Pack mug + porte-clés' : 'Mugs Personnalisés', value: o.total, currency: 'MAD' });
       fbq('track', 'Lead');
       fillDone();
       $('done').showModal();
-      $('form').reset(); qty = 1;
+      $('form').reset(); qty = 1; keys = { heart: 0, round: 0 };
     } catch (err) {
       console.error('Order failed:', err);
       showError('fail');
@@ -618,6 +760,19 @@
     });
     watcher.observe(document.querySelector('.cta'));
     watcher.observe($('order'));
+  }
+
+  // Les vidéos des packs ne se chargent et ne tournent que lorsqu'elles sont à l'écran
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var player = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        var v = en.target;
+        if (!en.isIntersecting) return v.pause();
+        if (!v.src) v.src = v.getAttribute('data-src');
+        var p = v.play(); if (p) p.catch(function () {});
+      });
+    }, { threshold: .25 });
+    all('.duo video').forEach(function (v) { player.observe(v); });
   }
 
   setLang(window.pageLang);
