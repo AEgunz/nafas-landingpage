@@ -256,13 +256,12 @@ function payoutClaim(res) {
 
 async function requestPayout(body) {
   moneyCache = null;
-  // Seul l'argent déjà arrivé chez Shiplayer peut être viré
-  const ready = (await money()).parcels.filter(p => p.state === 'received').reduce((n, p) => n + p.net, 0);
-  if (!(ready > 0)) throw new Error('ما كاين حتى درهم واجد للتحويل دابا.');
+  const { remaining } = await money();
+  if (!(remaining > 0)) throw new Error('ما باقي ليك حتى درهم عندهم.');
   const res = await call('/claims');
   if (!res.ok) throw new Error(explain(res));
   if (payoutClaim(res)) throw new Error('كاين طلب تحويل محلول من قبل.');
-  const sent = await call('/claims', 'POST', { category: 'money', subject: `${PAYOUT} : ${ready.toFixed(2)} DH`, body, shiplayer_ref: null });
+  const sent = await call('/claims', 'POST', { category: 'money', subject: `${PAYOUT} : ${remaining.toFixed(2)} DH`, body, shiplayer_ref: null });
   if (!sent.ok) throw new Error(explain(sent));
   moneyCache = null;
 }
