@@ -3,16 +3,20 @@
 // kg = poids d'une pièce emballée ; fragile = option cochée par défaut chez Shiplayer.
 const PRODUCTS = {
   mug: { tag: '[MUG_ORDER]', contents: 'Mug personnalisé', unit: { ar: 'كاس', en: 'mugs' }, kg: 0.5, fragile: true },
+  key: { tag: '[KEY_ORDER]', contents: 'Porte-clés personnalisé', unit: { ar: 'بورت كلي', en: 'keychains' }, kg: 0.1, fragile: false }, // porte-clés vendu sans mug
   belt: { tag: '[BELT_ORDER]', contents: 'Ceinture chauffante et massage', unit: { ar: 'حزام', en: 'belts' }, kg: 0.5, fragile: false }
 };
 
 function productOf(order) {
-  return String((order && order.notes) || '').startsWith(PRODUCTS.belt.tag) ? 'belt' : 'mug';
+  const notes = String((order && order.notes) || '');
+  return ['belt', 'key'].find(p => notes.startsWith(PRODUCTS[p].tag)) || 'mug';
 }
 
 // Porte-clés vendus avec les mugs : 50 DH pièce ; dès 2 mugs + 2 porte-clés, 10 DH de moins sur chaque paire en plus. Mêmes prix dans mugs.html.
 const KEYCHAIN_MAX = 10; // par modèle
 const keychainTotal = (n, mugs) => n * 50 - Math.max(0, Math.min(n, mugs) - 1) * 10;
+// Sans mug : 80 DH le premier, 140 DH les deux, puis 50 DH chacun. Mêmes prix dans mugs.html et admin.html.
+const keychainAlone = n => n === 1 ? 80 : 140 + (n - 2) * 50;
 const KEYCHAINS = { heart: 'القلب', round: 'الدائري' };
 
 // Prix affichés sur /hizam : 129 DH la pièce, 249 DH les deux
@@ -31,4 +35,4 @@ function beltOffer(req, now = Date.now()) {
   return { known, first, msLeft, prices: msLeft > 0 ? BELT_PRICES : BELT_PRICES_AFTER };
 }
 
-module.exports = { PRODUCTS, productOf, beltOffer, BELT_COOKIE, BELT_PRICES_AFTER, KEYCHAINS, KEYCHAIN_MAX, keychainTotal };
+module.exports = { PRODUCTS, productOf, beltOffer, BELT_COOKIE, BELT_PRICES_AFTER, KEYCHAINS, KEYCHAIN_MAX, keychainTotal, keychainAlone };

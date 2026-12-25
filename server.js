@@ -8,7 +8,7 @@ const { WebSocketServer } = require('ws');
 const { Pool } = require('pg');
 const shiplayer = require('./shiplayer');
 const ordersFile = require('./orders-file');
-const { PRODUCTS, productOf, beltOffer, BELT_COOKIE, BELT_PRICES_AFTER, KEYCHAINS, KEYCHAIN_MAX, keychainTotal } = require('./products');
+const { PRODUCTS, productOf, beltOffer, BELT_COOKIE, BELT_PRICES_AFTER, KEYCHAINS, KEYCHAIN_MAX, keychainTotal, keychainAlone } = require('./products');
 const { publicOrders } = require('./public-orders');
 
 const app = express();
@@ -519,9 +519,11 @@ app.post('/api/orders', async (req, res) => {
 
     let price = 0;
     let orderNotes = '';
-    if (req.body.productType === 'custom_mug') {
-      const requestedQuantity = Number(qty || quantity || 1);
-      if (!Number.isInteger(requestedQuantity) || requestedQuantity < 1 || requestedQuantity > 50) {
+    const keysOnly = req.body.productType === 'custom_keychain'; // keychains without a mug
+    const isCustom = keysOnly || req.body.productType === 'custom_mug';
+    if (isCustom) {
+      const requestedQuantity = keysOnly ? 0 : Number(qty || quantity || 1);
+      if (!Number.isInteger(requestedQuantity) || (!keysOnly && requestedQuantity < 1) || requestedQuantity > 50) {
         return res.status(400).json({ success: false, message: 'الكمية غير صالحة.' });
       }
 
@@ -530,7 +532,8 @@ app.post('/api/orders', async (req, res) => {
         return res.status(400).json({ success: false, message: 'تفاصيل التصميم أطول من الحد المسموح.' });
       }
 
-      if (requestedQuantity === 1) price = 80;
+      if (keysOnly) price = 0;
+      else if (requestedQuantity === 1) price = 80;
       else if (requestedQuantity === 2) price = 150;
       else if (requestedQuantity === 3) price = 200;
       else price = 200 + (requestedQuantity - 3) * 65;
@@ -539,14 +542,14 @@ app.post('/api/orders', async (req, res) => {
       const wanted = req.body.keychains || {};
       const counts = Object.keys(KEYCHAINS).map(k => [k, Number(wanted[k] || 0)]);
       const keychainCount = counts.reduce((sum, [, n]) => sum + n, 0);
-      if (counts.some(([, n]) => !Number.isInteger(n) || n < 0 || n > KEYCHAIN_MAX)) {
+      if (counts.some(([, n]) => !Number.isInteger(n) || n < 0 || n > KEYCHAIN_MAX) || (keysOnly && !keychainCount)) {
         return res.status(400).json({ success: false, message: 'عدد البورت كلي غير صالح.' });
       }
-      price += keychainTotal(keychainCount, requestedQuantity);
+      price += keysOnly ? keychainAlone(keychainCount) : keychainTotal(keychainCount, requestedQuantity);
       const keychainText = counts.filter(([, n]) => n).map(([k, n]) => `${KEYCHAINS[k]} × ${n}`).join('، ');
 
-      orderQty = requestedQuantity;
-      orderNotes = `[MUG_ORDER]\n${JSON.stringify({
+      orderQty = keysOnly ? keychainCount : requestedQuantity;
+      orderNotes = `${PRODUCTS[keysOnly ? 'key' : 'mug'].tag}\n${JSON.stringify({
         instructions: [keychainText && `بورت كلي: ${keychainText}`, instructions].filter(Boolean).join('\n')
       })}`;
     }
@@ -559,14 +562,14 @@ app.post('/api/orders', async (req, res) => {
       orderNotes = `${PRODUCTS.belt.tag}\n${JSON.stringify({ instructions: '' })}`;
     }
 
-    if (!isBelt && req.body.productType !== 'custom_mug' && pack_id) {
+    if (!isBelt && !isCustom && pack_id) {
       const selectedPack = await dbGet('SELECT * FROM packs WHERE id = ?', [pack_id]);
       if (selectedPack) {
         price = selectedPack.price;
       }
     }
 
-    if (!isBelt && req.body.productType !== 'custom_mug' && !price) {
+    if (!isBelt && !isCustom && !price) {
       const matchingPack = await dbGet('SELECT * FROM packs WHERE quantity = ? AND active = 1 LIMIT 1', [orderQty]);
       if (matchingPack) {
         price = matchingPack.price;
@@ -584,7 +587,7 @@ app.post('/api/orders', async (req, res) => {
     `, [clientName, clientPhone, clientCity, orderQty, clientAddress, price, orderNotes]);
     // Auto decrement stock
     const stockRow = await dbGet('SELECT * FROM stock WHERE id = 1');
-    if (!isBelt && req.body.productType !== 'custom_mug' && stockRow && stockRow.auto_decrement) {
+    if (!isBelt && !isCustom && stockRow && stockRow.auto_decrement) {
       const newRemaining = Math.max(0, stockRow.remaining_stock - orderQty);
       await dbRun('UPDATE stock SET remaining_stock = ?, updated_at = CURRENT_TIMESTAMP WHERE id = 1', [newRemaining]);
       const updatedStock = await getStockInfo();
@@ -1266,7 +1269,7 @@ app.post('/api/admin/orders', authenticateAdmin, async (req, res) => {
 
     // Auto decrement stock
     const stockRow = await dbGet('SELECT * FROM stock WHERE id = 1');
-    if (productOf({ notes }) !== 'belt' && stockRow && stockRow.auto_decrement) {
+    if (productOf({ notes }) === 'mug' && stockRow && stockRow.auto_decrement) {
       const newRemaining = Math.max(0, stockRow.remaining_stock - qtyVal);
       await dbRun('UPDATE stock SET remaining_stock = ?, updated_at = CURRENT_TIMESTAMP WHERE id = 1', [newRemaining]);
       const updatedStock = await getStockInfo();

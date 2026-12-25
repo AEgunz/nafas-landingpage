@@ -59,11 +59,12 @@
     #login .lang div { inset-inline: 50% auto; translate: -50%; } [dir="rtl"] #login .lang div { translate: 50%; }
 
     /* Produits */
-    .products { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 18px; padding: 4px; border-radius: 16px; background: var(--sky); }
-    .products button { min-height: 48px; padding: 0 6px; border: 0; border-radius: 12px; background: none; font-weight: 600; white-space: nowrap; }
+    .products { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(130px, 22%), 1fr)); gap: 4px; margin-top: 18px; padding: 4px; border-radius: 16px; background: var(--sky); }
+    .products button { min-height: 48px; padding: 0 4px; border: 0; border-radius: 12px; background: none; font-weight: 600; white-space: nowrap; }
     .products button[aria-pressed="true"] { background: var(--ink); color: #fff; }
     .kind { padding: 1px 10px; border-radius: 99px; background: var(--sky); font-weight: 600; }
     .kind.belt { background: #FBDDE5; color: #8C1540; }
+    .kind.key { background: #D6F2E2; color: #0B5C33; }
 
     /* Chiffres */
     .nums { display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border: 1px solid var(--line); border-radius: 20px; margin-block: 20px; }
@@ -339,7 +340,7 @@
       <label>الحالة <select name="status"></select></label>
     </div>
     <label>العنوان <input name="address"></label>
-    <label>المنتج <select name="product"><option value="mug">الكيسان</option><option value="belt">حزام التدفئة</option></select></label>
+    <label>المنتج <select name="product"><option value="mug">الكيسان</option><option value="key">بورت كلي بلا كاس</option><option value="belt">حزام التدفئة</option></select></label>
     <div class="two">
       <label>شحال من حبة <input name="quantity" type="number" min="1" step="1" required></label>
       <label>الثمن بالدرهم <input name="price" type="number" min="0" step="any" required></label>
@@ -473,8 +474,8 @@
     { key: 'ملغى', tab: 'ملغيين', label: 'ملغي' }
   ];
   // Marque du produit au début des notes, comme dans products.js. Sans marque : mugs.
-  var TAGS = { mug: '[MUG_ORDER]', belt: '[BELT_ORDER]' };
-  var PRODUCTS = [['', 'الكل'], ['mug', 'الكيسان'], ['belt', 'الحزام']];
+  var TAGS = { mug: '[MUG_ORDER]', key: '[KEY_ORDER]', belt: '[BELT_ORDER]' };
+  var PRODUCTS = [['', 'الكل'], ['mug', 'الكيسان'], ['key', 'بورت كلي'], ['belt', 'الحزام']];
   var product = localStorage.getItem('admin_product') || '';
   if (product && !TAGS[product]) product = '';
   var $ = function (id) { return document.getElementById(id); };
@@ -701,6 +702,9 @@
     "الكيسان": "Mugs",
     "الحزام": "Belt",
     "حزام التدفئة": "Heating belt",
+    "بورت كلي": "Keychains",
+    "بورت كلي بلا كاس": "Keychains without a mug",
+    "بورت كلي،": "keychains,",
     "حزام،": "belts,",
     "شعل": "Turn on",
     "صفحة التتبع": "Tracking page",
@@ -1010,7 +1014,8 @@
   }
   function isMug(o) { return String(o.notes || '').indexOf(TAGS.mug) === 0; }
   function isBelt(o) { return String(o.notes || '').indexOf(TAGS.belt) === 0; }
-  function productOf(o) { return isBelt(o) ? 'belt' : 'mug'; }
+  function isKey(o) { return String(o.notes || '').indexOf(TAGS.key) === 0; }
+  function productOf(o) { return isBelt(o) ? 'belt' : isKey(o) ? 'key' : 'mug'; }
   function inProduct(o) { return !product || productOf(o) === product; }
   // Un colis sans commande dans l'admin n'a pas de produit connu : visible seulement dans « الكل »
   function parcelInProduct(p) {
@@ -1032,16 +1037,16 @@
   });
   function noteText(o) {
     var n = String(o.notes || '');
-    if (!isMug(o) && !isBelt(o)) return n;
+    if (!isMug(o) && !isBelt(o) && !isKey(o)) return n;
     var raw = n.slice(TAGS[productOf(o)].length).trim();
     try { return JSON.parse(raw).instructions || ''; } catch (e) { return raw; }
   }
   function waLink(o) {
     var p = String(o.phone).replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '212');
-    var what = isMug(o) ? 'الطلب ديالك ديال ' + o.quantity + ' كاس' : isBelt(o) ? 'الطلب ديالك ديال حزام التدفئة (الكمية: ' + o.quantity + ')' : 'الطلب ديالك (الكمية: ' + o.quantity + ')';
+    var what = isMug(o) ? 'الطلب ديالك ديال ' + o.quantity + ' كاس' : isKey(o) ? 'الطلب ديالك ديال ' + o.quantity + ' بورت كلي' : isBelt(o) ? 'الطلب ديالك ديال حزام التدفئة (الكمية: ' + o.quantity + ')' : 'الطلب ديالك (الكمية: ' + o.quantity + ')';
     var info = what + ' بـ ' + o.price + ' درهم';
     var text = [
-      'بخصوص ' + info + '، لمدينة ' + o.city + '. واش نأكدوه؟' + (isMug(o) ? ' إلا مازال ما صيفطتي التصويرة، صيفطها لينا هنا.' : ''),
+      'بخصوص ' + info + '، لمدينة ' + o.city + '. واش نأكدوه؟' + (isMug(o) || isKey(o) ? ' إلا مازال ما صيفطتي التصويرة، صيفطها لينا هنا.' : ''),
       info + ' تأكد. غنعلموك ملي يتصيفط.',
       info + ' راه فالطريق ليك. وجد المبلغ عافاك.',
       'شكرا على ثقتك. واش عجبك الطلب ديالك؟',
@@ -1089,7 +1094,7 @@
   function card(o) {
     var i = stateOf(o.status), s = STATES[i], note = noteText(o);
     return '<article class="order' + (fresh[o.id] ? ' fresh' : '') + '" data-id="' + o.id + '">' +
-      '<div class="top"><span class="state s' + i + '">' + tr(s.label) + '</span>' + (product ? '' : '<span class="kind ' + productOf(o) + '">' + tr(isBelt(o) ? 'الحزام' : 'الكيسان') + '</span>') + '<span>#' + o.id + ' · ' + when(o.created_at) + '</span></div>' +
+      '<div class="top"><span class="state s' + i + '">' + tr(s.label) + '</span>' + (product ? '' : '<span class="kind ' + productOf(o) + '">' + tr(isBelt(o) ? 'الحزام' : isKey(o) ? 'بورت كلي' : 'الكيسان') + '</span>') + '<span>#' + o.id + ' · ' + when(o.created_at) + '</span></div>' +
       '<div class="who"><div><h2>' + esc(o.name) + '</h2><p>' + esc(o.city) + (o.address ? tr('،') + ' ' + esc(o.address) : '') + '</p>' + telLink(o.phone, waLink(o)) + '</div>' +
       '<div class="sum"><b>' + esc(o.price) + ' ' + tr('درهم') + '</b>' + (isMug(o) ? tr('عدد الكيسان:') + ' ' : tr('الكمية:') + ' ') + esc(o.quantity) + '</div></div>' +
       (note ? '<p class="note">' + esc(note) + '</p>' : '') + optionLine(o) + shipLine(o) +
@@ -1833,6 +1838,7 @@
   function fillPrice() {
     var n = Number(f.quantity.value); if (editing || !(n >= 1)) return;
     if (f.product.value === 'belt') { f.price.value = Math.floor(n / 2) * 249 + (n % 2) * 129; return; }
+    if (f.product.value === 'key') { f.price.value = n === 1 ? 80 : 140 + (n - 2) * 50; return; }
     var p = packs.find(function (x) { return x.active && x.quantity === n; });
     f.price.value = p ? p.price : sitePrice(n);
   }
@@ -1842,7 +1848,7 @@
     var body = {}, note = f.notes.value.trim();
     ['name', 'phone', 'city', 'address', 'quantity', 'price', 'status'].forEach(function (k) { body[k] = f[k].value.trim(); });
     if (!body.name || !body.phone || !body.city) throw new Error(tr('عمّر السمية والنمرة والمدينة.'));
-    var untagged = editing && !isMug(editing) && f.product.value === 'mug' && !isBelt(editing); // ancienne commande : on n'ajoute pas de marque
+    var untagged = editing && !isMug(editing) && f.product.value === 'mug' && !isBelt(editing) && !isKey(editing); // ancienne commande : on n'ajoute pas de marque
     body.notes = untagged ? note : TAGS[f.product.value] + '\n' + JSON.stringify({ instructions: note });
     var data = await api(editing ? 'orders/' + editing.id : 'orders', editing ? 'PATCH' : 'POST', body);
     if (!editing) maxId = Math.max(maxId || 0, Number(data.id) || 0); // pas d'alerte pour sa propre commande
@@ -1922,7 +1928,7 @@
     toast(tr('طلب جديد من') + ' ' + o.name + tr('،') + ' ' + o.city);
     try {
       if (!device && 'Notification' in window && Notification.permission === 'granted') {
-        new Notification(tr('طلب جديد'), { body: o.name + tr('،') + ' ' + o.city + '\n' + o.quantity + ' ' + tr(isBelt(o) ? 'حزام،' : 'كاس،') + ' ' + o.price + ' ' + tr('درهم') }).onclick = function () { window.focus(); };
+        new Notification(tr('طلب جديد'), { body: o.name + tr('،') + ' ' + o.city + '\n' + o.quantity + ' ' + tr(isBelt(o) ? 'حزام،' : isKey(o) ? 'بورت كلي،' : 'كاس،') + ' ' + o.price + ' ' + tr('درهم') }).onclick = function () { window.focus(); };
       }
     } catch (e) {}
   }

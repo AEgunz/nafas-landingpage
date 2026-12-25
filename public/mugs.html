@@ -139,6 +139,7 @@
     .duo .buy { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: auto; }
     .duo .buy strong { font: 800 30px/1.2 var(--display); white-space: nowrap; }
     .duo .btn { min-height: 52px; padding: 6px 22px; }
+    .duo .alone { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; margin-top: 14px; border: 2px solid rgba(255, 255, 255, .7); border-radius: 16px; color: #fff; font-weight: 600; text-decoration: none; }
     .keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .key { display: flex; flex-direction: column; align-items: center; padding: 14px 0 12px; border: 2px solid var(--line); border-radius: 18px; line-height: 1.35; }
     .key.on { border-color: var(--blue); background: var(--sky); }
@@ -188,6 +189,9 @@
     .packs svg { height: 52px; margin-bottom: 8px; }
     .packs label > span { font-size: 15px; white-space: nowrap; }
     .packs strong { font: 800 19px/1.3 var(--display); white-space: nowrap; }
+    .packs .solo { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 12px; padding: 10px 12px; }
+    .packs .solo img { width: 48px; height: 48px; border-radius: 12px; }
+    .packs .solo img + img { margin-inline-start: -4px; }
     .packs em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--wa); }
     .more { display: block; width: fit-content; margin: 8px auto 0; padding: 8px 12px; font-weight: 600; color: var(--blue); }
     .fields { display: grid; gap: 16px; }
@@ -347,6 +351,7 @@
             <h3 data-fr="Mug + cœur">الكاس + القلب</h3>
             <p data-fr="Votre design devant, métal brillant derrière.">الديزاين ديالك من القدام، وميتال كيلمع من اللور.</p>
             <div class="buy"><strong data-pack-price></strong><a class="btn" href="#order" data-key="heart" data-fr="Je le veux">بغيت هادا</a></div>
+            <a class="alone" href="#order" data-solo="heart"><span data-fr="Le cœur seul, sans mug">غير القلب بلا كاس</span> · <b data-dh="80"></b></a>
           </div>
         </article>
         <article style="--c:#176A6E">
@@ -355,6 +360,7 @@
             <h3 data-fr="Mug + rond">الكاس + الدائري</h3>
             <p data-fr="Il tourne : un design de chaque côté.">كيدور وفيه جوج وجوه: ديزاين فكل جهة.</p>
             <div class="buy"><strong data-pack-price></strong><a class="btn" href="#order" data-key="round" data-fr="Je le veux">بغيت هادا</a></div>
+            <a class="alone" href="#order" data-solo="round"><span data-fr="Le rond seul, sans mug">غير الدائري بلا كاس</span> · <b data-dh="80"></b></a>
           </div>
         </article>
       </div>
@@ -449,12 +455,15 @@
             <label><input type="radio" name="pack" value="3">
               <svg viewBox="0 0 260 172" aria-hidden="true"><use href="#mug" x="68" y="2" width="130" height="112"/><use href="#mug" x="0" y="58" width="130" height="112"/><use href="#mug" x="128" y="58" width="130" height="112"/></svg>
               <span data-fr="3 mugs">3 كيسان</span><strong data-dh="200"></strong><em data-fr="−40 DH">وفّر 40</em></label>
+            <label class="solo"><input type="radio" name="pack" value="0">
+              <img src="/assets/mugs/packs/qalb-1.webp" width="260" height="260" alt=""><img src="/assets/mugs/packs/daira-1.webp" width="260" height="260" alt="">
+              <span data-fr="Porte-clés seul">غير البورت كلي</span><strong data-dh="80"></strong></label>
           </div>
           <a class="more" href="#bulk" data-fr="Il vous en faut plus ?">بغيتي كثر؟</a>
         </fieldset>
 
         <fieldset>
-          <legend data-fr="Avec un porte-clés ?">بغيتي معاه بورت كلي؟</legend>
+          <legend id="key-title"></legend>
           <div class="keys">
             <div class="key" data-card="heart">
               <img src="/assets/mugs/packs/qalb-1.webp" width="260" height="260" alt="">
@@ -532,7 +541,7 @@
 </div>
 
 <dialog id="done" aria-labelledby="done-title">
-  <svg class="big" viewBox="0 0 130 112" aria-hidden="true"><use href="#mug"/></svg>
+  <svg class="big" id="done-mug" viewBox="0 0 130 112" aria-hidden="true"><use href="#mug"/></svg>
   <h2 id="done-title" data-fr="Commande reçue !">وصلاتنا الكومند!</h2>
   <p id="done-text"></p>
   <a class="btn wa" id="done-wa" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#wa"/></svg><span data-fr="Envoyer ma photo">صيفط التصويرة</span></a>
@@ -544,6 +553,9 @@
   var WHATSAPP = '212693360625';
   // Porte-clés : mêmes prix que keychainTotal() dans products.js. 50 DH pièce ; dès 2 mugs + 2 porte-clés, 10 DH de moins sur chaque paire en plus.
   var KEY_FIRST = 50, KEY_NEXT = 40, KEY_MAX = 10;
+  // Sans mug (qty = 0), mêmes prix que keychainAlone() : 80 DH le premier, 140 DH les deux, puis 50 DH chacun.
+  var ALONE_FIRST = 80, ALONE_TWO = 140;
+  function alonePrice(k) { return !k ? 0 : k === 1 ? ALONE_FIRST : ALONE_TWO + (k - 2) * KEY_FIRST; }
   var KEY_NAMES = { ar: { heart: 'القلب', round: 'الدائري' }, fr: { heart: 'cœur', round: 'rond' } };
   function keyText(k, l) { return ['heart', 'round'].filter(function (n) { return k[n]; }).map(function (n) { return KEY_NAMES[l][n] + ' × ' + k[n]; }).join(l === 'fr' ? ', ' : '، '); }
   var T = {
@@ -552,26 +564,28 @@
       desc: 'صيفط لينا تصويرتك، نصاوبو ليك الديزاين فابور ونوصلو ليك الكاس حتى للدار. كتخلص ملي يوصلك.',
       dh: function (n) { return n + ' درهم'; },
       keyFirst: 'البورت كلي بـ50 درهم.', keyMore: 'زيد بورت كلي آخر غير بـ40 درهم، ووفّر 10.', keySaved: function (n) { return 'وفّرتي ' + n + ' درهم فالبورت كلي.'; },
+      keyWith: 'بغيتي معاه بورت كلي؟', keyWhich: 'شمن بورت كلي بغيتي؟', keyPick: 'ختار القلب ولا الدائري: واحد بـ80 درهم، جوج بـ140.', aloneMore: 'زيد واحد آخر غير بـ60 درهم، ووفّر 20.',
       submit: 'أكد الطلب', sending: 'صبر شوية...',
       fill: 'عمّر هاد الخانة عافاك', phone: 'النمرة ما شي هي هاديك. كتبها بحال: 0600000000',
       fail: 'ما تسجلش الطلب. عاود جرب، ولا كتب لينا فواتساب.',
       hello: 'السلام عليكم، بغيت كاس فيه التصويرة ديالي.',
       bulk: 'السلام عليكم، بغيت الكيسان بالجملة. شحال الثمن؟',
       done: function (o) { return 'شكرا ' + o.name + '! بقات غير حاجة وحدة: صيفط لينا التصويرة فواتساب باش نبداو الديزاين.'; },
-      msg: function (o) { return 'السلام عليكم، درت الكومند رقم ' + o.id + '\nالسمية: ' + o.name + '\nالمدينة: ' + o.city + '\nعدد الكيسان: ' + o.quantity + (keyText(o.keys, 'ar') ? '\nالبورت كلي: ' + keyText(o.keys, 'ar') : '') + '\nالمجموع: ' + o.total + ' درهم\n\nها هي التصويرة ديالي:'; }
+      msg: function (o) { return 'السلام عليكم، درت الكومند رقم ' + o.id + '\nالسمية: ' + o.name + '\nالمدينة: ' + o.city + (o.quantity ? '\nعدد الكيسان: ' + o.quantity : '') + (keyText(o.keys, 'ar') ? '\nالبورت كلي: ' + keyText(o.keys, 'ar') : '') + '\nالمجموع: ' + o.total + ' درهم\n\nها هي التصويرة ديالي:'; }
     },
     fr: {
       title: 'ShriShop | Votre photo sur un mug',
       desc: 'Envoyez votre photo, on prépare le design gratuitement et on livre partout au Maroc. Paiement à la réception.',
       dh: function (n) { return n + ' DH'; },
       keyFirst: 'Le porte-clés à 50 DH.', keyMore: 'Ajoutez un autre porte-clés à 40 DH seulement : 10 DH de moins.', keySaved: function (n) { return 'Vous économisez ' + n + ' DH sur les porte-clés.'; },
+      keyWith: 'Avec un porte-clés ?', keyWhich: 'Quel porte-clés ?', keyPick: 'Choisissez cœur ou rond : 80 DH pièce, 140 DH les deux.', aloneMore: 'Ajoutez-en un autre à 60 DH seulement : 20 DH de moins.',
       submit: 'Confirmer', sending: 'Un instant...',
       fill: 'Merci de remplir ce champ', phone: 'Ce numéro semble incorrect. Exemple : 0600000000',
       fail: "La commande n'est pas passée. Réessayez ou écrivez-nous sur WhatsApp.",
       hello: 'Bonjour, je voudrais un mug avec ma photo.',
       bulk: 'Bonjour, je voudrais des mugs en gros. Quel est le prix ?',
       done: function (o) { return 'Merci ' + o.name + ' ! Dernière chose : envoyez votre photo sur WhatsApp pour lancer le design.'; },
-      msg: function (o) { return 'Bonjour, commande n° ' + o.id + '\nNom : ' + o.name + '\nVille : ' + o.city + '\nMugs : ' + o.quantity + (keyText(o.keys, 'fr') ? '\nPorte-clés : ' + keyText(o.keys, 'fr') : '') + '\nTotal : ' + o.total + ' DH\n\nVoici ma photo :'; }
+      msg: function (o) { return 'Bonjour, commande n° ' + o.id + '\nNom : ' + o.name + '\nVille : ' + o.city + (o.quantity ? '\nMugs : ' + o.quantity : '') + (keyText(o.keys, 'fr') ? '\nPorte-clés : ' + keyText(o.keys, 'fr') : '') + '\nTotal : ' + o.total + ' DH\n\nVoici ma photo :'; }
     }
   };
   var $ = function (id) { return document.getElementById(id); };
@@ -579,7 +593,7 @@
   var lang, qty = 1, keys = { heart: 0, round: 0 }, busy = false, lastOrder = null, errorKey = null;
 
   // Mêmes prix que server.js (/api/orders)
-  function price(n) { return (n === 1 ? 80 : n === 2 ? 150 : 200) + keyPrice(keys.heart + keys.round, n); }
+  function price(n) { return !n ? alonePrice(keys.heart + keys.round) : (n === 1 ? 80 : n === 2 ? 150 : 200) + keyPrice(keys.heart + keys.round, n); }
   function keySaved(k, mugs) { return Math.max(0, Math.min(k, mugs) - 1) * (KEY_FIRST - KEY_NEXT); }
   function keyPrice(k, mugs) { return k * KEY_FIRST - keySaved(k, mugs); }
   function waUrl(text) { return 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(text); }
@@ -658,13 +672,15 @@
       c.querySelector('[data-step="-1"]').disabled = !k;
       c.querySelector('[data-step="1"]').disabled = k >= KEY_MAX;
     });
-    $('key-hint').textContent = !n ? t.keyFirst : n < qty ? t.keyMore : keySaved(n, qty) ? t.keySaved(keySaved(n, qty)) : '';
+    $('key-title').textContent = qty ? t.keyWith : t.keyWhich;
+    $('key-hint').textContent = !qty ? (!n ? t.keyPick : n === 1 ? t.aloneMore : t.keySaved(n * ALONE_FIRST - alonePrice(n))) : !n ? t.keyFirst : n < qty ? t.keyMore : keySaved(n, qty) ? t.keySaved(keySaved(n, qty)) : '';
     all('[data-pack-price]').forEach(function (el) { el.textContent = t.dh(80 + KEY_FIRST); });
-    $('submit').textContent = busy ? T[lang].sending : T[lang].submit + ' · ' + T[lang].dh(price(qty));
+    $('submit').textContent = busy ? T[lang].sending : T[lang].submit + (price(qty) ? ' · ' + T[lang].dh(price(qty)) : '');
   }
   all('[name="pack"]').forEach(function (r) { r.addEventListener('change', function () { qty = Number(r.value); drawQty(); }); });
   function stepKey(name, by) {
     keys[name] = Math.min(KEY_MAX, Math.max(0, keys[name] + by));
+    if (errorKey === 'keyPick') showError(null);
     drawQty();
   }
   all('[data-card]').forEach(function (c) {
@@ -672,7 +688,9 @@
     c.querySelectorAll('[data-step]').forEach(function (b) { b.addEventListener('click', function () { stepKey(name, Number(b.getAttribute('data-step'))); }); });
     c.querySelector('img').addEventListener('click', function () { if (!keys[name]) stepKey(name, 1); });
   });
-  all('[data-key]').forEach(function (a) { a.addEventListener('click', function () { var k = a.getAttribute('data-key'); if (!keys[k]) stepKey(k, 1); }); });
+  all('[data-key]').forEach(function (a) { a.addEventListener('click', function () { var k = a.getAttribute('data-key'); qty = qty || 1; if (!keys[k]) stepKey(k, 1); else drawQty(); }); });
+  // Porte-clés seul : on repart avec ce modèle et sans mug
+  all('[data-solo]').forEach(function (a) { a.addEventListener('click', function () { qty = 0; keys = { heart: 0, round: 0 }; stepKey(a.getAttribute('data-solo'), 1); }); });
 
   /* ---------- Diaporama ---------- */
   (function () {
@@ -706,6 +724,7 @@
     if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); }
   }
   function fillDone() {
+    $('done-mug').style.display = lastOrder.quantity ? '' : 'none';
     $('done-text').textContent = T[lang].done(lastOrder);
     $('done-wa').href = waUrl(T[lang].msg(lastOrder));
   }
@@ -719,19 +738,20 @@
       if (!o[ids[i]]) return showError('fill', $(ids[i]));
       if (ids[i] === 'phone' && !(o.phone = cleanPhone(o.phone))) return showError('phone', $('phone'));
     }
+    if (!o.total) { showError('keyPick'); $('key-title').scrollIntoView({ block: 'center' }); return; }
     showError(null);
     busy = true; $('submit').disabled = true; drawQty();
     try {
       var res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productType: 'custom_mug', name: o.name, phone: o.phone, city: o.city, address: o.address, quantity: o.quantity, keychains: o.keys })
+        body: JSON.stringify({ productType: o.quantity ? 'custom_mug' : 'custom_keychain', name: o.name, phone: o.phone, city: o.city, address: o.address, quantity: o.quantity, keychains: o.keys })
       });
       var data = await res.json();
       if (!res.ok) throw new Error('HTTP ' + res.status);
       o.id = data.orderId;
       lastOrder = o;
-      fbq('track', 'Purchase', { content_name: o.keys.heart + o.keys.round ? 'Pack mug + porte-clés' : 'Mugs Personnalisés', value: o.total, currency: 'MAD' });
+      fbq('track', 'Purchase', { content_name: !o.quantity ? 'Porte-clés seul' : o.keys.heart + o.keys.round ? 'Pack mug + porte-clés' : 'Mugs Personnalisés', value: o.total, currency: 'MAD' });
       fbq('track', 'Lead');
       fillDone();
       $('done').showModal();
