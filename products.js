@@ -12,5 +12,18 @@ function productOf(order) {
 
 // Prix affichés sur /hizam : 129 DH la pièce, 249 DH les deux
 const BELT_PRICES = { 1: 129, 2: 249 };
+// Offre de bienvenue : chaque visiteur a 3 jours à partir de sa première visite, puis la pièce passe à 149 DH pour lui.
+const BELT_PRICES_AFTER = { 1: 149, 2: 249 };
+const BELT_OFFER_MS = 3 * 24 * 60 * 60 * 1000;
+const BELT_COOKIE = 'belt_first_visit';
 
-module.exports = { PRODUCTS, productOf, BELT_PRICES };
+// Lit la date de première visite dans le cookie. Sans cookie valide, c'est une première visite.
+function beltOffer(req, now = Date.now()) {
+  const found = String(req.headers.cookie || '').match(/(?:^|;\s*)belt_first_visit=(\d{13})(?:;|$)/);
+  const known = Boolean(found) && Number(found[1]) <= now;
+  const first = known ? Number(found[1]) : now;
+  const msLeft = Math.max(0, first + BELT_OFFER_MS - now);
+  return { known, first, msLeft, prices: msLeft > 0 ? BELT_PRICES : BELT_PRICES_AFTER };
+}
+
+module.exports = { PRODUCTS, productOf, beltOffer, BELT_COOKIE, BELT_PRICES_AFTER };

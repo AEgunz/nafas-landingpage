@@ -8,7 +8,8 @@ const { WebSocketServer } = require('ws');
 const { Pool } = require('pg');
 const shiplayer = require('./shiplayer');
 const ordersFile = require('./orders-file');
-const { PRODUCTS, productOf, BELT_PRICES } = require('./products');
+const { PRODUCTS, productOf, beltOffer, BELT_COOKIE, BELT_PRICES_AFTER } = require('./products');
+const { publicOrders } = require('./public-orders');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -476,6 +477,18 @@ app.get('/api/stock', async (req, res) => {
 });
 
 // Get Active Packs / Offers
+// Dernières commandes non annulées, avec le prénom et la ville seulement (voir public-orders.js)
+app.get('/api/recent-orders', async (req, res) => {
+  try {
+    const rows = await dbQuery("SELECT name, city, created_at FROM orders WHERE status NOT IN ('ملغى', 'ملغي') ORDER BY id DESC LIMIT 40");
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=300');
+    res.json({ success: true, orders: publicOrders(rows) });
+  } catch (error) {
+    console.error('Error reading recent orders:', error);
+    res.status(500).json({ success: false, orders: [] });
+  }
+});
+
 app.get('/api/packs', async (req, res) => {
   try {
     const packs = await dbQuery('SELECT * FROM packs WHERE active = 1 ORDER BY sort_order ASC, id ASC');
@@ -531,7 +544,7 @@ app.post('/api/orders', async (req, res) => {
     const isBelt = req.body.productType === 'heating_belt';
     if (isBelt) {
       orderQty = Number(qty || quantity || 1);
-      price = BELT_PRICES[orderQty];
+      price = beltOffer(req).prices[orderQty];
       if (!price) return res.status(400).json({ success: false, message: 'الكمية غير صالحة.' });
       orderNotes = `${PRODUCTS.belt.tag}\n${JSON.stringify({ instructions: '' })}`;
     }
@@ -1378,7 +1391,13 @@ app.get('/mugs', (req, res) => {
 
 // Heating belt landing page
 app.get(['/hizam', '/hizam.html'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'hizam.html'));
+  const offer = beltOffer(req);
+  if (!offer.known) res.cookie(BELT_COOKIE, String(offer.first), { maxAge: 365 * 24 * 60 * 60 * 1000, httpOnly: true, sameSite: 'lax', path: '/' });
+  // La page dépend du visiteur : aucun cache partagé
+  res.set('Cache-Control', 'private, no-store');
+  const data = JSON.stringify({ msLeft: offer.msLeft, prices: offer.prices, after: BELT_PRICES_AFTER });
+  const html = fs.readFileSync(path.join(__dirname, 'hizam.html'), 'utf8');
+  res.type('html').send(html.replace(/\/\*OFFER\*\/.*?\/\*END\*\//, () => data));
 });
 
 // HTML Route for Admin

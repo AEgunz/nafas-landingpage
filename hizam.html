@@ -13,6 +13,7 @@
   <meta property="og:image" content="https://www.shrishop.online/assets/hizam/share-2.jpg">
   <link rel="icon" href="/assets/favicon-32x32.png">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <script>window.offer = /*OFFER*/{"msLeft":0,"prices":{"1":149,"2":249},"after":{"1":149,"2":249}}/*END*/;</script>
   <script>
     // Langue : 1) lien ?lang=  2) dernier choix  3) langue du téléphone  4) darija
     window.pageLang = (function () {
@@ -46,7 +47,7 @@
     }
     fbq('init', '1004196072707813');
     fbq('track', 'PageView');
-    fbq('track', 'ViewContent', { content_name: 'Ceinture chauffante', content_ids: ['belt'], content_type: 'product', value: 129, currency: 'MAD' });
+    fbq('track', 'ViewContent', { content_name: 'Ceinture chauffante', content_ids: ['belt'], content_type: 'product', value: window.offer.prices[1], currency: 'MAD' });
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -95,6 +96,14 @@
     .buy .btn { flex: 1 1 220px; max-width: 340px; }
     .price { font-weight: 800; font-size: 44px; line-height: 1.1; white-space: nowrap; }
     .price small { font-size: 19px; }
+    .offer { margin-top: 20px; padding: 14px 18px 16px; max-width: 420px; border-radius: 20px; background: #fff; border: 1.5px solid #f3c6d3; text-align: center; }
+    .offer p { font-weight: 700; font-size: 15px; }
+    .offer .then { margin-top: 10px; font-weight: 500; font-size: 14px; color: var(--soft); }
+    .clock { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+    .clock span { padding: 8px 2px 7px; border-radius: 13px; background: var(--blush); }
+    .clock b { display: block; font-size: 25px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .clock i { font-style: normal; font-size: 12px; color: var(--soft); }
+    form .offer { max-width: none; margin: 0 0 18px; background: transparent; }
     .hero .pay { margin-top: 14px; font-size: 15px; color: var(--soft); }
 
     /* Garanties */
@@ -230,6 +239,11 @@
           <div class="price"><bdi>129</bdi> <small data-fr="DH">درهم</small></div>
           <a class="btn" href="#order" data-fr="Commander">طلبي ديالك دابا</a>
         </div>
+        <div class="offer" hidden>
+          <p data-fr="Votre prix est réservé encore">هاد الثمن محجوز ليك باقي</p>
+          <div class="clock" role="timer" dir="ltr"><span><b data-u="d">0</b><i data-fr="jours">يوم</i></span><span><b data-u="h">00</b><i data-fr="heures">ساعة</i></span><span><b data-u="m">00</b><i data-fr="min">دقيقة</i></span><span><b data-u="s">00</b><i data-fr="sec">ثانية</i></span></div>
+          <p class="then" data-fr="Ensuite, une ceinture passe à 149 DH.">ومن بعد يولي حزام واحد بـ 149 درهم.</p>
+        </div>
         <p class="pay" data-fr="Livraison gratuite. Vous payez à la réception.">التوصيل فابور، وكتخلصي ملي يوصلك.</p>
       </div>
     </div>
@@ -299,6 +313,11 @@
           <label class="f"><span data-fr="Votre adresse">العنوان</span><input id="address" autocomplete="street-address" placeholder="الحي، الزنقة، رقم الدار" data-fr-placeholder="Quartier, rue, numéro"></label>
         </div>
         <p class="err" id="err" role="alert"></p>
+        <div class="offer" hidden>
+          <p data-fr="Votre prix est réservé encore">هاد الثمن محجوز ليك باقي</p>
+          <div class="clock" role="timer" dir="ltr"><span><b data-u="d">0</b><i data-fr="jours">يوم</i></span><span><b data-u="h">00</b><i data-fr="heures">ساعة</i></span><span><b data-u="m">00</b><i data-fr="min">دقيقة</i></span><span><b data-u="s">00</b><i data-fr="sec">ثانية</i></span></div>
+          <p class="then" data-fr="Ensuite, une ceinture passe à 149 DH.">ومن بعد يولي حزام واحد بـ 149 درهم.</p>
+        </div>
         <button class="btn" id="submit" type="submit"></button>
         <p class="note" data-fr="Livraison gratuite. Vous payez à la réception.">التوصيل فابور، وكتخلصي ملي يوصلك.</p>
       </form>
@@ -341,7 +360,7 @@
 <script>
 (function () {
   var WHATSAPP = '212693360625';
-  var PRICES = { 1: 129, 2: 249 }; // Mêmes prix que products.js
+  var PRICES = window.offer.prices; // Envoyés par le serveur (products.js)
   var T = {
     ar: {
       title: 'حزام التدفئة والمساج | ShriShop',
@@ -453,7 +472,7 @@
       });
       var data = await res.json();
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      o.id = data.orderId; lastOrder = o;
+      o.id = data.orderId; o.total = (data.order && data.order.price) || o.total; lastOrder = o;
       fbq('track', 'Purchase', { content_name: 'Ceinture chauffante', content_ids: ['belt'], content_type: 'product', num_items: o.quantity, value: o.total, currency: 'MAD' });
       fbq('track', 'Lead', { content_name: 'Ceinture chauffante' });
       fillDone(); $('done').showModal(); $('form').reset(); qty = 1;
@@ -472,8 +491,28 @@
     });
     watcher.observe($('top-buy')); watcher.observe($('order'));
   }
+
+  /* Offre de 3 jours : le serveur garde la date de première visite et applique le même prix à la commande */
+  var FIRST_PRICE = 129, loadedAt = Date.now(), ticking;
+  function endOffer() {
+    PRICES = window.offer.after;
+    all('.offer').forEach(function (el) { el.hidden = true; });
+    bindings.forEach(function (b) { [2, 3].forEach(function (i) { b[i] = String(b[i]).replace(FIRST_PRICE, PRICES[1]); }); });
+    all('[data-dh="' + FIRST_PRICE + '"]').forEach(function (el) { el.setAttribute('data-dh', PRICES[1]); });
+    all('.price bdi').forEach(function (el) { el.textContent = PRICES[1]; });
+    setLang(lang || window.pageLang);
+  }
+  function tick() {
+    var s = Math.ceil((window.offer.msLeft - (Date.now() - loadedAt)) / 1000);
+    if (s <= 0) { clearInterval(ticking); return endOffer(); }
+    var v = { d: Math.floor(s / 86400), h: Math.floor(s / 3600) % 24, m: Math.floor(s / 60) % 60, s: s % 60 };
+    all('[data-u]').forEach(function (el) { var u = el.getAttribute('data-u'); el.textContent = u === 'd' ? v.d : ('0' + v[u]).slice(-2); });
+    all('.offer').forEach(function (el) { el.hidden = false; });
+  }
   setLang(window.pageLang);
+  ticking = setInterval(tick, 1000); tick();
 })();
 </script>
+<script src="/assets/recent-orders-1.js" defer></script>
 </body>
 </html>
