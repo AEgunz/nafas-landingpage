@@ -1377,7 +1377,7 @@ app.get('/mugs', (req, res) => {
 });
 
 // Heating belt landing page
-app.get('/hizam', (req, res) => {
+app.get(['/hizam', '/hizam.html'], (req, res) => {
   res.sendFile(path.join(__dirname, 'hizam.html'));
 });
 
