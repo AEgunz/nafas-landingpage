@@ -8,6 +8,7 @@ const { WebSocketServer } = require('ws');
 const { Pool } = require('pg');
 const shiplayer = require('./shiplayer');
 const ordersFile = require('./orders-file');
+const { PRODUCTS, productOf, BELT_PRICES } = require('./products');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -527,14 +528,22 @@ app.post('/api/orders', async (req, res) => {
       })}`;
     }
 
-    if (req.body.productType !== 'custom_mug' && pack_id) {
+    const isBelt = req.body.productType === 'heating_belt';
+    if (isBelt) {
+      orderQty = Number(qty || quantity || 1);
+      price = BELT_PRICES[orderQty];
+      if (!price) return res.status(400).json({ success: false, message: 'الكمية غير صالحة.' });
+      orderNotes = `${PRODUCTS.belt.tag}\n${JSON.stringify({ instructions: '' })}`;
+    }
+
+    if (!isBelt && req.body.productType !== 'custom_mug' && pack_id) {
       const selectedPack = await dbGet('SELECT * FROM packs WHERE id = ?', [pack_id]);
       if (selectedPack) {
         price = selectedPack.price;
       }
     }
 
-    if (req.body.productType !== 'custom_mug' && !price) {
+    if (!isBelt && req.body.productType !== 'custom_mug' && !price) {
       const matchingPack = await dbGet('SELECT * FROM packs WHERE quantity = ? AND active = 1 LIMIT 1', [orderQty]);
       if (matchingPack) {
         price = matchingPack.price;
@@ -552,7 +561,7 @@ app.post('/api/orders', async (req, res) => {
     `, [clientName, clientPhone, clientCity, orderQty, clientAddress, price, orderNotes]);
     // Auto decrement stock
     const stockRow = await dbGet('SELECT * FROM stock WHERE id = 1');
-    if (req.body.productType !== 'custom_mug' && stockRow && stockRow.auto_decrement) {
+    if (!isBelt && req.body.productType !== 'custom_mug' && stockRow && stockRow.auto_decrement) {
       const newRemaining = Math.max(0, stockRow.remaining_stock - orderQty);
       await dbRun('UPDATE stock SET remaining_stock = ?, updated_at = CURRENT_TIMESTAMP WHERE id = 1', [newRemaining]);
       const updatedStock = await getStockInfo();
@@ -599,12 +608,12 @@ async function saveDelivery(d) {
   `, [d.order_id, d.remote_id, d.attempt, d.sent, d.error]);
 }
 
-// Mugs break, so fragile is on by default. Insurance costs money, and opening the parcel
+// Mugs break, so fragile is on by default for them (see products.js). Insurance costs money, and opening the parcel
 // before paying is the merchant's decision, so both are off until chosen.
 // Orders sent before these options existed went without any of them.
-function parcelOptions(row, delivery) {
+function parcelOptions(row, delivery, order) {
   if (row) return { fragile: Boolean(row.fragile), allow_open: Boolean(row.allow_open), insured: Boolean(row.insured) };
-  return { fragile: !(delivery && delivery.sent), allow_open: false, insured: false };
+  return { fragile: PRODUCTS[productOf(order)].fragile && !(delivery && delivery.sent), allow_open: false, insured: false };
 }
 
 async function saveParcelOptions(id, o) {
@@ -626,9 +635,9 @@ async function syncDelivery(id, { before = null, force = false, resend = false }
     const order = await dbGet('SELECT * FROM orders WHERE id = ?', [id]);
     d = await dbGet('SELECT * FROM order_delivery WHERE order_id = ?', [id]);
     const confirmed = Boolean(order) && order.status === CONFIRMED;
-    const changed = resend || Boolean(order && before) && ['name', 'phone', 'city', 'address', 'quantity', 'price'].some(k => String(order[k] ?? '') !== String(before[k] ?? ''));
+    const changed = resend || Boolean(order && before) && ['name', 'phone', 'city', 'address', 'quantity', 'price'].some(k => String(order[k] ?? '') !== String(before[k] ?? '')) || Boolean(order && before) && productOf(order) !== productOf(before);
 
-    const options = parcelOptions(await dbGet('SELECT * FROM order_parcel_options WHERE order_id = ?', [id]), d);
+    const options = parcelOptions(await dbGet('SELECT * FROM order_parcel_options WHERE order_id = ?', [id]), d, order);
 
     if (d && d.sent) {
       const withdrawn = !order || order.status === 'جديد' || order.status === 'ملغى';
@@ -694,7 +703,7 @@ app.post('/api/admin/shiplayer-file', authenticateAdmin, async (req, res) => {
         if (!order || order.status !== CONFIRMED) throw new Error('خاص الطلب يكون مؤكد.');
         if (shipped.has(id)) throw new Error('الطلب راه عندو طرد عند Shiplayer.');
         let d = await dbGet('SELECT * FROM order_delivery WHERE order_id = ?', [id]);
-        const options = parcelOptions(await dbGet('SELECT * FROM order_parcel_options WHERE order_id = ?', [id]), d);
+        const options = parcelOptions(await dbGet('SELECT * FROM order_parcel_options WHERE order_id = ?', [id]), d, order);
         const next = d && d.sent !== IN_FILE ? { ...d, attempt: d.attempt + 1, remote_id: `SHRI-${id}-${d.attempt + 1}` }
           : d || { order_id: id, remote_id: `SHRI-${id}`, attempt: 1 };
         const row = await shiplayer.fileRow(order, next.remote_id, options);
@@ -945,7 +954,7 @@ app.put('/api/admin/orders/:id/parcel-options', authenticateAdmin, async (req, r
     if (!order) return res.status(404).json({ success: false, message: 'الطلب ما كاينش.' });
 
     const delivery = await dbGet('SELECT * FROM order_delivery WHERE order_id = ?', [order.id]);
-    const old = parcelOptions(await dbGet('SELECT * FROM order_parcel_options WHERE order_id = ?', [order.id]), delivery);
+    const old = parcelOptions(await dbGet('SELECT * FROM order_parcel_options WHERE order_id = ?', [order.id]), delivery, order);
     await saveParcelOptions(order.id, { fragile, allow_open, insured });
 
     if (delivery && delivery.sent) {
@@ -1204,7 +1213,7 @@ app.get('/api/admin/orders', authenticateAdmin, async (req, res) => {
     const optionsByOrder = new Map(optionRows.map(r => [r.order_id, r]));
     orders.forEach(o => {
       o.delivery = byOrder.get(o.id) || null;
-      o.parcel = parcelOptions(optionsByOrder.get(o.id), o.delivery);
+      o.parcel = parcelOptions(optionsByOrder.get(o.id), o.delivery, o);
     });
 
     res.json({ success: true, orders, shiplayer: shiplayer.enabled });
@@ -1234,7 +1243,7 @@ app.post('/api/admin/orders', authenticateAdmin, async (req, res) => {
 
     // Auto decrement stock
     const stockRow = await dbGet('SELECT * FROM stock WHERE id = 1');
-    if (stockRow && stockRow.auto_decrement) {
+    if (productOf({ notes }) !== 'belt' && stockRow && stockRow.auto_decrement) {
       const newRemaining = Math.max(0, stockRow.remaining_stock - qtyVal);
       await dbRun('UPDATE stock SET remaining_stock = ?, updated_at = CURRENT_TIMESTAMP WHERE id = 1', [newRemaining]);
       const updatedStock = await getStockInfo();
@@ -1346,11 +1355,11 @@ app.get('/api/admin/export-csv', authenticateAdmin, async (req, res) => {
     const orders = await dbQuery('SELECT * FROM orders ORDER BY id DESC');
 
     let csv = '\uFEFF';
-    csv += 'رقم الطلب,التاريخ,اسم الزبون,الهاتف,المدينة,العنوان,الكمية,الثمن (درهم),الحالة,ملاحظات\n';
+    csv += 'رقم الطلب,التاريخ,اسم الزبون,الهاتف,المدينة,العنوان,الكمية,الثمن (درهم),الحالة,ملاحظات,المنتج\n';
 
     orders.forEach(o => {
       const escape = (str) => `"${(str || '').toString().replace(/"/g, '""')}"`;
-      csv += `${o.id},${escape(o.created_at)},${escape(o.name)},${escape(o.phone)},${escape(o.city)},${escape(o.address)},${o.quantity},${o.price},${escape(o.status)},${escape(o.notes)}\n`;
+      csv += `${o.id},${escape(o.created_at)},${escape(o.name)},${escape(o.phone)},${escape(o.city)},${escape(o.address)},${o.quantity},${o.price},${escape(o.status)},${escape(o.notes)},${escape(PRODUCTS[productOf(o)].contents)}\n`;
     });
 
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
@@ -1365,6 +1374,11 @@ app.get('/api/admin/export-csv', authenticateAdmin, async (req, res) => {
 // HTML Route for Mugs Personnalises
 app.get('/mugs', (req, res) => {
   res.sendFile(path.join(__dirname, 'mugs.html'));
+});
+
+// Heating belt landing page
+app.get('/hizam', (req, res) => {
+  res.sendFile(path.join(__dirname, 'hizam.html'));
 });
 
 // HTML Route for Admin

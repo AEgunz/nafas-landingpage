@@ -54,6 +54,13 @@
     .menu div button { min-height: 46px; padding: 0 14px; border: 0; border-radius: 12px; background: none; text-align: start; }
     .menu div button:hover { background: var(--sky); }
 
+    /* Produits */
+    .products { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 18px; padding: 4px; border-radius: 16px; background: var(--sky); }
+    .products button { min-height: 48px; padding: 0 6px; border: 0; border-radius: 12px; background: none; font-weight: 600; white-space: nowrap; }
+    .products button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    .kind { padding: 1px 10px; border-radius: 99px; background: var(--sky); font-weight: 600; }
+    .kind.belt { background: #FBDDE5; color: #8C1540; }
+
     /* Chiffres */
     .nums { display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border: 1px solid var(--line); border-radius: 20px; margin-block: 20px; }
     .nums div { padding: 14px 8px; text-align: center; font-size: 14px; color: var(--soft); }
@@ -236,6 +243,7 @@
       <button data-view="failed" aria-pressed="false">الفاشلة<i class="badge" id="f-news" hidden></i></button>
       <button data-view="money" aria-pressed="false">الفلوس</button>
     </div>
+    <div class="products" id="products" role="group" aria-label="المنتج"></div>
     <section id="v-orders">
     <div class="nums">
       <div><b id="n-new">0</b>كيتسناو التأكيد</div>
@@ -316,8 +324,9 @@
       <label>الحالة <select name="status"></select></label>
     </div>
     <label>العنوان <input name="address"></label>
+    <label>المنتج <select name="product"><option value="mug">الكيسان</option><option value="belt">حزام التدفئة</option></select></label>
     <div class="two">
-      <label>شحال من كاس <input name="quantity" type="number" min="1" step="1" required></label>
+      <label>شحال من حبة <input name="quantity" type="number" min="1" step="1" required></label>
       <label>الثمن بالدرهم <input name="price" type="number" min="0" step="any" required></label>
     </div>
     <label>ملاحظة <textarea name="notes" rows="2"></textarea></label>
@@ -448,7 +457,11 @@
     { key: 'تم التسليم', tab: 'توصلو', label: 'توصل' },
     { key: 'ملغى', tab: 'ملغيين', label: 'ملغي' }
   ];
-  var MUG = '[MUG_ORDER]\n';
+  // Marque du produit au début des notes, comme dans products.js. Sans marque : mugs.
+  var TAGS = { mug: '[MUG_ORDER]', belt: '[BELT_ORDER]' };
+  var PRODUCTS = [['', 'الكل'], ['mug', 'الكيسان'], ['belt', 'الحزام']];
+  var product = localStorage.getItem('admin_product') || '';
+  if (product && !TAGS[product]) product = '';
   var $ = function (id) { return document.getElementById(id); };
   var token = localStorage.getItem('admin_token') || '';
   var orders = [], packs = [], filter = 'جديد', lastJson = '', maxId = null, fresh = {}, timer = null, editing = null, audio = null, shiplayer = false;
@@ -667,6 +680,13 @@
     "سجل العرض": "Save offer",
     "شحال بقى": "Left in stock",
     "شحال من كاس": "Number of mugs",
+    "شحال من حبة": "Quantity",
+    "المنتج": "Product",
+    "الكل": "All",
+    "الكيسان": "Mugs",
+    "الحزام": "Belt",
+    "حزام التدفئة": "Heating belt",
+    "حزام،": "belts,",
     "شعل": "Turn on",
     "صفحة التتبع": "Tracking page",
     "صفحة الكليان": "Customer page",
@@ -854,7 +874,7 @@
       var key = f.ar.trim(), text = f.ar.replace(key, function () { return tr(key); });
       if (f.node) f.node.data = text; else f.el.setAttribute(f.attr, text);
     });
-    $('d-order').querySelectorAll('option').forEach(function (x, i) { x.textContent = tr(STATES[i].label); });
+    $('d-order').querySelectorAll('[name="status"] option').forEach(function (x, i) { x.textContent = tr(STATES[i].label); });
     document.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lang === lang); });
     document.title = tr('الطلبات') + ' | ShriShop';
   }
@@ -970,16 +990,37 @@
     if (d.toDateString() === y.toDateString()) return tr('البارح') + ' ' + hm;
     return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + hm;
   }
-  function isMug(o) { return String(o.notes || '').indexOf('[MUG_ORDER]') === 0; }
+  function isMug(o) { return String(o.notes || '').indexOf(TAGS.mug) === 0; }
+  function isBelt(o) { return String(o.notes || '').indexOf(TAGS.belt) === 0; }
+  function productOf(o) { return isBelt(o) ? 'belt' : 'mug'; }
+  function inProduct(o) { return !product || productOf(o) === product; }
+  // Un colis sans commande dans l'admin n'a pas de produit connu : visible seulement dans « الكل »
+  function parcelInProduct(p) {
+    if (!product) return true;
+    var o = orders.find(function (x) { return x.id === p.order_id; });
+    return Boolean(o) && inProduct(o);
+  }
+  function drawProducts() {
+    var waiting = {};
+    orders.forEach(function (o) { if (o.status === 'جديد') { waiting[''] = (waiting[''] || 0) + 1; waiting[productOf(o)] = (waiting[productOf(o)] || 0) + 1; } });
+    $('products').innerHTML = PRODUCTS.map(function (p) {
+      return '<button data-product="' + p[0] + '" aria-pressed="' + (product === p[0]) + '">' + tr(p[1]) + ' ' + badge(waiting[p[0]]) + '</button>';
+    }).join('');
+  }
+  function setProduct(p) { product = p; localStorage.setItem('admin_product', p); }
+  $('products').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-product]'); if (!b) return;
+    setProduct(b.dataset.product); lateOnly = false; hot = {}; render(); renderTrack();
+  });
   function noteText(o) {
     var n = String(o.notes || '');
-    if (!isMug(o)) return n;
-    var raw = n.slice('[MUG_ORDER]'.length).trim();
+    if (!isMug(o) && !isBelt(o)) return n;
+    var raw = n.slice(TAGS[productOf(o)].length).trim();
     try { return JSON.parse(raw).instructions || ''; } catch (e) { return raw; }
   }
   function waLink(o) {
     var p = String(o.phone).replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '212');
-    var what = isMug(o) ? 'الطلب ديالك ديال ' + o.quantity + ' كاس' : 'الطلب ديالك (الكمية: ' + o.quantity + ')';
+    var what = isMug(o) ? 'الطلب ديالك ديال ' + o.quantity + ' كاس' : isBelt(o) ? 'الطلب ديالك ديال حزام التدفئة (الكمية: ' + o.quantity + ')' : 'الطلب ديالك (الكمية: ' + o.quantity + ')';
     var info = what + ' بـ ' + o.price + ' درهم';
     var text = [
       'بخصوص ' + info + '، لمدينة ' + o.city + '. واش نأكدوه؟' + (isMug(o) ? ' إلا مازال ما صيفطتي التصويرة، صيفطها لينا هنا.' : ''),
@@ -992,8 +1033,9 @@
   }
 
   function render() {
-    var count = {}, money = 0, today = 0;
-    orders.forEach(function (o) {
+    drawProducts();
+    var count = {}, money = 0, today = 0, mine = orders.filter(inProduct);
+    mine.forEach(function (o) {
       count[o.status] = (count[o.status] || 0) + 1;
       if (o.status !== 'ملغى') money += Number(o.price) || 0;
       if (isToday(parseDate(o.created_at))) today++;
@@ -1004,12 +1046,12 @@
     $('n-money').textContent = money.toLocaleString('fr-FR');
     document.title = (waiting ? '(' + waiting + ') ' : '') + tr('الطلبات') + ' | ShriShop';
 
-    $('tabs').innerHTML = STATES.map(function (s) { return [s.key, tr(s.tab), count[s.key] || 0]; }).concat([['', tr('كلشي'), orders.length]]).map(function (t) {
+    $('tabs').innerHTML = STATES.map(function (s) { return [s.key, tr(s.tab), count[s.key] || 0]; }).concat([['', tr('كلشي'), mine.length]]).map(function (t) {
       return '<button data-tab="' + t[0] + '" aria-pressed="' + (filter === t[0]) + '">' + t[1] + '<b>' + t[2] + '</b></button>';
     }).join('');
 
     var q = $('search').value.trim().toLowerCase(), digits = q.replace(/\D/g, '');
-    var shown = orders.filter(function (o) {
+    var shown = mine.filter(function (o) {
       if (q) return (o.name + ' ' + o.city + ' ' + o.address + ' #' + o.id).toLowerCase().indexOf(q) > -1 || (digits.length > 2 && String(o.phone).replace(/\D/g, '').indexOf(digits) > -1);
       return !filter || o.status === filter;
     });
@@ -1029,7 +1071,7 @@
   function card(o) {
     var i = stateOf(o.status), s = STATES[i], note = noteText(o);
     return '<article class="order' + (fresh[o.id] ? ' fresh' : '') + '" data-id="' + o.id + '">' +
-      '<div class="top"><span class="state s' + i + '">' + tr(s.label) + '</span><span>#' + o.id + ' · ' + when(o.created_at) + '</span></div>' +
+      '<div class="top"><span class="state s' + i + '">' + tr(s.label) + '</span>' + (product ? '' : '<span class="kind ' + productOf(o) + '">' + tr(isBelt(o) ? 'الحزام' : 'الكيسان') + '</span>') + '<span>#' + o.id + ' · ' + when(o.created_at) + '</span></div>' +
       '<div class="who"><div><h2>' + esc(o.name) + '</h2><p>' + esc(o.city) + (o.address ? tr('،') + ' ' + esc(o.address) : '') + '</p>' + telLink(o.phone, waLink(o)) + '</div>' +
       '<div class="sum"><b>' + esc(o.price) + ' ' + tr('درهم') + '</b>' + (isMug(o) ? tr('عدد الكيسان:') + ' ' : tr('الكمية:') + ' ') + esc(o.quantity) + '</div></div>' +
       (note ? '<p class="note">' + esc(note) + '</p>' : '') + optionLine(o) + shipLine(o) +
@@ -1237,6 +1279,7 @@
     return p && p.status !== 'cancelled' ? p : null;
   }
   function showView(v) {
+    $('products').hidden = v !== 'orders' && v !== 'track';
     $('v-orders').hidden = v !== 'orders'; $('v-track').hidden = v !== 'track'; $('v-failed').hidden = v !== 'failed'; $('v-money').hidden = v !== 'money'; $('v-messages').hidden = v !== 'messages';
     document.querySelectorAll('#views button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.view === v); });
   }
@@ -1349,10 +1392,10 @@
   function renderTrack() {
     if (!track) return;
     renderFailed(); renderMoney(); renderMessages();
-    var count = {};
-    track.parcels.forEach(function (p) { var g = groupOf(p); count[g] = (count[g] || 0) + 1; });
+    var count = {}, mine = track.parcels.filter(parcelInProduct);
+    mine.forEach(function (p) { var g = groupOf(p); count[g] = (count[g] || 0) + 1; });
     $('t-road').textContent = count.road || 0;
-    $('t-done').textContent = track.counts ? track.counts.delivered : count.done || 0;
+    $('t-done').textContent = track.counts && !product ? track.counts.delivered : count.done || 0;
     $('t-money').textContent = track.to_pay == null ? tr('؟') : Number(track.to_pay).toLocaleString('fr-FR');
     $('t-alert').hidden = !track.overdue;
     $('t-alert').querySelector('p').textContent = track.overdue ? tr('كاين') + ' ' + track.overdue.toLocaleString('fr-FR') + ' ' + tr('درهم فات الوقت ديالها وباقي ما خلصوكش عليها. شوف Cash collection عند Shiplayer.') : '';
@@ -1361,7 +1404,7 @@
     $('money-state').className = 'ship' + (mc && mc.unread ? '' : ' none');
     $('money-state').textContent = mc ? claimState(mc) : '';
     var q = $('t-search').value.trim().toLowerCase(), digits = q.replace(/\D/g, '');
-    var shown = track.parcels.filter(function (p) {
+    var shown = mine.filter(function (p) {
       if (q) return [p.name, p.city, p.ref, p.order_ref, p.carrier_ref].join(' ').toLowerCase().indexOf(q) > -1 || (digits.length > 5 && digits === q.replace(/[\s+]/g, '') && p.phone.replace(/\D/g, '').indexOf(digits.replace(/^0/, '')) > -1);
       return !trackFilter || groupOf(p) === trackFilter;
     });
@@ -1379,12 +1422,12 @@
       if (now.length) seen = markSeen(now, seen);
     }
     left = unseen(seen);
-    left.forEach(function (p) { var g = groupOf(p); news[g] = (news[g] || 0) + 1; });
+    left.filter(parcelInProduct).forEach(function (p) { var g = groupOf(p); news[g] = (news[g] || 0) + 1; });
     shown = shown.filter(function (p) { return hot[p.ref]; }).concat(shown.filter(function (p) { return !hot[p.ref]; }));
     $('t-news').hidden = !left.length;
     $('t-news').textContent = left.length || '';
     $('t-tabs').innerHTML = GROUPS.map(function (g) {
-      return '<button data-group="' + g[0] + '" aria-pressed="' + (trackFilter === g[0]) + '">' + tr(g[1]) + '<b>' + (g[0] ? count[g[0]] || 0 : track.parcels.length) + '</b>' + (g[0] ? badge(news[g[0]]) : '') + '</button>';
+      return '<button data-group="' + g[0] + '" aria-pressed="' + (trackFilter === g[0]) + '">' + tr(g[1]) + '<b>' + (g[0] ? count[g[0]] || 0 : mine.length) + '</b>' + (g[0] ? badge(news[g[0]]) : '') + '</button>';
     }).join('');
     $('t-list').innerHTML = shown.map(parcelCard).join('') || '<p class="empty">' + (q ? tr('ما لقينا والو بهاد البحث.') : lateOnly ? tr('ما بقى حتى طرد متأخر هنا.') : tr('ما كاين حتى طرد هنا.')) + '</p>';
   }
@@ -1747,7 +1790,9 @@
     if (o) {
       ['name', 'phone', 'city', 'address', 'quantity', 'price', 'status'].forEach(function (k) { f[k].value = o[k] == null ? '' : o[k]; });
       f.notes.value = noteText(o);
+      f.product.value = productOf(o);
     } else {
+      f.product.value = like && like.id ? productOf(like) : product || 'mug';
       f.quantity.value = 1; fillPrice();
       if (like) ['name', 'phone', 'city', 'address'].forEach(function (k) { f[k].value = like[k] || ''; });
     }
@@ -1768,20 +1813,23 @@
   });
   function fillPrice() {
     var n = Number(f.quantity.value); if (editing || !(n >= 1)) return;
+    if (f.product.value === 'belt') { f.price.value = Math.floor(n / 2) * 249 + (n % 2) * 129; return; }
     var p = packs.find(function (x) { return x.active && x.quantity === n; });
     f.price.value = p ? p.price : sitePrice(n);
   }
   f.quantity.addEventListener('input', fillPrice);
+  f.product.addEventListener('change', fillPrice);
   handleForm(of, async function () {
     var body = {}, note = f.notes.value.trim();
     ['name', 'phone', 'city', 'address', 'quantity', 'price', 'status'].forEach(function (k) { body[k] = f[k].value.trim(); });
     if (!body.name || !body.phone || !body.city) throw new Error(tr('عمّر السمية والنمرة والمدينة.'));
-    body.notes = !editing || isMug(editing) ? MUG + JSON.stringify({ instructions: note }) : note;
+    var untagged = editing && !isMug(editing) && f.product.value === 'mug' && !isBelt(editing); // ancienne commande : on n'ajoute pas de marque
+    body.notes = untagged ? note : TAGS[f.product.value] + '\n' + JSON.stringify({ instructions: note });
     var data = await api(editing ? 'orders/' + editing.id : 'orders', editing ? 'PATCH' : 'POST', body);
     if (!editing) maxId = Math.max(maxId || 0, Number(data.id) || 0); // pas d'alerte pour sa propre commande
     $('d-order').close();
     toast(editing ? tr('تسجل التبديل.') : tr('تزاد الطلب.'));
-    if (!editing) { filter = body.status; $('search').value = ''; showView('orders'); }
+    if (!editing) { if (product) setProduct(f.product.value); filter = body.status; $('search').value = ''; showView('orders'); }
     await load();
   });
   $('delete').addEventListener('click', async function () {
@@ -1855,7 +1903,7 @@
     toast(tr('طلب جديد من') + ' ' + o.name + tr('،') + ' ' + o.city);
     try {
       if (!device && 'Notification' in window && Notification.permission === 'granted') {
-        new Notification(tr('طلب جديد'), { body: o.name + tr('،') + ' ' + o.city + '\n' + o.quantity + ' ' + tr('كاس،') + ' ' + o.price + ' ' + tr('درهم') }).onclick = function () { window.focus(); };
+        new Notification(tr('طلب جديد'), { body: o.name + tr('،') + ' ' + o.city + '\n' + o.quantity + ' ' + tr(isBelt(o) ? 'حزام،' : 'كاس،') + ' ' + o.price + ' ' + tr('درهم') }).onclick = function () { window.focus(); };
       }
     } catch (e) {}
   }

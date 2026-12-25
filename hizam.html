@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<!-- Page de la ceinture chauffante, indépendante de la page des mugs. Texte : darija dans le HTML, français dans data-fr / data-fr-alt / data-fr-placeholder. -->
+<html lang="ar-MA" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>حزام التدفئة والمساج | ShriShop</title>
+  <meta name="description" content="حزام كيدفي الكرش والضهر وكيدير مساج خفيف. 129 درهم، التوصيل فابور والدفع عند الاستلام.">
+  <meta name="theme-color" content="#FBDDE5">
+  <link rel="canonical" href="https://www.shrishop.online/hizam">
+  <meta property="og:title" content="حزام التدفئة والمساج">
+  <meta property="og:description" content="129 درهم. التوصيل فابور، وكتخلصي ملي يوصلك.">
+  <meta property="og:image" content="https://www.shrishop.online/assets/hizam/share.jpg">
+  <link rel="icon" href="/assets/favicon-32x32.png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <script>
+    // Langue : 1) lien ?lang=  2) dernier choix  3) langue du téléphone  4) darija
+    window.pageLang = (function () {
+      var q = new URLSearchParams(location.search).get('lang'), saved = null;
+      if (q === 'fr' || q === 'ar') return q;
+      try { saved = localStorage.getItem('lang'); } catch (e) {}
+      if (saved === 'fr' || saved === 'ar') return saved;
+      var list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+      for (var i = 0; i < list.length; i++) {
+        var l = list[i].toLowerCase();
+        if (l.indexOf('ar') === 0) return 'ar';
+        if (l.indexOf('fr') === 0) return 'fr';
+      }
+      return 'ar';
+    })();
+    if (window.pageLang === 'fr') { document.documentElement.lang = 'fr'; document.documentElement.dir = 'ltr'; }
+  </script>
+  <!-- Meta Pixel (désactivé en local pour ne pas fausser les statistiques) -->
+  <script>
+    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+      window.fbq = function () { console.log('[pixel local]', JSON.stringify([].slice.call(arguments))); };
+    } else {
+      !function(f,b,e,v,n,t,s)
+      {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+      n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+      if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+      n.queue=[];t=b.createElement(e);t.async=!0;
+      t.src=v;s=b.getElementsByTagName(e)[0];
+      s.parentNode.insertBefore(t,s)}(window, document,'script',
+      'https://connect.facebook.net/en_US/fbevents.js');
+    }
+    fbq('init', '1004196072707813');
+    fbq('track', 'PageView');
+    fbq('track', 'ViewContent', { content_name: 'Ceinture chauffante', content_ids: ['belt'], content_type: 'product', value: 129, currency: 'MAD' });
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --plum: #3D1029; --soft: #7A4D63; --rose: #C91F57; --blush: #FBDDE5; --mist: #FFF6F8; --line: #EFCBD6; --wa: #0E7A43; --heat: 0; }
+    * { box-sizing: border-box; margin: 0; }
+    [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    body { font: 400 17px/1.75 Alexandria, sans-serif; color: var(--plum); background: #fff; padding-bottom: 84px; }
+    img, svg, video { display: block; max-width: 100%; }
+    img { height: auto; }
+    button, input { font: inherit; color: inherit; }
+    a { color: inherit; }
+    h1, h2, h3 { font-weight: 800; line-height: 1.3; text-wrap: balance; }
+    h1 { font-size: clamp(36px, 6vw, 66px); line-height: 1.22; }
+    h2 { font-size: clamp(27px, 3.8vw, 42px); }
+    h3 { font-size: 20px; }
+    :focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; }
+    .wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
+    section { padding-block: clamp(56px, 8vw, 96px); scroll-margin-top: 50px; }
+    h2 + .lead { margin-top: 10px; }
+    .lead { color: var(--soft); max-width: 34em; }
+
+    header { position: absolute; inset-inline: 0; top: 0; z-index: 3; }
+    header .wrap { display: flex; align-items: center; justify-content: space-between; height: 76px; }
+    header img { height: 46px; width: auto; }
+    .lang { display: flex; padding: 4px; border-radius: 99px; background: rgba(255,255,255,.7); }
+    .lang button { min-height: 40px; padding: 0 15px; border: 0; border-radius: 99px; background: none; cursor: pointer; font-size: 14px; font-weight: 600; }
+    .lang button[aria-pressed="true"] { background: var(--plum); color: #fff; }
+
+    .btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 60px; padding: 8px 30px; border: 0; border-radius: 99px; cursor: pointer; font-weight: 800; font-size: 18px; line-height: 1.3; text-align: center; text-decoration: none; background: var(--rose); color: #fff; transition: background .2s; }
+    .btn:hover { background: #A91546; }
+    .btn[disabled] { opacity: .6; cursor: wait; }
+    .btn.wa { background: var(--wa); }
+    .btn svg { width: 24px; height: 24px; flex: none; }
+
+    /* Accueil */
+    .hero { padding-block: 84px 48px; background: linear-gradient(180deg, var(--blush), var(--mist)); overflow: hidden; }
+    .hero .wrap { display: grid; gap: 20px; align-items: center; }
+    .hero-pic { position: relative; }
+    .hero-pic::before { content: ""; position: absolute; inset: 4% 2%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,138,76,.5), transparent); }
+    .hero-pic img { position: relative; width: 100%; max-width: 660px; margin-inline: auto; filter: drop-shadow(0 26px 26px rgba(61,16,41,.2)); }
+    .hero .lead { margin-top: 12px; font-size: 18px; }
+    .buy { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 22px; }
+    .buy .btn { flex: 1 1 220px; max-width: 340px; }
+    .price { font-weight: 800; font-size: 44px; line-height: 1.1; white-space: nowrap; }
+    .price small { font-size: 19px; }
+    .hero .pay { margin-top: 14px; font-size: 15px; color: var(--soft); }
+
+    /* Garanties */
+    .facts { padding-block: 0; border-bottom: 1px solid var(--line); }
+    .facts ul { list-style: none; padding: 0; display: grid; }
+    .facts li { display: flex; align-items: center; gap: 14px; padding: 16px 0; font-size: 15px; line-height: 1.5; }
+    .facts li + li { border-top: 1px solid var(--line); }
+    .facts svg { width: 30px; height: 30px; flex: none; fill: none; stroke: var(--rose); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .facts b { display: block; font-size: 17px; }
+
+    /* Réglages */
+    .try .wrap { display: grid; gap: 28px; align-items: center; }
+    .stage { position: relative; display: grid; place-items: center; min-height: 300px; border-radius: 32px; background: var(--mist); overflow: hidden; }
+    .stage::before { content: ""; position: absolute; inset: 0; background: radial-gradient(closest-side, #FF6A2B, transparent 92%); opacity: calc(.14 + var(--heat) * .24); transition: opacity .5s; }
+    .stage img { position: relative; width: 88%; }
+    .stage.m1 img { animation: buzz .34s linear infinite; }
+    .stage.m2 img { animation: buzz .2s linear infinite; }
+    .stage.m3 img { animation: buzz .11s linear infinite; }
+    @keyframes buzz { 25% { transform: translate(1.6px, -1px); } 75% { transform: translate(-1.6px, 1px); } }
+    .dial { border: 0; padding: 0; margin-top: 24px; min-width: 0; }
+    .dial legend { font-weight: 600; margin-bottom: 10px; padding: 0; }
+    .dial div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .dial button { min-height: 52px; padding: 4px; border: 1.5px solid var(--line); border-radius: 16px; background: #fff; cursor: pointer; font-weight: 600; font-size: 16px; }
+    .dial button[aria-pressed="true"] { background: var(--plum); border-color: var(--plum); color: #fff; }
+    .dial.heat button[aria-pressed="true"] { background: #B83A0C; border-color: #B83A0C; }
+
+    /* Vidéo */
+    .film { background: var(--plum); color: #fff; }
+    .film .wrap { display: grid; gap: 28px; align-items: center; }
+    .film .lead { color: #EBC9D6; margin-top: 12px; }
+    .film video { width: 100%; max-width: 440px; margin-inline: auto; aspect-ratio: 4 / 5; border-radius: 26px; background: #2A0A1C; }
+    .player { position: relative; width: 100%; max-width: 440px; margin-inline: auto; }
+    .player button { position: absolute; inset: 0; display: grid; place-items: center; width: 100%; border: 0; border-radius: 26px; background: rgba(61,16,41,.12); cursor: pointer; }
+    .player button svg { width: 88px; height: 88px; filter: drop-shadow(0 8px 20px rgba(61,16,41,.4)); }
+    .film .btn { margin-top: 24px; max-width: 340px; }
+
+    /* Photos */
+    .life { display: grid; gap: 34px; margin-top: 32px; }
+    figure img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 26px; }
+    figcaption { margin-top: 14px; color: var(--soft); }
+    figcaption h3 { color: var(--plum); }
+
+    /* Commande */
+    .order { background: var(--blush); }
+    .order h2, .order .sub { text-align: center; }
+    .order .sub { margin: 8px auto 26px; color: var(--soft); }
+    form { display: grid; gap: 22px; max-width: 660px; margin-inline: auto; padding: 26px 18px; border-radius: 30px; background: #fff; box-shadow: 0 22px 50px rgba(61,16,41,.1); }
+    fieldset { border: 0; padding: 0; min-width: 0; }
+    .packs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .packs label { position: relative; display: grid; justify-items: center; align-content: end; padding: 16px 6px 14px; border: 2px solid var(--line); border-radius: 22px; cursor: pointer; text-align: center; line-height: 1.5; }
+    .packs input { position: absolute; opacity: 0; }
+    .packs label:has(:checked) { border-color: var(--rose); background: var(--mist); }
+    .packs label:has(:focus-visible) { outline: 3px solid var(--rose); outline-offset: 2px; }
+    .packs .pic { display: flex; justify-content: center; align-items: end; height: 82px; margin-bottom: 8px; }
+    .packs img { width: 116px; }
+    .packs .two img { width: 78px; }
+    .packs .two img + img { margin-inline-start: -26px; margin-bottom: 26px; }
+    .packs strong { font-size: 22px; }
+    .fields { display: grid; gap: 16px; }
+    label.f > span { display: block; font-weight: 600; margin-bottom: 6px; }
+    label.f input { width: 100%; height: 56px; padding: 0 18px; border: 1.5px solid #D9A9B9; border-radius: 16px; background: #fff; font-size: 17px; }
+    label.f input:focus { outline: none; border-color: var(--rose); box-shadow: 0 0 0 3px var(--blush); }
+    label.f input::placeholder { color: #8F6A7B; }
+    label.f input[aria-invalid="true"] { border-color: #B01919; }
+    [dir="rtl"] #phone { text-align: right; }
+    .err { color: #B01919; font-weight: 600; font-size: 15px; }
+    .err:empty { display: none; }
+    .note { text-align: center; color: var(--soft); font-size: 15px; }
+
+    .faq details { border-top: 1px solid var(--line); }
+    .faq details:last-child { border-bottom: 1px solid var(--line); }
+    .faq summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 0; cursor: pointer; font-weight: 600; font-size: 18px; list-style: none; }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: "+"; font-size: 28px; line-height: 1; color: var(--rose); }
+    .faq details[open] summary::after { content: "−"; }
+    .faq details p { padding-bottom: 20px; color: var(--soft); max-width: 44em; }
+    .faq .wrap { display: grid; gap: 26px; }
+
+    footer { padding: 28px 0; background: var(--plum); color: #fff; font-size: 15px; }
+    footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
+
+    .bar { position: fixed; inset-inline: 0; bottom: 0; z-index: 4; display: flex; gap: 10px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); transition: transform .25s; }
+    .bar .btn { flex: 1; min-height: 56px; }
+    .bar .btn.wa { flex: none; width: 60px; padding: 0; }
+    .bar.off { transform: translateY(110%); visibility: hidden; }
+
+    dialog { width: min(440px, 100% - 32px); margin: auto; padding: 30px 24px; border: 0; border-radius: 30px; color: var(--plum); text-align: center; }
+    dialog::backdrop { background: rgba(61,16,41,.65); }
+    dialog img { width: 170px; margin: 0 auto 14px; }
+    dialog p { margin: 10px 0 22px; }
+    dialog .close { margin-top: 10px; min-height: 46px; padding: 0 20px; border: 0; background: none; cursor: pointer; font-weight: 600; }
+
+    @media (min-width: 800px) {
+      body { padding-bottom: 0; }
+      .bar { display: none; }
+      .hero { padding-block: 110px 80px; }
+      .hero .wrap { grid-template-columns: 1fr 1.1fr; gap: 40px; }
+      .hero-pic { order: 2; }
+      .facts ul { grid-template-columns: repeat(3, 1fr); }
+      .facts li { padding: 26px 22px; }
+      .facts li + li { border-top: 0; border-inline-start: 1px solid var(--line); }
+      .try .wrap { grid-template-columns: 1.2fr 1fr; gap: 56px; }
+      .stage { min-height: 440px; }
+      .film .wrap { grid-template-columns: 1fr 1fr; gap: 56px; }
+      .life { grid-template-columns: 1.55fr 1fr; grid-template-rows: auto 1fr; }
+      .life figure:first-child { grid-row: span 2; }
+      .life figure:first-child img { aspect-ratio: auto; height: 640px; }
+      form { padding: 38px; }
+      .fields { grid-template-columns: 1fr 1fr; }
+      .faq .wrap { grid-template-columns: 1fr 1.8fr; gap: 56px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="wa" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.600 15.100L2 22l5-1.300A10 10 0 1 0 12 2zm0 18.200a8.200 8.200 0 0 1-4.200-1.150l-.3-.18-3 .8.8-2.900-.2-.3A8.200 8.200 0 1 1 12 20.200zm4.700-6.100c-.26-.13-1.520-.75-1.760-.84-.23-.08-.4-.13-.57.13-.17.26-.66.84-.8 1-.15.170-.3.200-.56.070a6.900 6.900 0 0 1-3.450-3.020c-.26-.45.26-.42.74-1.390.08-.17.04-.31-.02-.44l-.8-1.900c-.2-.5-.42-.43-.57-.44h-.49c-.17 0-.44.06-.67.31-.23.26-.88.86-.88 2.100s.9 2.440 1.030 2.600c.13.170 1.780 2.720 4.310 3.810 1.600.69 2.230.75 3.030.63.49-.07 1.520-.62 1.730-1.220.21-.6.21-1.120.15-1.220-.06-.11-.23-.17-.49-.3z"/></symbol></svg>
+
+<header>
+  <div class="wrap">
+    <img src="/assets/logo.webp" alt="ShriShop">
+    <div class="lang"><button type="button" data-lang="ar">العربية</button><button type="button" data-lang="fr">Français</button></div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-pic"><img src="/assets/hizam/belt-2.webp" width="1200" height="674" fetchpriority="high" alt="حزام وردي ديال التدفئة والمساج" data-fr-alt="Ceinture chauffante et massante rose"></div>
+      <div>
+        <h1 data-fr="Chaleur et massage, dans une seule ceinture">الدفا والمساج فحزام واحد</h1>
+        <p class="lead" data-fr="Il réchauffe le ventre et le dos, avec un massage léger. Vous le mettez et vous vous reposez.">كيدفي ليك الكرش والضهر، وكيدير ليك مساج خفيف. لبسيه وارتاحي.</p>
+        <div class="buy" id="top-buy">
+          <div class="price"><bdi>129</bdi> <small data-fr="DH">درهم</small></div>
+          <a class="btn" href="#order" data-fr="Commander">طلبي ديالك دابا</a>
+        </div>
+        <p class="pay" data-fr="Livraison gratuite. Vous payez à la réception.">التوصيل فابور، وكتخلصي ملي يوصلك.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="facts">
+    <div class="wrap"><ul>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8z"/><circle cx="7" cy="18.500" r="2"/><circle cx="17.500" cy="18.500" r="2"/></svg><span><b data-fr="Livraison gratuite">التوصيل فابور</b><span data-fr="Partout au Maroc">لجميع المدن</span></span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.800"/></svg><span><b data-fr="Paiement à la réception">الدفع عند الاستلام</b><span data-fr="Rien à payer maintenant">ما كتخلصي والو دابا</span></span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M12 6.500V12l3.500 2"/></svg><span><b data-fr="24 à 72 h">من 24 حتى لـ 72 ساعة</b><span data-fr="Selon votre ville">على حساب المدينة</span></span></li>
+    </ul></div>
+  </section>
+
+  <section class="try">
+    <div class="wrap">
+      <div class="stage" id="stage"><img src="/assets/hizam/belt-2.webp" width="1200" height="674" loading="lazy" alt=""></div>
+      <div>
+        <h2 data-fr="Réglez-le comme vous aimez">ختاري اللي يريحك</h2>
+        <p class="lead" data-fr="3 niveaux de chaleur et 3 modes de massage. Essayez ici.">3 درجات ديال السخونية و3 أوضاع ديال المساج. جربي هنا.</p>
+        <fieldset class="dial heat"><legend data-fr="Chaleur">السخونية</legend><div>
+          <button type="button" data-heat="1" data-fr="Douce">خفيفة</button><button type="button" data-heat="2" data-fr="Moyenne">متوسطة</button><button type="button" data-heat="3" data-fr="Forte">قوية</button></div></fieldset>
+        <fieldset class="dial"><legend data-fr="Massage">المساج</legend><div>
+          <button type="button" data-massage="1" data-fr="Doux">خفيف</button><button type="button" data-massage="2" data-fr="Moyen">متوسط</button><button type="button" data-massage="3" data-fr="Fort">قوي</button></div></fieldset>
+      </div>
+    </div>
+  </section>
+
+  <section class="film">
+    <div class="wrap">
+      <div class="player"><video id="video" playsinline preload="none" poster="/assets/hizam/poster.webp" src="/assets/hizam/video.mp4" aria-label="فيديو ديال الحزام" data-fr-label="Vidéo de la ceinture"></video>
+        <button type="button" id="play" aria-label="شعلي الفيديو" data-fr-label="Lire la vidéo"><svg viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="44" fill="#fff"/><path d="M36 28v32l26-16z" fill="#C91F57"/></svg></button></div>
+      <div>
+        <h2 data-fr="Voyez-la en 30 secondes">شوفيه فـ 30 ثانية</h2>
+        <p class="lead" data-fr="La ceinture, ses réglages et le prix, en vidéo (en darija).">الحزام، كيفاش كيخدم، وشحال الثمن.</p>
+        <a class="btn" href="#order" data-fr="Commander · 129 DH">طلبي دابا · 129 درهم</a>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2 data-fr="Avec vous à la maison">معاك فين ما كنتي مريحة</h2>
+      <div class="life">
+        <figure><img src="/assets/hizam/lie-2.webp" width="1200" height="895" loading="lazy" alt="مرا ناعسة ولابسة الحزام" data-fr-alt="Une femme allongée avec la ceinture"><figcaption><h3 data-fr="Douce et légère">رطب وخفيف</h3><p data-fr="Vous la portez sur le canapé ou au lit, pendant que vous vous reposez.">لبسيه وانتي متكية ولا جالسة كترتاحي.</p></figcaption></figure>
+        <figure><img src="/assets/hizam/hands-2.webp" width="1400" height="598" loading="lazy" alt="يدين فوق الحزام" data-fr-alt="Des mains posées sur la ceinture"><figcaption><h3 data-fr="Pour le ventre et le dos">للكرش والضهر</h3><p data-fr="Vous la tournez du côté où vous voulez la chaleur.">دوريه للجهة اللي بغيتي فيها الدفا.</p></figcaption></figure>
+        <figure><img src="/assets/hizam/wear-2.webp" width="900" height="1473" loading="lazy" style="object-position:50% 88%" alt="مرا لابسة الحزام" data-fr-alt="Une femme porte la ceinture"><figcaption><h3 data-fr="Alimentation USB">كيخدم بالـ USB</h3><p data-fr="Avec un chargeur ou une batterie externe.">بشارجور ولا باوربانك.</p></figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="order" id="order">
+    <div class="wrap">
+      <h2 data-fr="Commandez la vôtre">طلبي ديالك</h2>
+      <p class="sub" data-fr="Remplissez vos informations, on s'occupe du reste.">عمري المعلومات ديالك، والباقي علينا.</p>
+      <form id="form" novalidate>
+        <fieldset>
+          <legend class="note" style="margin:0 auto 12px" data-fr="Combien en voulez-vous ?">شحال بغيتي؟</legend>
+          <div class="packs">
+            <label><input type="radio" name="pack" value="1" checked><span class="pic"><img src="/assets/hizam/belt-2.webp" width="1200" height="674" alt=""></span><span data-fr="Une ceinture">حزام واحد</span><strong data-dh="129"></strong></label>
+            <label><input type="radio" name="pack" value="2"><span class="pic two"><img src="/assets/hizam/belt-2.webp" width="1200" height="674" alt=""><img src="/assets/hizam/belt-2.webp" width="1200" height="674" alt=""></span><span data-fr="Deux : une pour votre sœur">جوج، وفرحي ختك</span><strong data-dh="249"></strong></label>
+          </div>
+        </fieldset>
+        <div class="fields">
+          <label class="f"><span data-fr="Votre nom">السمية</span><input id="name" autocomplete="name" placeholder="مثلا: سارة العلمي" data-fr-placeholder="Ex : Sara Alami"></label>
+          <label class="f"><span data-fr="Votre téléphone">نمرة التيليفون</span><input id="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="06 12 34 56 78"></label>
+          <label class="f"><span data-fr="Votre ville">المدينة</span><input id="city" autocomplete="address-level2" placeholder="مثلا: كازا" data-fr-placeholder="Ex : Casablanca"></label>
+          <label class="f"><span data-fr="Votre adresse">العنوان</span><input id="address" autocomplete="street-address" placeholder="الحي، الزنقة، رقم الدار" data-fr-placeholder="Quartier, rue, numéro"></label>
+        </div>
+        <p class="err" id="err" role="alert"></p>
+        <button class="btn" id="submit" type="submit"></button>
+        <p class="note" data-fr="Livraison gratuite. Vous payez à la réception.">التوصيل فابور، وكتخلصي ملي يوصلك.</p>
+      </form>
+    </div>
+  </section>
+
+  <section class="faq">
+    <div class="wrap">
+      <h2 data-fr="Vos questions">أسئلة كيتعاودو</h2>
+      <div>
+        <details open><summary data-fr="Quand vais-je la recevoir ?">فوقاش غيوصلني؟</summary><p data-fr="Casablanca et Rabat : 24 à 48 h. Autres villes : 48 à 72 h.">كازا والرباط: بين 24 و48 ساعة. المدن لخرين: بين 48 و72 ساعة.</p></details>
+        <details><summary data-fr="Comment l'alimenter ?">باش كيخدم؟</summary><p data-fr="Par USB : un chargeur de téléphone ou une batterie externe.">بالـ USB: شارجور ديال التيليفون ولا باوربانك.</p></details>
+        <details><summary data-fr="Tout le monde peut l'utiliser ?">واش أي وحدة تقدر تستعملو؟</summary><p data-fr="Si vous êtes enceinte ou si vous avez un problème de santé, demandez d'abord à votre médecin. Ne vous endormez pas avec la ceinture allumée.">إلا كنتي حاملة ولا عندك شي مرض، سولي الطبيب قبل. وما تنعسيش والحزام خدام.</p></details>
+        <details><summary data-fr="Et s'il y a un problème ?">وإلا كان فيه شي مشكل؟</summary><p data-fr="Écrivez-nous sur WhatsApp avec votre numéro de commande.">كتبي لينا فواتساب وعطينا رقم الطلب ديالك.</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span><span data-fr="WhatsApp :">واتساب:</span> <a class="wa-link" target="_blank" rel="noopener" href="https://wa.me/212693360625"><bdi dir="ltr">06 93 36 06 25</bdi></a></span>
+    <span>© 2026 shrishop.online</span>
+  </div>
+</footer>
+
+<div class="bar off" id="bar">
+  <a class="btn" href="#order" data-fr="Commander · 129 DH">طلبي دابا · 129 درهم</a>
+  <a class="btn wa wa-link" target="_blank" rel="noopener" href="https://wa.me/212693360625" aria-label="WhatsApp"><svg aria-hidden="true"><use href="#wa"/></svg></a>
+</div>
+
+<dialog id="done" aria-labelledby="done-title">
+  <img src="/assets/hizam/belt-2.webp" width="1200" height="674" alt="">
+  <h2 id="done-title" data-fr="Commande reçue !">وصلنا الطلب ديالك!</h2>
+  <p id="done-text"></p>
+  <a class="btn wa" id="done-wa" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#wa"/></svg><span data-fr="Confirmer sur WhatsApp">أكدي فواتساب</span></a>
+  <button type="button" class="close" id="done-close" data-fr="Fermer">سدي</button>
+</dialog>
+
+<script>
+(function () {
+  var WHATSAPP = '212693360625';
+  var PRICES = { 1: 129, 2: 249 }; // Mêmes prix que products.js
+  var T = {
+    ar: {
+      title: 'حزام التدفئة والمساج | ShriShop',
+      dh: function (n) { return n + ' درهم'; },
+      submit: 'أكدي الطلب', sending: 'صبري شوية...',
+      fill: 'عمري هاد الخانة عافاك', phone: 'النمرة ما شي هي هاديك. كتبيها بحال: 0612345678',
+      fail: 'ما تسجلش الطلب. عاودي جربي، ولا كتبي لينا فواتساب.',
+      hello: 'السلام عليكم، عندي سؤال على حزام التدفئة.',
+      done: function (o) { return 'شكرا ' + o.name + '! غنتواصلو معاك باش نأكدو التوصيل. رقم الطلب: ' + o.id; },
+      msg: function (o) { return 'السلام عليكم، بغيت نأكد الطلب رقم ' + o.id + '\nالسمية: ' + o.name + '\nالمدينة: ' + o.city + '\nحزام التدفئة: ' + o.quantity + '\nالمجموع: ' + o.total + ' درهم'; }
+    },
+    fr: {
+      title: 'Ceinture chauffante et massante | ShriShop',
+      dh: function (n) { return n + ' DH'; },
+      submit: 'Confirmer', sending: 'Un instant...',
+      fill: 'Merci de remplir ce champ', phone: 'Ce numéro semble incorrect. Exemple : 0612345678',
+      fail: "La commande n'est pas passée. Réessayez ou écrivez-nous sur WhatsApp.",
+      hello: "Bonjour, j'ai une question sur la ceinture chauffante.",
+      done: function (o) { return 'Merci ' + o.name + ' ! Nous vous contactons pour confirmer la livraison. Commande n° ' + o.id; },
+      msg: function (o) { return 'Bonjour, je confirme la commande n° ' + o.id + '\nNom : ' + o.name + '\nVille : ' + o.city + '\nCeinture chauffante : ' + o.quantity + '\nTotal : ' + o.total + ' DH'; }
+    }
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var all = function (s) { return [].slice.call(document.querySelectorAll(s)); };
+  var lang, qty = 1, busy = false, lastOrder = null, errorKey = null;
+  function waUrl(text) { return 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(text); }
+
+  /* Langue : la darija d'origine est gardée en mémoire pour pouvoir y revenir */
+  var bindings = [];
+  all('[data-fr]').forEach(function (el) { bindings.push([el, 'textContent', el.textContent, el.getAttribute('data-fr')]); });
+  [['placeholder', 'placeholder'], ['alt', 'alt'], ['label', 'aria-label']].forEach(function (a) {
+    all('[data-fr-' + a[0] + ']').forEach(function (el) { bindings.push([el, a[1], el.getAttribute(a[1]), el.getAttribute('data-fr-' + a[0])]); });
+  });
+  function setLang(next) {
+    lang = next;
+    var fr = lang === 'fr', t = T[lang];
+    document.documentElement.lang = fr ? 'fr' : 'ar-MA';
+    document.documentElement.dir = fr ? 'ltr' : 'rtl';
+    document.title = t.title;
+    bindings.forEach(function (b) { var v = fr ? b[3] : b[2]; if (b[1] === 'textContent') b[0].textContent = v; else b[0].setAttribute(b[1], v); });
+    all('[data-dh]').forEach(function (el) { el.textContent = t.dh(el.getAttribute('data-dh')); });
+    all('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-lang') === lang); });
+    all('.wa-link').forEach(function (a) { a.href = waUrl(t.hello); });
+    $('err').textContent = errorKey ? t[errorKey] : '';
+    if (lastOrder) fillDone();
+    drawQty();
+  }
+  all('[data-lang]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var l = b.getAttribute('data-lang');
+      try { localStorage.setItem('lang', l); } catch (e) {}
+      var url = new URL(location.href);
+      if (url.searchParams.has('lang')) { url.searchParams.set('lang', l); history.replaceState(null, '', url); }
+      setLang(l);
+    });
+  });
+
+  /* Réglages */
+  function setHeat(n) { document.documentElement.style.setProperty('--heat', n); all('[data-heat]').forEach(function (b) { b.setAttribute('aria-pressed', Number(b.dataset.heat) === n); }); }
+  function setMassage(n) { $('stage').className = 'stage' + (n ? ' m' + n : ''); all('[data-massage]').forEach(function (b) { b.setAttribute('aria-pressed', Number(b.dataset.massage) === n); }); }
+  all('[data-heat]').forEach(function (b) { b.addEventListener('click', function () { setHeat(Number(b.dataset.heat)); }); });
+  var calm;
+  all('[data-massage]').forEach(function (b) { b.addEventListener('click', function () {
+    var n = Number(b.dataset.massage); setMassage(n);
+    clearTimeout(calm); calm = setTimeout(function () { $('stage').className = 'stage'; }, 2500);
+  }); });
+  setHeat(1); setMassage(0);
+
+  $('play').addEventListener('click', function () {
+    $('play').hidden = true; $('video').controls = true; $('video').play(); $('video').focus();
+    fbq('trackCustom', 'VideoPlay', { content_name: 'Ceinture chauffante' });
+  });
+
+  function drawQty() {
+    all('[name="pack"]').forEach(function (r) { r.checked = Number(r.value) === qty; });
+    $('submit').textContent = busy ? T[lang].sending : T[lang].submit + ' · ' + T[lang].dh(PRICES[qty]);
+  }
+  all('[name="pack"]').forEach(function (r) { r.addEventListener('change', function () { qty = Number(r.value); drawQty(); }); });
+
+  /* Commande */
+  // Accepte 06 12..., +212 6..., 00212 6... et les chiffres arabes. Renvoie 0XXXXXXXXX ou null.
+  function cleanPhone(v) {
+    var d = v.replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 1632; }).replace(/\D/g, '').replace(/^(00)?212/, '').replace(/^0/, '');
+    return /^[5-7]\d{8}$/.test(d) ? '0' + d : null;
+  }
+  function showError(key, input) {
+    errorKey = key;
+    $('err').textContent = key ? T[lang][key] : '';
+    ['name', 'phone', 'city', 'address'].forEach(function (id) { $(id).removeAttribute('aria-invalid'); });
+    if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); }
+  }
+  function fillDone() { $('done-text').textContent = T[lang].done(lastOrder); $('done-wa').href = waUrl(T[lang].msg(lastOrder)); }
+
+  $('form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (busy) return;
+    var o = { quantity: qty, total: PRICES[qty] }, ids = ['name', 'phone', 'city', 'address'];
+    for (var i = 0; i < ids.length; i++) {
+      o[ids[i]] = $(ids[i]).value.trim();
+      if (!o[ids[i]]) return showError('fill', $(ids[i]));
+      if (ids[i] === 'phone' && !(o.phone = cleanPhone(o.phone))) return showError('phone', $('phone'));
+    }
+    showError(null);
+    busy = true; $('submit').disabled = true; drawQty();
+    try {
+      var res = await fetch('/api/orders', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productType: 'heating_belt', name: o.name, phone: o.phone, city: o.city, address: o.address, quantity: o.quantity })
+      });
+      var data = await res.json();
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      o.id = data.orderId; lastOrder = o;
+      fbq('track', 'Purchase', { content_name: 'Ceinture chauffante', content_ids: ['belt'], content_type: 'product', num_items: o.quantity, value: o.total, currency: 'MAD' });
+      fbq('track', 'Lead', { content_name: 'Ceinture chauffante' });
+      fillDone(); $('done').showModal(); $('form').reset(); qty = 1;
+    } catch (err) {
+      console.error('Order failed:', err); showError('fail');
+    } finally { busy = false; $('submit').disabled = false; drawQty(); }
+  });
+  all('.wa-link, #done-wa').forEach(function (a) { a.addEventListener('click', function () { fbq('track', 'Contact', { content_name: 'WhatsApp Ceinture' }); }); });
+  $('done-close').addEventListener('click', function () { $('done').close(); });
+
+  if ('IntersectionObserver' in window) {
+    var visible = new Set();
+    var watcher = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { visible[en.isIntersecting ? 'add' : 'delete'](en.target); });
+      $('bar').classList.toggle('off', visible.size > 0);
+    });
+    watcher.observe($('top-buy')); watcher.observe($('order'));
+  }
+  setLang(window.pageLang);
+})();
+</script>
+</body>
+</html>

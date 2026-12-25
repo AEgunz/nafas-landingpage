@@ -1,6 +1,7 @@
 // Notifications de l'admin (Web Push) : elles arrivent même quand l'application est fermée.
 // Les clés sont créées une fois et gardées dans la table settings, jamais dans le code.
 const crypto = require('crypto');
+const { PRODUCTS, productOf } = require('./products');
 // Un problème ici ne doit couper que les notifications, jamais la boutique
 let webpush = null;
 try {
@@ -16,12 +17,12 @@ const FIX = ['attempt_failed', 'returning', 'lost'];
 const TEXT = {
   ar: {
     welcome: 'الإشعارات خدامين', welcomeBody: 'غيوصلوك الطلبات الجداد والليفريزون حتى ملي يكون التطبيق مسدود.',
-    order: 'طلب جديد', mugs: 'كاس', currency: 'درهم', comma: '، ', many: 'حوايج جداد فالتتبع', action: 'خاصك تجاوب عند Shiplayer',
+    order: 'طلب جديد', currency: 'درهم', comma: '، ', many: 'حوايج جداد فالتتبع', action: 'خاصك تجاوب عند Shiplayer',
     road: 'خداه الليفرور', delivered: 'توصل', attempt_failed: 'ما توصلش فهاد المحاولة', returning: 'راجع ليك', lost: 'تلف', returned: 'رجع ليك'
   },
   en: {
     welcome: 'Notifications are on', welcomeBody: 'New orders and deliveries will reach you even when the app is closed.',
-    order: 'New order', mugs: 'mugs', currency: 'MAD', comma: ', ', many: 'updates in Tracking', action: 'You need to reply on Shiplayer',
+    order: 'New order', currency: 'MAD', comma: ', ', many: 'updates in Tracking', action: 'You need to reply on Shiplayer',
     road: 'Picked up by courier', delivered: 'Delivered', attempt_failed: 'Delivery attempt failed', returning: 'Coming back to you', lost: 'Lost', returned: 'Returned to you'
   }
 };
@@ -74,7 +75,7 @@ module.exports = function createPush({ dbGet, dbQuery, dbRun }) {
       const results = await Promise.all(list.map(async d => {
         const lang = TEXT[d.lang] ? d.lang : 'ar';
         try {
-          await webpush.sendNotification(JSON.parse(d.data), JSON.stringify({ ...build(TEXT[lang]), lang }), {
+          await webpush.sendNotification(JSON.parse(d.data), JSON.stringify({ ...build(TEXT[lang], lang), lang }), {
             vapidDetails: { subject: SITE, publicKey, privateKey }, TTL: 86400, urgency: 'high', timeout: 5000
           });
           return true;
@@ -94,8 +95,8 @@ module.exports = function createPush({ dbGet, dbQuery, dbRun }) {
 
   const welcome = endpoint => send(t => ({ title: t.welcome, body: t.welcomeBody, tag: 'welcome', view: 'orders' }), endpoint);
 
-  const newOrder = o => send(t => ({
-    title: t.order, body: `${o.name}${t.comma}${o.city}\n${o.quantity} ${t.mugs}${t.comma}${o.price} ${t.currency}`,
+  const newOrder = o => send((t, lang) => ({
+    title: t.order, body: `${o.name}${t.comma}${o.city}\n${o.quantity} ${PRODUCTS[productOf(o)].unit[lang]}${t.comma}${o.price} ${t.currency}`,
     tag: `order-${o.id}`, view: 'orders'
   }));
 

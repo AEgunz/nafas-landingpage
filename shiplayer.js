@@ -4,7 +4,9 @@
 // La clé se met uniquement dans la variable d'environnement SHIPLAYER_API_KEY.
 const BASE = process.env.SHIPLAYER_URL || 'https://shiplayer.online';
 const KEY = (process.env.SHIPLAYER_API_KEY || '').trim();
-const MUG_KG = 0.5; // poids d'un mug emballé
+const { PRODUCTS, productOf } = require('./products');
+const kgOf = order => PRODUCTS[productOf(order)].kg * order.quantity;
+const contentsOf = order => `${PRODUCTS[productOf(order)].contents} x${order.quantity}`;
 
 async function call(path, method = 'GET', body) {
   let res;
@@ -48,12 +50,12 @@ async function create(order, remoteId, options) {
     order_id: remoteId,
     origin: { raw: shop.origin_address, city: shop.origin_city, phone, recipient_name: shop.name },
     destination: { raw: order.address || city.data.resolved.name, city: city.data.resolved.name, phone: order.phone, recipient_name: order.name },
-    parcel: { weight_kg: String(MUG_KG * order.quantity) },
+    parcel: { weight_kg: String(kgOf(order)) },
     payment_mode: 'cod',
     cod_amount_mad: amount,
     declared_value_mad: amount,
     ready_at: new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 19),
-    contents: `Mug personnalisé x${order.quantity}`,
+    contents: contentsOf(order),
     fragile: options.fragile,
     allow_open: options.allow_open,
     insured: options.insured
@@ -73,7 +75,7 @@ async function fileRow(order, remoteId, options) {
   const name = city.data.resolved.name;
   return [
     order.name, String(order.phone).replace(/[^\d+]/g, '').replace(/^(\+|00)212/, '0'), name, order.address || name, order.price, 'COD',
-    `Mug personnalisé x${order.quantity}`, '', remoteId, MUG_KG * order.quantity, '', '', '',
+    contentsOf(order), '', remoteId, kgOf(order), '', '', '',
     options.fragile ? 'oui' : '', options.allow_open ? 'oui' : ''
   ];
 }
