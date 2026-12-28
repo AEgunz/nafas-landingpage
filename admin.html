@@ -1949,7 +1949,7 @@
     });
     if (!track) return null;
     var ledger = new Map(), used = {}, byId = {};
-    if (money) [].concat.apply(money.parcels.concat(money.direct), money.transfers.map(function (t) { return t.parcels; })).forEach(function (p) { ledger.set(p.ref, p.fee); });
+    if (money) [].concat.apply(money.parcels.concat(money.direct), money.transfers.map(function (t) { return t.parcels; })).forEach(function (p) { ledger.set(p.ref, p.collected - p.net); }); // port + commission sur l'argent encaissé
     orders.forEach(function (o) { byId[o.id] = o; });
     var parcels = track.parcels.filter(function (p) { return p.status !== 'cancelled' && p.kind !== 'return'; });
     parcels.forEach(function (p) { if (byId[p.order_id]) used[p.order_id] = true; });
