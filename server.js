@@ -377,6 +377,17 @@ async function initTables() {
       );
   `);
 
+  // Last good answers of Shiplayer, one per day: the admin still shows its numbers when Shiplayer is down
+  await dbExec(`
+      CREATE TABLE IF NOT EXISTS shiplayer_copies (
+        kind TEXT NOT NULL,
+        day TEXT NOT NULL,
+        at TEXT NOT NULL,
+        data TEXT NOT NULL,
+        PRIMARY KEY (kind, day)
+      );
+  `);
+
   // Delivered things that are not a mug, a keychain or a belt: from the shop or not, and their cost
   await dbExec(`
       CREATE TABLE IF NOT EXISTS parcel_sources (
@@ -784,6 +795,41 @@ app.post('/api/admin/shiplayer-file', authenticateAdmin, async (req, res) => {
 // delivered); new and cancelled orders are never touched.
 const ON_THE_ROAD = ['picked_up', 'carrier_received', 'in_transit', 'at_handoff', 'out_for_delivery', 'attempt_failed', 'returning', 'returned', 'lost'];
 
+const COPY_DAYS = 30;
+const lastCopies = {};
+const partsOf = { // what a copy holds, to notice an answer that lost its content
+  tracking: t => t.parcels.length,
+  money: m => m.parcels.length + m.direct.length + m.transfers.reduce((n, t) => n + 1 + t.parcels.length, 0)
+};
+async function readCopy(kind) {
+  const row = await dbGet('SELECT at, data FROM shiplayer_copies WHERE kind = ? ORDER BY day DESC LIMIT 1', [kind]);
+  return row ? { at: row.at, data: JSON.parse(row.data) } : null;
+}
+// Never throws: a copy that cannot be saved must not hide the live numbers
+async function saveCopy(kind, data) {
+  try {
+    const json = JSON.stringify(data), at = new Date().toISOString(), last = lastCopies[kind];
+    if (!partsOf[kind](data) || (last && last.json === json && Date.now() - last.time < 600000)) return;
+    await dbRun('INSERT INTO shiplayer_copies (kind, day, at, data) VALUES (?, ?, ?, ?) ON CONFLICT (kind, day) DO UPDATE SET at = excluded.at, data = excluded.data', [kind, at.slice(0, 10), at, json]);
+    lastCopies[kind] = { json, time: Date.now() };
+    await dbRun('DELETE FROM shiplayer_copies WHERE kind = ? AND day < ?', [kind, new Date(Date.now() - COPY_DAYS * 864e5).toISOString().slice(0, 10)]);
+  } catch (error) { console.error(`Could not keep a copy of ${kind}:`, error.message); }
+}
+// Live numbers, or the last copy when Shiplayer fails or answers with most of its content gone
+async function liveOrCopy(kind, read) {
+  let live, failure;
+  try { live = await read(); } catch (error) { failure = error; console.error(`Shiplayer ${kind} failed:`, error.message); }
+  const n = live ? partsOf[kind](live) : 0, known = lastCopies[kind];
+  if (live && known && n >= partsOf[kind](JSON.parse(known.json)) / 2) return { live };
+  let copy = null;
+  try { copy = await readCopy(kind); } catch (error) { console.error(`Could not read the copy of ${kind}:`, error.message); }
+  if (live && (!copy || n >= partsOf[kind](copy.data) / 2)) return { live };
+  if (copy) return { copy };
+  throw failure;
+}
+
+const readNotified = () => dbQuery('SELECT id, at FROM client_messages WHERE at > ? ORDER BY at DESC', [new Date(Date.now() - 15 * 864e5).toISOString()]);
+
 async function applyTracking(tracking) {
   // A modified parcel is a new one with the same order: keep the live one, else the newest
   const current = new Map();
@@ -803,8 +849,9 @@ async function applyTracking(tracking) {
     moved++;
   }
   await push.parcels(tracking.parcels);
-  const notified = await dbQuery('SELECT id, at FROM client_messages WHERE at > ? ORDER BY at DESC', [new Date(Date.now() - 15 * 864e5).toISOString()]);
-  return { moved, tracking: { ...tracking, notified, by_order: Object.fromEntries([...current].map(([id, p]) => [id, p.ref])) } };
+  const kept = { ...tracking, by_order: Object.fromEntries([...current].map(([id, p]) => [id, p.ref])) };
+  await saveCopy('tracking', kept);
+  return { moved, tracking: { ...kept, notified: await readNotified() } };
 }
 
 app.get('/api/track/:ref', async (req, res) => {
@@ -821,15 +868,15 @@ app.get('/api/track/:ref', async (req, res) => {
 
 app.get('/api/admin/tracking', authenticateAdmin, async (req, res) => {
   if (!shiplayer.enabled) return res.json({ success: true, tracking: null });
-  let tracking;
+  let found;
   try {
-    tracking = await shiplayer.tracking();
+    found = await liveOrCopy('tracking', () => shiplayer.tracking());
   } catch (error) {
-    console.error('Shiplayer tracking failed:', error.message);
     return res.status(502).json({ success: false, message: error.message });
   }
   try {
-    res.json({ success: true, ...await applyTracking(tracking) });
+    if (found.copy) return res.json({ success: true, moved: 0, saved_at: found.copy.at, tracking: { ...found.copy.data, notified: await readNotified() } });
+    res.json({ success: true, ...await applyTracking(found.live) });
   } catch (error) {
     console.error('Error updating orders from tracking:', error);
     res.status(500).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
@@ -856,7 +903,11 @@ app.post('/api/hooks/shiplayer/:token', async (req, res) => {
   try {
     if (!shiplayer.enabled || !await push.isHook(req.params.token)) return res.status(404).json({ success: false });
     await push.heard();
-    if (!req.body || req.body.event !== 'ping') await applyTracking(await shiplayer.tracking(true));
+    if (!req.body || req.body.event !== 'ping') {
+      const found = await liveOrCopy('tracking', () => shiplayer.tracking(true));
+      if (found.copy) throw new Error('no fresh parcels');
+      await applyTracking(found.live);
+    }
     res.json({ success: true });
   } catch (error) {
     console.error('Shiplayer hook failed:', error.message);
@@ -951,9 +1002,10 @@ app.post('/api/admin/shipments/:ref/claim', authenticateAdmin, async (req, res) 
 app.get('/api/admin/money', authenticateAdmin, async (req, res) => {
   if (!shiplayer.enabled) return res.status(404).json({ success: false, message: 'Shiplayer باقي ما مربوطش.' });
   try {
-    res.json({ success: true, money: await shiplayer.money() });
+    const { live, copy } = await liveOrCopy('money', () => shiplayer.money());
+    if (live) await saveCopy('money', live);
+    res.json({ success: true, money: live || copy.data, saved_at: copy ? copy.at : undefined });
   } catch (error) {
-    console.error('Shiplayer money failed:', error.message);
     res.status(502).json({ success: false, message: error.message });
   }
 });
@@ -996,6 +1048,71 @@ function costsFailed(res, error) {
 app.get('/api/admin/costs', authenticateAdmin, async (req, res) => {
   try {
     res.json({ success: true, units: await readUnits(), expenses: await readExpenses(), offline: await readOffline(), sources: await readSources() });
+  } catch (error) { costsFailed(res, error); }
+});
+
+// Everything the shop needs to start again, for the file the merchant keeps. No password, key or device in it.
+async function makeBackup() {
+    const [orders, packs, stock, options, delivery, units, expenses, offline, sources, tracking, money] = await Promise.all([
+      dbQuery('SELECT * FROM orders ORDER BY id DESC'), dbQuery('SELECT * FROM packs'), dbQuery('SELECT * FROM stock'),
+      dbQuery('SELECT * FROM order_parcel_options'), dbQuery('SELECT * FROM order_delivery'),
+      readUnits(), readExpenses(), readOffline(), readSources(), readCopy('tracking'), readCopy('money')
+    ]);
+    return { made_at: new Date().toISOString(), orders, packs, stock, order_parcel_options: options, order_delivery: delivery, units, expenses, offline, sources, tracking, money };
+}
+
+const readSetting = async key => { const row = await dbGet('SELECT value FROM settings WHERE key = ?', [key]); return row ? row.value : ''; };
+const writeSetting = (key, value) => dbRun('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [key, value]);
+
+app.get('/api/admin/backup', authenticateAdmin, async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, backup: await makeBackup(), drive: { linked: Boolean(await readSetting('backup_key')), at: await readSetting('backup_drive_at') } });
+  } catch (error) { costsFailed(res, error); }
+});
+
+// Key of the merchant's own Google script. It opens the backup and nothing else.
+app.post('/api/admin/backup-key', authenticateAdmin, async (req, res) => {
+  try {
+    let key = await readSetting('backup_key');
+    if (!key) {
+      key = crypto.randomBytes(32).toString('base64url');
+      await writeSetting('backup_key', key);
+    }
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, key });
+  } catch (error) { costsFailed(res, error); }
+});
+app.delete('/api/admin/backup-key', authenticateAdmin, async (req, res) => {
+  try {
+    await dbRun('DELETE FROM settings WHERE key IN (?, ?)', ['backup_key', 'backup_drive_at']);
+    res.json({ success: true });
+  } catch (error) { costsFailed(res, error); }
+});
+
+async function backupKeyOnly(req, res, next) {
+  try {
+    const given = Buffer.from(String(req.headers['x-backup-key'] || '')), key = Buffer.from(await readSetting('backup_key'));
+    if (!key.length || given.length !== key.length || !crypto.timingSafeEqual(given, key)) return res.status(401).json({ success: false });
+    res.set('Cache-Control', 'no-store');
+    next();
+  } catch (error) { costsFailed(res, error); }
+}
+// Read every night by the script. Shiplayer is asked first, so that the copy is of today.
+app.get('/api/backup', backupKeyOnly, async (req, res) => {
+  try {
+    if (shiplayer.enabled) await Promise.all([
+      liveOrCopy('tracking', () => shiplayer.tracking()).then(found => found.live && applyTracking(found.live)),
+      liveOrCopy('money', () => shiplayer.money()).then(found => found.live && saveCopy('money', found.live))
+    ].map(job => job.catch(error => console.error('Backup without fresh numbers:', error.message))));
+    res.json({ success: true, backup: await makeBackup() });
+  } catch (error) { costsFailed(res, error); }
+});
+// The script says that the file is really in Drive
+app.post('/api/backup', backupKeyOnly, async (req, res) => {
+  try {
+    await writeSetting('backup_drive_at', new Date().toISOString());
+    res.json({ success: true });
   } catch (error) { costsFailed(res, error); }
 });
 

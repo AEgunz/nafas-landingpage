@@ -212,12 +212,18 @@
     .ends { display: flex; justify-content: space-between; margin-top: -6px; font-size: 14px; color: var(--soft); direction: ltr; }
     .read { min-height: 26px; font-weight: 600; }
     .figures summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--blue); font-weight: 600; }
-    #d-costs, #d-off, #d-src { width: min(600px, 100% - 24px); }
+    #d-costs, #d-off, #d-src, #d-backup { width: min(600px, 100% - 24px); }
     #off-form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
     #off-form .two label { min-width: 0; margin: 0; }
     #off-form .two input, #off-form .two select { width: 100%; min-width: 0; }
     #off-list { margin-top: 14px; }
     #off-each b { font-size: 20px; color: var(--ink); white-space: nowrap; }
+    .saved { margin: 14px 0; padding: 12px 14px; border-radius: 12px; background: var(--sun-pale); font-weight: 600; }
+    .drive { margin: 22px 0 4px; font-size: 20px; }
+    #drive-steps ol { margin: 14px 0; padding-inline-start: 22px; }
+    #drive-steps li { margin-bottom: 12px; }
+    #drive-steps a { color: var(--blue); font-weight: 600; }
+    #drive-copy { display: block; width: 100%; margin-top: 8px; }
     #src-list form { padding: 14px 0; border-top: 1px solid var(--line); }
     #src-list .two { align-items: end; }
     #src-list b { display: block; overflow-wrap: anywhere; }
@@ -313,6 +319,7 @@
           <button data-do="costs">التكلفة والمصاريف</button>
           <button data-do="stock">الستوك</button>
           <button data-do="packs">العروض</button>
+          <button data-do="backup">النسخة الاحتياطية</button>
           <button data-do="csv">تيليشارجي الطلبات (CSV)</button>
           <button data-do="pass">بدل كلمة السر</button>
           <button data-do="logout">خرج</button>
@@ -332,6 +339,7 @@
       <button data-view="money" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h18v11.5H3z"/><circle cx="12" cy="12.25" r="2.7"/><path d="M6 9.5v.1M18 15v.1"/></svg><span>الفلوس</span></button>
     </div>
     <div class="products" id="products" role="group" aria-label="المنتج"></div>
+    <p class="saved" id="saved" role="status" hidden></p>
     <section id="v-home">
       <div class="tabs" id="h-period"></div>
       <div class="range" id="h-range" hidden>
@@ -353,6 +361,7 @@
         <article class="order"><h2>منين جاو الطلبيات</h2><div class="bars" id="h-from"></div></article>
         <article class="order"><h2>التوصيل</h2><div id="h-delivery"></div></article>
         <article class="order"><h2>فلوس التوصيل</h2><div id="h-money"></div><button class="btn" data-go="money">شوف التفاصيل</button></article>
+        <article class="order"><h2>النسخة الاحتياطية</h2><p class="hint">الأرقام ديالك محفوظة عندك، حتى إلا طاح Shiplayer.</p><button class="btn" data-do="backup">حل النسخة الاحتياطية</button></article>
         <article class="order"><h2>المدن اللي كيطلبو كثر</h2><div class="bars" id="h-cities"></div></article>
       </div>
       </div>
@@ -490,6 +499,29 @@
     <button class="btn main">زيد البيع</button>
   </form>
   <div id="off-list"></div>
+  <button type="button" class="btn" data-close style="width:100%;margin-top:14px">سد</button>
+</dialog>
+
+<dialog id="d-backup">
+  <h2>النسخة الاحتياطية</h2>
+  <p class="hint">الأرقام ديال Shiplayer كيتسجلو بوحدهم فالسيت ديالك. إلا طاح ولا ضاعت ليهم الداتا، كتبقى تشوف آخر نتيجة هنا.</p>
+  <div id="backup-info"></div>
+  <p class="hint" style="margin-top:14px">تيليشارجي حتى ملف عندك: فيه الربح، الطلبيات، الطرود، المصاريف والبيع بلا توصيل. فيه نوامر الكليان، ما تعطيه لحد.</p>
+  <button type="button" class="btn main" id="backup-get" style="width:100%">تيليشارجي النسخة</button>
+  <h3 class="drive">Google Drive</h3>
+  <p class="hint" id="drive-state"></p>
+  <button type="button" class="btn" id="drive-open" style="width:100%">ربط مع Google Drive</button>
+  <div id="drive-steps" hidden>
+    <ol>
+      <li>كوبي السكريبت. <button type="button" class="btn main" id="drive-copy">كوبي السكريبت</button></li>
+      <li>حل <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">صفحة Google</a> بالحساب ديالك. مسح اللي مكتوب تما ولصق السكريبت.</li>
+      <li>كليكي على Save، ختار start لفوق، وكليكي على Run.</li>
+      <li>عطيه الإذن بالحساب ديالك. إلا قال ليك Google بلي التطبيق ما معروفش، كليكي على Advanced ومن بعد Go to: هادا السكريبت ديالك نتا.</li>
+      <li>رجع لهنا وعاود حل هاد الصفحة. خاصك تلقى النهار ديال آخر نسخة.</li>
+    </ol>
+    <p class="hint">السكريبت فيه ساروت كيقرا النسخة. ما تعطيه لحد، وخلي الدوسي ديالك بوحدك.</p>
+    <button type="button" class="btn" id="drive-stop" style="width:100%">حبس الربط</button>
+  </div>
   <button type="button" class="btn" data-close style="width:100%;margin-top:14px">سد</button>
 </dialog>
 
@@ -883,6 +915,41 @@
     "البيع بلا توصيل": "Offline sales",
     "بيع بلا توصيل": "Offline sales",
     "زيد بيع بلا توصيل": "Add an offline sale",
+    "النسخة الاحتياطية": "Backup",
+    "ربط مع Google Drive": "Link Google Drive",
+    "كوبي السكريبت.": "Copy the script.",
+    "كوبي السكريبت": "Copy the script",
+    "حل": "Open the",
+    "صفحة Google": "Google page",
+    "بالحساب ديالك. مسح اللي مكتوب تما ولصق السكريبت.": "with your own account. Delete what is written there and paste the script.",
+    "كليكي على Save، ختار start لفوق، وكليكي على Run.": "Click Save, choose start at the top, then click Run.",
+    "عطيه الإذن بالحساب ديالك. إلا قال ليك Google بلي التطبيق ما معروفش، كليكي على Advanced ومن بعد Go to: هادا السكريبت ديالك نتا.": "Allow it with your account. If Google says the app is not verified, click Advanced, then Go to: this is your own script.",
+    "رجع لهنا وعاود حل هاد الصفحة. خاصك تلقى النهار ديال آخر نسخة.": "Come back here and open this window again. You should see the date of the last copy.",
+    "السكريبت فيه ساروت كيقرا النسخة. ما تعطيه لحد، وخلي الدوسي ديالك بوحدك.": "The script holds a key that reads the backup. Give it to nobody, and keep the folder private.",
+    "حبس الربط": "Stop the link",
+    "ملي تربطو، النسخة كتمشي بوحدها للـDrive ديالك كل ليلة.": "Once linked, the backup goes to your Drive by itself every night.",
+    "باقي ما وصلات حتى نسخة للـDrive.": "No copy has reached Drive yet.",
+    "آخر نسخة فالـDrive:": "Last copy in Drive:",
+    "هادي كثر من يومين ما مشات حتى نسخة. شوف السكريبت.": "No copy for more than two days. Check the script.",
+    "السكريبت تكوبا.": "Script copied.",
+    "ما بغاش يتكوبا. عاود جرب.": "It could not be copied. Try again.",
+    "نحبسو الربط مع Google Drive؟ النسخ اللي تما كيبقاو.": "Stop the link with Google Drive? The copies already there stay.",
+    "تحبس الربط.": "Link stopped.",
+    "حل النسخة الاحتياطية": "Open the backup",
+    "الأرقام ديالك محفوظة عندك، حتى إلا طاح Shiplayer.": "Your numbers are kept on your side, even if Shiplayer goes down.",
+    "الأرقام ديال Shiplayer كيتسجلو بوحدهم فالسيت ديالك. إلا طاح ولا ضاعت ليهم الداتا، كتبقى تشوف آخر نتيجة هنا.": "Shiplayer's numbers are saved by themselves on your own site. If it goes down or loses its data, you still see the last result here.",
+    "تيليشارجي حتى ملف عندك: فيه الربح، الطلبيات، الطرود، المصاريف والبيع بلا توصيل. فيه نوامر الكليان، ما تعطيه لحد.": "Also download a file to keep: profit, orders, parcels, expenses and offline sales. It has your customers' phone numbers, so share it with nobody.",
+    "تيليشارجي النسخة": "Download the backup",
+    "Shiplayer ما كيجاوبش دابا. هادي آخر أرقام محفوظة عندك:": "Shiplayer is not answering right now. These are your last saved numbers:",
+    "آخر حفظ": "Last saved",
+    "باقي ما تحفظ والو": "Nothing saved yet",
+    "تيليشارجات النسخة.": "Backup downloaded.",
+    "الثمن": "Price",
+    "الكليان": "Customer",
+    "التيليفون": "Phone",
+    "شنو فيه": "Contents",
+    "الطرود": "Parcels",
+    "المصاريف": "Expenses",
     "أرباح من مصادر أخرى": "Other income",
     "طرود ما فيهم لا كاس، لا بورت كلي، لا حزام. ختار واش من المحل، ودخل بشحال شريتيهم.": "Parcels with no mug, keychain or belt. Choose whether they come from the shop, and enter what they cost you.",
     "ربح المحل الصافي": "Shop net profit",
@@ -1194,7 +1261,7 @@
   function signOut() {
     token = ''; localStorage.removeItem('admin_token');
     clearInterval(timer); clearInterval(trackTimer);
-    track = null; trackJson = ''; hot = {}; told = null; money = null; costs = null; $('views').hidden = true; showView('home');
+    track = null; trackJson = ''; hot = {}; told = null; money = null; costs = null; backup = null; setSaved('track'); setSaved('money'); $('views').hidden = true; showView('home');
     orders = []; lastJson = ''; maxId = null; fresh = {};
     document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); });
     $('list').innerHTML = '';
@@ -1567,11 +1634,17 @@
     renderHome();
   }
 
+  function stamp(v) { var d = new Date(v); return '<bdi dir="ltr">' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</bdi>'; }
+  // Shiplayer en panne : le serveur a rendu sa dernière copie
+  function setSaved(kind, at) {
+    savedAt[kind] = at || ''; at = savedAt.track || savedAt.money;
+    $('saved').hidden = !at; $('saved').innerHTML = at ? tr('Shiplayer ما كيجاوبش دابا. هادي آخر أرقام محفوظة عندك:') + ' ' + stamp(at) : '';
+  }
   async function loadTrack() {
     if (!token) return;
     var data;
     try { data = await api('tracking'); } catch (e) { trackFail = true; renderHome(); if (!track && !$('v-track').hidden) toast(e.message); return; }
-    trackFail = false;
+    trackFail = false; setSaved('track', data.saved_at);
     $('views').classList.toggle('solo', !data.tracking);
     if (!data.tracking) return;
     var json = JSON.stringify(data.tracking);
@@ -1883,7 +1956,7 @@
   async function loadMoney() {
     if (!token || moneyBusy) return;
     moneyBusy = true;
-    try { money = (await api('money')).money; $('m-err').textContent = ''; }
+    try { var got = await api('money'); money = got.money; setSaved('money', got.saved_at); $('m-err').textContent = ''; }
     catch (e) { $('m-err').textContent = e.message + (money ? ' ' + tr('ما قدرناش نجيبو الجديد. هادي آخر أرقام وصلونا.') : ''); }
     moneyBusy = false; renderMoney(); renderHome();
   }
@@ -1997,7 +2070,7 @@
   // Une commande du site pas encore partie est ajoutée à côté. La période porte sur la date du colis (ou de la commande) et sur celle des dépenses.
   var PERIODS = [['today', 'اليوم'], ['week', '7 أيام'], ['month', 'هاد الشهر'], ['all', 'كلشي'], ['pick', 'تواريخ']];
   var SPEND = { ads: 'الإعلانات', packing: 'التغليف', other: 'حاجة أخرى' };
-  var period = localStorage.getItem('admin_period'), costs = null, bars = [], trackFail = false;
+  var period = localStorage.getItem('admin_period'), costs = null, bars = [], trackFail = false, savedAt = {}, backup = null;
   if (!PERIODS.some(function (p) { return p[0] === period; })) period = 'month';
   function pad(n) { return String(n).padStart(2, '0'); }
   function dayStart(back) { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (back || 0)); }
@@ -2289,6 +2362,126 @@
     b.disabled = true;
     try { costs.offline = (await api('offline/' + b.dataset.off, 'DELETE')).offline; drawOffline(); renderHome(); }
     catch (x) { b.disabled = false; toast(x.message); }
+  });
+  /* Copie de secours : une page lisible, avec toutes les données dedans pour pouvoir les remettre */
+  async function openBackup() {
+    try { var got = await api('backup'); backup = got.backup; } catch (e) { return toast(e.message); }
+    drawDrive(got.drive); $('drive-steps').hidden = true; $('drive-open').hidden = false;
+    var line = function (label, value) { return moneyLine(tr(label), value); };
+    $('backup-info').innerHTML = line('آخر حفظ', backup.tracking ? stamp(backup.tracking.at) : tr('باقي ما تحفظ والو')) +
+      line('الطرود', backup.tracking ? backup.tracking.data.parcels.length : 0) + line('الطلبيات', backup.orders.length) +
+      line('المصاريف', backup.expenses.length) + line('البيع بلا توصيل', backup.offline.length);
+    $('d-backup').showModal();
+  }
+  function drawDrive(d) {
+    var old = d.at && Date.now() - new Date(d.at) > 2 * 864e5;
+    $('drive-state').innerHTML = d.at ? tr('آخر نسخة فالـDrive:') + ' <b>' + stamp(d.at) + '</b>' + (old ? '<br><span class="err">' + tr('هادي كثر من يومين ما مشات حتى نسخة. شوف السكريبت.') + '</span>' : '') :
+      tr(d.linked ? 'باقي ما وصلات حتى نسخة للـDrive.' : 'ملي تربطو، النسخة كتمشي بوحدها للـDrive ديالك كل ليلة.');
+    $('drive-stop').hidden = !d.linked;
+  }
+  // Script que le marchand colle chez Google : chaque nuit il range la copie dans son Drive
+  function driveScript(key) {
+    return ['// ShriShop -> Google Drive', "var URL = '" + location.origin + "/api/backup';", "var KEY = '" + key + "';", 'var KEEP_DAYS = 30;', driveJob.toString().replace(/^function driveJob\(\) \{\r?\n|\r?\n  \}$/g, '').replace(/^    /gm, '')].join('\n');
+  }
+  function driveJob() {
+    function start() {
+      ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
+      ScriptApp.newTrigger('backup').timeBased().everyDays(1).atHour(3).create();
+      backup();
+    }
+    function backup() {
+      var ask = { headers: { 'X-Backup-Key': KEY }, muteHttpExceptions: true, followRedirects: false };
+      var res = UrlFetchApp.fetch(URL, ask);
+      if (res.getResponseCode() !== 200) throw new Error('ShriShop: ' + res.getResponseCode());
+      var data = JSON.parse(res.getContentText()).backup, folder = place(), name = 'shrishop-' + data.made_at.slice(0, 10) + '.json';
+      var old = folder.getFilesByName(name), before = [];
+      while (old.hasNext()) before.push(old.next());
+      folder.createFile(name, JSON.stringify(data), 'application/json');
+      before.forEach(function (f) { f.setTrashed(true); });
+      sheets(folder, data);
+      var limit = new Date(Date.now() - KEEP_DAYS * 864e5).toISOString().slice(0, 10), files = folder.getFiles();
+      while (files.hasNext()) {
+        var f = files.next(), m = /^shrishop-(\d{4}-\d\d-\d\d)\.json$/.exec(f.getName());
+        if (m && m[1] < limit) f.setTrashed(true);
+      }
+      ask.method = 'post';
+      UrlFetchApp.fetch(URL, ask);
+    }
+    function place() {
+      var props = PropertiesService.getScriptProperties(), id = props.getProperty('folder');
+      if (id) try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {}
+      f = DriveApp.createFolder('ShriShop Backup');
+      props.setProperty('folder', f.getId());
+      props.deleteProperty('sheet');
+      return f;
+    }
+    function sheets(folder, data) {
+      var props = PropertiesService.getScriptProperties(), id = props.getProperty('sheet'), book;
+      if (id) try { if (!DriveApp.getFileById(id).isTrashed()) book = SpreadsheetApp.openById(id); } catch (e) {}
+      if (!book) {
+        book = SpreadsheetApp.create('ShriShop');
+        DriveApp.getFileById(book.getId()).moveTo(folder);
+        props.setProperty('sheet', book.getId());
+      }
+      var parcels = data.tracking ? data.tracking.data.parcels : [];
+      fill(book, 'Colis', ['Date', 'Client', 'Tel', 'Ville', 'Contenu', 'Prix (DH)', 'Statut'], parcels.map(function (p) { return [p.created_at.slice(0, 10), p.name, p.phone, p.city, p.contents, Number(p.cod) || 0, p.status]; }));
+      fill(book, 'Commandes', ['Date', 'Client', 'Tel', 'Ville', 'Quantite', 'Prix (DH)', 'Statut'], data.orders.map(function (o) { return [String(o.created_at).slice(0, 10), o.name, o.phone, o.city, Number(o.quantity) || 0, Number(o.price) || 0, o.status]; }));
+      fill(book, 'Depenses', ['Date', 'Type', 'Montant (DH)'], data.expenses.map(function (x) { return [x.day, x.label, x.amount]; }));
+      fill(book, 'Ventes directes', ['Date', 'Produit', 'Quantite', 'Total (DH)'], data.offline.map(function (x) { return [x.day, x.kind, x.quantity, x.amount]; }));
+      fill(book, 'Couts', ['Produit', 'Cout (DH)'], Object.keys(data.units).map(function (k) { return [k, data.units[k] == null ? '' : data.units[k]]; }));
+    }
+    function fill(book, name, head, rows) {
+      var s = book.getSheetByName(name) || book.insertSheet(name);
+      // L'apostrophe garde le texte tel quel : ni formule, ni zero perdu dans un numero
+      var all = [head].concat(rows).map(function (r) { return r.map(function (c) { return typeof c === 'number' || c === '' ? c : "'" + (c == null ? '' : c); }); });
+      s.clearContents();
+      s.getRange(1, 1, all.length, head.length).setValues(all);
+      s.setFrozenRows(1);
+    }
+  }
+  $('drive-open').addEventListener('click', function () { this.hidden = true; $('drive-steps').hidden = false; });
+  $('drive-copy').addEventListener('click', async function () {
+    var b = this; b.disabled = true;
+    try {
+      // Safari n'accepte une copie après une attente que sous cette forme
+      var text = api('backup-key', 'POST').then(function (d) { return driveScript(d.key); });
+      if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then(function (t) { return new Blob([t], { type: 'text/plain' }); }) })]);
+      } else await navigator.clipboard.writeText(await text);
+      $('drive-stop').hidden = false; toast(tr('السكريبت تكوبا.'));
+    } catch (e) { toast(tr('ما بغاش يتكوبا. عاود جرب.')); }
+    b.disabled = false;
+  });
+  $('drive-stop').addEventListener('click', async function () {
+    if (!confirm(tr('نحبسو الربط مع Google Drive؟ النسخ اللي تما كيبقاو.'))) return;
+    try { await api('backup-key', 'DELETE'); drawDrive({}); $('drive-steps').hidden = true; $('drive-open').hidden = false; toast(tr('تحبس الربط.')); }
+    catch (e) { toast(e.message); }
+  });
+  function backupPage() {
+    var table = function (title, heads, rows) {
+      return '<h2>' + tr(title) + ' (' + rows.length + ')</h2><div class="t"><table><tr>' + heads.map(function (h) { return '<th>' + tr(h) + '</th>'; }).join('') + '</tr>' +
+        rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
+    };
+    var names = { mug: 'كاس', key: 'بورت كلي', belt: 'حزام' }, box = $('h-profit').cloneNode(true);
+    [].forEach.call(box.querySelectorAll('button'), function (b) { b.remove(); });
+    var on = function (v) { return day(dayKey(parseDate(v))); }, ltr = function (v) { return '<bdi dir="ltr">' + esc(v) + '</bdi>'; };
+    return '<!DOCTYPE html><html lang="' + lang + '" dir="' + (lang === 'en' ? 'ltr' : 'rtl') + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ShriShop</title><style>' +
+      'body{font:16px/1.6 system-ui,sans-serif;color:#0B2A4A;max-width:900px;margin:0 auto;padding:16px}.big{font-size:36px;font-weight:700}.line,.span{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #DDEFFB}small{display:block;color:#4A6179}.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:6px 8px;border:1px solid #DDEFFB;text-align:start}th{background:#DDEFFB}' +
+      '</style></head><body><h1>ShriShop · ' + tr('النسخة الاحتياطية') + '</h1><p>' + stamp(backup.made_at) + '</p>' + box.innerHTML +
+      table('الطرود', ['النهار', 'الكليان', 'التيليفون', 'المدينة', 'شنو فيه', 'الثمن', 'الحالة'], (backup.tracking ? backup.tracking.data.parcels : []).map(function (p) {
+        return [on(p.created_at), esc(p.name), ltr(p.phone), esc(p.city), esc(p.contents), dh(Number(p.cod) || 0), esc(tr(step(p.status).t))]; })) +
+      table('الطلبيات', ['النهار', 'الكليان', 'التيليفون', 'المدينة', 'شحال من حبة', 'الثمن', 'الحالة'], backup.orders.map(function (o) {
+        return [on(o.created_at), esc(o.name), ltr(o.phone), esc(o.city), esc(o.quantity), dh(Number(o.price) || 0), esc(tr(STATES[stateOf(o.status)].label))]; })) +
+      table('المصاريف', ['النهار', 'المصاريف', 'الثمن'], backup.expenses.map(function (x) { return [day(x.day), esc(tr(SPEND[x.label] || x.label)), dh(x.amount)]; })) +
+      table('البيع بلا توصيل', ['النهار', 'شنو بعتي', 'شحال من حبة', 'الثمن'], backup.offline.map(function (x) { return [day(x.day), tr(names[x.kind]), x.quantity, dh(x.amount)]; })) +
+      '<script type="application/json" id="data">' + JSON.stringify(backup).replace(/</g, '\\u003c') + '<\/script></body></html>';
+  }
+  $('backup-get').addEventListener('click', function () {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([backupPage()], { type: 'text/html' }));
+    a.download = 'shrishop-backup-' + dayKey(new Date()) + '.html'; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+    toast(tr('تيليشارجات النسخة.'));
   });
   async function openSources() {
     try { costs = await api('costs'); } catch (e) { return toast(e.message); }
@@ -2671,7 +2864,7 @@
   /* ---------- Menu ---------- */
   var actions = {
     add: function () { openOrder(null); },
-    costs: openCosts, offline: openOffline, sources: openSources,
+    costs: openCosts, offline: openOffline, sources: openSources, backup: openBackup,
     app: function () { $('d-app').querySelector('.err').textContent = ''; drawApp(); $('hook-copy').textContent = tr('كوبي الرابط'); $('d-app').showModal(); askHook(); },
     stock: async function () {
       try {

@@ -4,9 +4,29 @@
 // La clé se met uniquement dans la variable d'environnement SHIPLAYER_API_KEY.
 const BASE = process.env.SHIPLAYER_URL || 'https://shiplayer.online';
 const KEY = (process.env.SHIPLAYER_API_KEY || '').trim();
-const { PRODUCTS, productOf } = require('./products');
+const { PRODUCTS, productOf, KEYCHAINS } = require('./products');
 const kgOf = order => PRODUCTS[productOf(order)].kg * order.quantity;
-const contentsOf = order => `${PRODUCTS[productOf(order)].contents} x${order.quantity}`;
+// Porte-clés choisis sur le site : « بورت كلي: القلب × 1، الدائري × 1 » dans les instructions de la commande
+const KEYCHAIN_NAMES = { heart: 'Porte-clés cœur', round: 'Porte-clés rond' };
+function keychainsOf(order) {
+  const notes = String(order.notes || ''), { tag } = PRODUCTS[productOf(order)];
+  if (productOf(order) === 'belt' || !notes.startsWith(tag)) return [];
+  let text = '';
+  try { text = String(JSON.parse(notes.slice(tag.length)).instructions || ''); } catch (e) {}
+  const line = /^بورت كلي: (.*)$/m.exec(text);
+  if (!line) return [];
+  return Object.keys(KEYCHAINS).flatMap(k => {
+    const n = new RegExp(`${KEYCHAINS[k]} × (\\d+)`).exec(line[1]);
+    return n ? [{ n: Number(n[1]), text: `${KEYCHAIN_NAMES[k]} x${n[1]}` }] : [];
+  });
+}
+// Ce que le marchand et le livreur lisent sur le colis : « Mug personnalisé x2 + Porte-clés cœur x1 »
+function contentsOf(order) {
+  const keychains = keychainsOf(order), main = `${PRODUCTS[productOf(order)].contents} x${order.quantity}`;
+  // Porte-clés seuls : le détail par modèle, sauf si la quantité a été changée dans l'admin
+  if (productOf(order) === 'key') return keychains.reduce((sum, k) => sum + k.n, 0) === Number(order.quantity) ? keychains.map(k => k.text).join(' + ') : main;
+  return [main, ...keychains.map(k => k.text)].join(' + ');
+}
 
 async function call(path, method = 'GET', body) {
   let res;
