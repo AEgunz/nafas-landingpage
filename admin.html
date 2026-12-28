@@ -223,6 +223,8 @@
     #drive-steps ol { margin: 14px 0; padding-inline-start: 22px; }
     #drive-steps li { margin-bottom: 12px; }
     #drive-steps a { color: var(--blue); font-weight: 600; }
+    #drive-msg { margin: 6px 0 0; font-weight: 600; }
+    #drive-text { width: 100%; margin-top: 6px; font: 13px/1.4 monospace; }
     #drive-copy { display: block; width: 100%; margin-top: 8px; }
     #src-list form { padding: 14px 0; border-top: 1px solid var(--line); }
     #src-list .two { align-items: end; }
@@ -513,7 +515,7 @@
   <button type="button" class="btn" id="drive-open" style="width:100%">ربط مع Google Drive</button>
   <div id="drive-steps" hidden>
     <ol>
-      <li>كوبي السكريبت. <button type="button" class="btn main" id="drive-copy">كوبي السكريبت</button></li>
+      <li>كوبي السكريبت. <button type="button" class="btn main" id="drive-copy">كوبي السكريبت</button><p id="drive-msg" role="status"></p><textarea id="drive-text" dir="ltr" rows="4" readonly hidden aria-label="Script"></textarea></li>
       <li>حل <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">صفحة Google</a> بالحساب ديالك. مسح اللي مكتوب تما ولصق السكريبت.</li>
       <li>كليكي على Save، ختار start لفوق، وكليكي على Run.</li>
       <li>عطيه الإذن بالحساب ديالك. إلا قال ليك Google بلي التطبيق ما معروفش، كليكي على Advanced ومن بعد Go to: هادا السكريبت ديالك نتا.</li>
@@ -932,7 +934,7 @@
     "آخر نسخة فالـDrive:": "Last copy in Drive:",
     "هادي كثر من يومين ما مشات حتى نسخة. شوف السكريبت.": "No copy for more than two days. Check the script.",
     "السكريبت تكوبا.": "Script copied.",
-    "ما بغاش يتكوبا. عاود جرب.": "It could not be copied. Try again.",
+    "ما تكوباش بوحدو. كليكي وسط هاد الخانة، ودير Ctrl+A ومن بعد Ctrl+C.": "It was not copied. Click inside this box, press Ctrl+A, then Ctrl+C.",
     "نحبسو الربط مع Google Drive؟ النسخ اللي تما كيبقاو.": "Stop the link with Google Drive? The copies already there stay.",
     "تحبس الربط.": "Link stopped.",
     "حل النسخة الاحتياطية": "Open the backup",
@@ -2440,18 +2442,29 @@
     }
   }
   $('drive-open').addEventListener('click', function () { this.hidden = true; $('drive-steps').hidden = false; });
+  function hideScript() { $('drive-text').hidden = true; $('drive-text').value = $('drive-msg').textContent = ''; }
   $('drive-copy').addEventListener('click', async function () {
-    var b = this; b.disabled = true;
+    var b = this, box = $('drive-text'), done = false; b.disabled = true; hideScript();
+    var text = api('backup-key', 'POST').then(function (d) { return driveScript(d.key); });
     try {
       // Safari n'accepte une copie après une attente que sous cette forme
-      var text = api('backup-key', 'POST').then(function (d) { return driveScript(d.key); });
       if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
         await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then(function (t) { return new Blob([t], { type: 'text/plain' }); }) })]);
       } else await navigator.clipboard.writeText(await text);
-      $('drive-stop').hidden = false; toast(tr('السكريبت تكوبا.'));
-    } catch (e) { toast(tr('ما بغاش يتكوبا. عاود جرب.')); }
+      done = true;
+    } catch (e) {}
+    try {
+      if (!done) { // presse-papiers interdit par le navigateur : le script reste affiché, à copier à la main
+        box.value = await text; box.hidden = false; box.focus(); box.select();
+        try { done = document.execCommand('copy'); } catch (e) {}
+        if (done) hideScript();
+      }
+      $('drive-stop').hidden = false;
+      $('drive-msg').textContent = tr(done ? 'السكريبت تكوبا.' : 'ما تكوباش بوحدو. كليكي وسط هاد الخانة، ودير Ctrl+A ومن بعد Ctrl+C.');
+    } catch (e) { $('drive-msg').textContent = e.message; }
     b.disabled = false;
   });
+  $('d-backup').addEventListener('close', hideScript);
   $('drive-stop').addEventListener('click', async function () {
     if (!confirm(tr('نحبسو الربط مع Google Drive؟ النسخ اللي تما كيبقاو.'))) return;
     try { await api('backup-key', 'DELETE'); drawDrive({}); $('drive-steps').hidden = true; $('drive-open').hidden = false; toast(tr('تحبس الربط.')); }
