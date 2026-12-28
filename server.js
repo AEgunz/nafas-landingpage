@@ -377,6 +377,17 @@ async function initTables() {
       );
   `);
 
+  // Sold by hand, without delivery: only the merchant knows about them. amount = the whole sale
+  await dbExec(`
+      CREATE TABLE IF NOT EXISTS offline_sales (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        day TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        quantity INTEGER NOT NULL,
+        amount REAL NOT NULL
+      );
+  `);
+
   await initAdminPassword();
 
   // Pre-populate default packs only when the table is empty, so admin edits survive restarts
@@ -956,6 +967,13 @@ async function readExpenses() {
   return rows.map(r => ({ id: Number(r.id), day: r.day, label: r.label, amount: Number(r.amount) }));
 }
 
+async function readOffline() {
+  const rows = await dbQuery('SELECT id, day, kind, quantity, amount FROM offline_sales ORDER BY day DESC, id DESC');
+  return rows.map(r => ({ id: Number(r.id), day: r.day, kind: r.kind, quantity: Number(r.quantity), amount: Number(r.amount) }));
+}
+
+const isDay = day => typeof day === 'string' && /^\d{4}-\d\d-\d\d$/.test(day) && !Number.isNaN(Date.parse(day));
+
 function costsFailed(res, error) {
   console.error('Costs failed:', error.message);
   res.status(500).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
@@ -963,7 +981,7 @@ function costsFailed(res, error) {
 
 app.get('/api/admin/costs', authenticateAdmin, async (req, res) => {
   try {
-    res.json({ success: true, units: await readUnits(), expenses: await readExpenses() });
+    res.json({ success: true, units: await readUnits(), expenses: await readExpenses(), offline: await readOffline() });
   } catch (error) { costsFailed(res, error); }
 });
 
@@ -981,8 +999,7 @@ app.put('/api/admin/costs', authenticateAdmin, async (req, res) => {
 
 app.post('/api/admin/expenses', authenticateAdmin, async (req, res) => {
   const { label, amount, day } = req.body || {};
-  const realDay = typeof day === 'string' && /^\d{4}-\d\d-\d\d$/.test(day) && !Number.isNaN(Date.parse(day));
-  if (!EXPENSE_LABELS.includes(label) || !(typeof amount === 'number' && amount > 0 && amount <= 1000000) || !realDay) {
+  if (!EXPENSE_LABELS.includes(label) || !(typeof amount === 'number' && amount > 0 && amount <= 1000000) || !isDay(day)) {
     return res.status(400).json({ success: false, message: 'عمّر الثمن والنهار ديال المصروف.' });
   }
   try {
@@ -996,6 +1013,26 @@ app.delete('/api/admin/expenses/:id', authenticateAdmin, async (req, res) => {
   try {
     await dbRun('DELETE FROM expenses WHERE id = ?', [Number(req.params.id)]);
     res.json({ success: true, expenses: await readExpenses() });
+  } catch (error) { costsFailed(res, error); }
+});
+
+app.post('/api/admin/offline', authenticateAdmin, async (req, res) => {
+  const { kind, quantity, amount, day } = req.body || {};
+  if (!COST_KINDS.includes(kind) || !(Number.isInteger(quantity) && quantity > 0 && quantity <= 10000) ||
+    !(typeof amount === 'number' && amount > 0 && amount <= 1000000) || !isDay(day)) {
+    return res.status(400).json({ success: false, message: 'عمّر العدد، الثمن والنهار ديال البيع.' });
+  }
+  try {
+    await dbRun('INSERT INTO offline_sales (day, kind, quantity, amount) VALUES (?, ?, ?, ?)', [day, kind, quantity, amount]);
+    res.json({ success: true, offline: await readOffline() });
+  } catch (error) { costsFailed(res, error); }
+});
+
+app.delete('/api/admin/offline/:id', authenticateAdmin, async (req, res) => {
+  if (!/^\d{1,9}$/.test(req.params.id)) return res.status(404).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
+  try {
+    await dbRun('DELETE FROM offline_sales WHERE id = ?', [Number(req.params.id)]);
+    res.json({ success: true, offline: await readOffline() });
   } catch (error) { costsFailed(res, error); }
 });
 

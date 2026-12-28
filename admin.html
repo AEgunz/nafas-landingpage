@@ -184,6 +184,13 @@
     #v-home { padding-bottom: 60px; }
     .panels { display: grid; gap: 14px; align-items: start; }
     .panels h2, #d-costs h3 { font: 800 21px/1.3 var(--display); }
+    .profit > .span { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; padding: 8px 12px; border-radius: 12px; background: var(--sky); font-size: 15px; }
+    .profit > .span span { font-weight: 600; color: var(--blue); white-space: nowrap; }
+    @media (max-width: 719px) { #h-period { display: grid; grid-template-columns: repeat(5, auto); gap: 6px; } #h-period button { padding-inline: 4px; font-size: 14px; white-space: nowrap; justify-content: center; } }
+    .range { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .range[hidden] { display: none; }
+    .range label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; min-width: 0; }
+    .range input { width: 100%; min-width: 0; min-height: 44px; }
     .profit > .hint { font-size: 15px; }
     .profit .big { font: 800 44px/1.15 var(--display); }
     .profit .big.minus { color: var(--red); }
@@ -205,10 +212,16 @@
     .ends { display: flex; justify-content: space-between; margin-top: -6px; font-size: 14px; color: var(--soft); direction: ltr; }
     .read { min-height: 26px; font-weight: 600; }
     .figures summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--blue); font-weight: 600; }
-    #d-costs { width: min(600px, 100% - 24px); }
+    #d-costs, #d-off { width: min(600px, 100% - 24px); }
+    #off-form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+    #off-form .two label { min-width: 0; margin: 0; }
+    #off-form .two input, #off-form .two select { width: 100%; min-width: 0; }
+    #off-list { margin-top: 14px; }
+    .profit .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .profit .duo .btn { justify-self: stretch; padding: 6px 8px; font-size: 15px; line-height: 1.3; text-align: center; }
     #spend-form { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
     #spend-list { margin-top: 14px; }
-    #spend-list button { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--red); text-decoration: underline; text-underline-offset: 4px; }
+    #spend-list button, #off-list button { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--red); text-decoration: underline; text-underline-offset: 4px; }
     .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
     @media (max-width: 480px) { #spend-form .three { grid-template-columns: 1fr 1fr; } #spend-form .three label:last-child { grid-column: 1 / -1; } }
     @media (min-width: 720px) { .panels { grid-template-columns: 1fr 1fr; } .views button { padding: 0 4px; } }
@@ -288,6 +301,7 @@
         <summary class="btn">كثر</summary>
         <div>
           <button data-do="app">التطبيق والإشعارات</button>
+          <button data-do="offline">البيع بلا توصيل</button>
           <button data-do="costs">التكلفة والمصاريف</button>
           <button data-do="stock">الستوك</button>
           <button data-do="packs">العروض</button>
@@ -312,6 +326,10 @@
     <div class="products" id="products" role="group" aria-label="المنتج"></div>
     <section id="v-home">
       <div class="tabs" id="h-period"></div>
+      <div class="range" id="h-range" hidden>
+        <label>من نهار <input type="date" id="h-from-day"></label>
+        <label>حتى لنهار <input type="date" id="h-to-day"></label>
+      </div>
       <div class="order profit" id="h-profit"></div>
       <div id="h-body">
       <div class="nums">
@@ -446,6 +464,24 @@
     <button class="btn main">زيد المصروف</button>
   </form>
   <div id="spend-list"></div>
+  <button type="button" class="btn" data-close style="width:100%;margin-top:14px">سد</button>
+</dialog>
+
+<dialog id="d-off">
+  <h2>البيع بلا توصيل</h2>
+  <p class="hint">اللي بعتيه بيدك، بلا Shiplayer. كيدخل فالربح نيشان.</p>
+  <form id="off-form">
+    <div class="two">
+      <label>شنو بعتي <select name="kind"><option value="mug">كاس</option><option value="key">بورت كلي</option><option value="belt">حزام</option></select></label>
+      <label>شحال من حبة <input name="quantity" type="number" min="1" max="10000" step="1" inputmode="numeric" required></label>
+      <label>بشحال كلشي، بالدرهم <input name="amount" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" required></label>
+      <label>النهار <input name="day" type="date" required></label>
+    </div>
+    <p class="hint" id="off-each" aria-live="polite"></p>
+    <p class="err" role="alert"></p>
+    <button class="btn main">زيد البيع</button>
+  </form>
+  <div id="off-list"></div>
   <button type="button" class="btn" data-close style="width:100%;margin-top:14px">سد</button>
 </dialog>
 
@@ -829,6 +865,25 @@
     "الربح، بلا ثمن السلعة كامل": "Profit, product costs incomplete",
     "الربح الصافي": "Net profit",
     "طلبيات توصلو": "Delivered orders",
+    "البيع بلا توصيل": "Offline sales",
+    "بيع بلا توصيل": "Offline sales",
+    "زيد بيع بلا توصيل": "Add an offline sale",
+    "تباعو بلا توصيل": "Sold offline",
+    "اللي بعتيه بيدك، بلا Shiplayer. كيدخل فالربح نيشان.": "What you sold by hand, without Shiplayer. It goes straight into the profit.",
+    "شنو بعتي": "Product",
+    "شحال من حبة": "How many",
+    "بشحال كلشي، بالدرهم": "Total price, in MAD",
+    "زيد البيع": "Add the sale",
+    "يعني الحبة بـ": "Each one at",
+    "حبة": "pieces",
+    "تزاد البيع.": "Sale added.",
+    "نمسحو هاد البيع؟": "Delete this sale?",
+    "عمّر العدد، الثمن والنهار ديال البيع.": "Enter the quantity, the price and the date of the sale.",
+    "تواريخ": "Dates",
+    "من نهار": "From",
+    "حتى لنهار": "To",
+    "من": "From",
+    "حتى لـ": "to",
     "تخلصو من قبل وثمنهم ما معروفش:": "Prepaid, price unknown:",
     "تعويضات من Shiplayer": "Refunds from Shiplayer",
     "مصاريف أخرى ديال Shiplayer": "Other Shiplayer charges",
@@ -1910,13 +1965,19 @@
   /* ---------- Accueil ---------- */
   // Les chiffres viennent de Shiplayer : ses colis réunissent les commandes du site et celles prises sur WhatsApp.
   // Une commande du site pas encore partie est ajoutée à côté. La période porte sur la date du colis (ou de la commande) et sur celle des dépenses.
-  var PERIODS = [['today', 'اليوم'], ['week', '7 أيام'], ['month', 'هاد الشهر'], ['all', 'كلشي']];
+  var PERIODS = [['today', 'اليوم'], ['week', '7 أيام'], ['month', 'هاد الشهر'], ['all', 'كلشي'], ['pick', 'تواريخ']];
   var SPEND = { ads: 'الإعلانات', packing: 'التغليف', other: 'حاجة أخرى' };
   var period = localStorage.getItem('admin_period'), costs = null, bars = [], trackFail = false;
   if (!PERIODS.some(function (p) { return p[0] === period; })) period = 'month';
   function pad(n) { return String(n).padStart(2, '0'); }
   function dayStart(back) { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (back || 0)); }
-  function periodStart() { return period === 'today' ? dayStart() : period === 'week' ? dayStart(6) : period === 'month' ? new Date(new Date().getFullYear(), new Date().getMonth(), 1) : null; }
+  // Dates choisies à la main, « AAAA-MM-JJ »
+  function chosen(end) { var v = localStorage.getItem(end ? 'admin_to' : 'admin_from') || ''; return /^\d{4}-\d\d-\d\d$/.test(v) ? v : dayKey(end ? new Date() : dayStart(29)); }
+  function localDay(v) { var m = v.split('-').map(Number); return new Date(m[0], m[1] - 1, m[2]); }
+  function periodEnd() { return period === 'pick' ? localDay(chosen(true)) : dayStart(); } // dernier jour, compris
+  function daysBetween(a, b) { return Math.round((midnight(b) - midnight(a)) / 864e5) + 1; }
+  function daysText(n) { return lang === 'en' ? n + (n === 1 ? ' day' : ' days') : n === 1 ? 'نهار واحد' : n === 2 ? 'يومين' : n + (n < 11 ? ' أيام' : ' يوم'); }
+  function periodStart() { return period === 'pick' ? localDay(chosen()) : period === 'today' ? dayStart() : period === 'week' ? dayStart(6) : period === 'month' ? new Date(new Date().getFullYear(), new Date().getMonth(), 1) : null; }
   function dayKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   // Porte-clés vendus avec un mug : écrits dans les instructions, « بورت كلي: القلب × 1، الدائري × 1 »
   function keysWith(o) {
@@ -1941,12 +2002,19 @@
     });
     return found ? { items: it, guess: guess } : { items: known || null, guess: Boolean(known) };
   }
+  // Vendu à la main, sans livraison
+  function offlineSales() {
+    return ((costs && costs.offline) || []).map(function (x) {
+      var it = {}; it[x.kind] = x.quantity;
+      return { at: localDay(x.day), price: x.amount, city: '', stage: 'off', items: it, pieces: x.quantity, fee: 0, site: false };
+    });
+  }
   // null = Shiplayer n'a pas encore répondu
   function allSales() {
-    if (!shiplayer) return orders.filter(function (o) { return o.status !== 'ملغى'; }).map(function (o) {
+    if (!shiplayer) return offlineSales().concat(orders.filter(function (o) { return o.status !== 'ملغى'; }).map(function (o) {
       return { at: parseDate(o.created_at), price: Number(o.price) || 0, city: o.city, items: itemsOfOrder(o), fee: null, site: true,
         stage: { 'جديد': 'new', 'تم التأكيد': 'sure', 'تم الشحن': 'road', 'تم التسليم': 'done' }[o.status] };
-    });
+    }));
     if (!track) return null;
     var ledger = new Map(), used = {}, byId = {};
     if (money) [].concat.apply(money.parcels.concat(money.direct), money.transfers.map(function (t) { return t.parcels; })).forEach(function (p) { ledger.set(p.ref, p.collected - p.net); }); // port + commission sur l'argent encaissé
@@ -1971,15 +2039,15 @@
       var stage = { 'جديد': 'new', 'تم التأكيد': 'sure' }[o.status];
       sales.push({ at: parseDate(o.created_at), price: Number(o.price) || 0, city: o.city, stage: stage || 'apart', items: itemsOfOrder(o), fee: null, site: true });
     });
-    return sales;
+    return sales.concat(offlineSales());
   }
   // Ce que Shiplayer ajoute ou retire en plus : colis abîmés remboursés, frais de retour...
   // Le port d'un colis prépayé livré est déjà compté avec ce colis.
-  function extrasOf(fromDay) {
+  function extrasOf(fromDay, toDay) {
     if (!money) return { plus: 0, minus: 0 };
     var today = dayKey(new Date()), out = { plus: 0, minus: 0 }, counted = {};
     if (track) track.parcels.forEach(function (p) { if (p.status === 'delivered' && p.kind !== 'return') counted[p.ref] = true; });
-    var add = function (n, on) { on = (on || today).slice(0, 10); if (on < fromDay) return; if (n > 0) out.plus += n; else out.minus -= n; };
+    var add = function (n, on) { on = (on || today).slice(0, 10); if (on < fromDay || on > toDay) return; if (n > 0) out.plus += n; else out.minus -= n; };
     money.transfers.forEach(function (t) {
       t.deductions.forEach(function (d) {
         var ref = /SHP[A-Z0-9]+/.exec(d.label);
@@ -2002,16 +2070,19 @@
 
   function renderHome() {
     if ($('v-home').hidden) return;
-    var from = periodStart(), fromDay = from ? dayKey(from) : '', sales = allSales();
+    var from = periodStart(), fromDay = from ? dayKey(from) : '', last = periodEnd(), toDay = dayKey(last), sales = allSales();
+    var after = new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1);
     $('h-period').innerHTML = PERIODS.map(function (p) { return '<button data-period="' + p[0] + '" aria-pressed="' + (period === p[0]) + '">' + tr(p[1]) + '</button>'; }).join('');
+    $('h-range').hidden = period !== 'pick';
+    if (period === 'pick') { $('h-from-day').value = $('h-to-day').min = fromDay; $('h-to-day').value = $('h-from-day').max = toDay; $('h-to-day').max = dayKey(new Date()); }
     $('h-body').hidden = !sales;
     if (!sales) { $('h-profit').innerHTML = '<p class="hint">' + tr(trackFail ? 'ما قدرناش نجيبو الأرقام من Shiplayer. عاود جرب من بعد شوية.' : 'كنجيبو الأرقام من Shiplayer...') + '</p>'; return; }
-    var inPeriod = sales.filter(function (x) { return !from || x.at >= from; });
+    var inPeriod = sales.filter(function (x) { return (!from || x.at >= from) && x.at < after; });
     var apart = inPeriod.filter(function (x) { return x.stage === 'apart'; }).length;
     var live = inPeriod.filter(function (x) { return x.stage !== 'apart'; });
     var sum = function (list) { return list.reduce(function (n, x) { return n + x.price; }, 0); };
     var at = function (stage) { return live.filter(function (x) { return x.stage === stage; }); };
-    var total = sum(live), done = at('done'), back = at('back');
+    var total = sum(live), done = at('done'), back = at('back'), off = at('off');
     $('h-count').textContent = live.length;
     $('h-sales').textContent = amount(Math.round(total));
     $('h-avg').textContent = amount(live.length ? Math.round(total / live.length) : 0);
@@ -2028,15 +2099,19 @@
       if (x.fee === null) noFee++; else fees += x.fee;
       if (x.noPrice) noPrice++;
     });
+    off.forEach(function (x) { use(x, ['mug', 'key', 'belt']); });
     back.forEach(function (x) { use(x, ['mug', 'key']); }); // article personnalisé : revenu, il ne se revend pas
-    var spent = costs ? costs.expenses.filter(function (x) { return x.day >= fromDay && x.day <= dayKey(new Date()); }).reduce(function (n, x) { return n + x.amount; }, 0) : 0;
-    var extra = extrasOf(fromDay), lacks = Object.keys(missing).length > 0, income = sum(done);
-    var profit = Math.round((income + extra.plus - goods - fees - extra.minus - spent) * 100) / 100;
+    var spent = costs ? costs.expenses.filter(function (x) { return x.day >= fromDay && x.day <= toDay; }).reduce(function (n, x) { return n + x.amount; }, 0) : 0;
+    var extra = extrasOf(fromDay, toDay), lacks = Object.keys(missing).length > 0, income = sum(done);
+    var profit = Math.round((income + sum(off) + extra.plus - goods - fees - extra.minus - spent) * 100) / 100;
     var ahead = at('sure').concat(at('wait'), at('road'));
     var small = function (list) { list = list.filter(Boolean); return list.length ? '<small>' + list.join('<br>') + '</small>' : ''; };
-    $('h-profit').innerHTML = '<p class="hint">' + tr(!costs ? 'الربح' : lacks ? 'الربح، بلا ثمن السلعة كامل' : 'الربح الصافي') + '</p>' +
+    var begin = from || live.reduce(function (m, x) { return x.at < m ? x.at : m; }, last), days = daysBetween(begin, last);
+    $('h-profit').innerHTML = '<p class="span"><b>' + (days === 1 ? day(toDay) : tr('من') + ' ' + day(dayKey(begin)) + ' ' + tr('حتى لـ') + ' ' + day(toDay)) + '</b><span>' + daysText(days) + '</span></p>' +
+      '<p class="hint">' + tr(!costs ? 'الربح' : lacks ? 'الربح، بلا ثمن السلعة كامل' : 'الربح الصافي') + '</p>' +
       '<div class="big' + (profit < 0 ? ' minus' : '') + '">' + (costs ? dh(profit) : tr('؟')) + '</div><div>' +
       moneyLine(tr('طلبيات توصلو') + ' (' + done.length + ')' + small([noPrice && tr('تخلصو من قبل وثمنهم ما معروفش:') + ' ' + noPrice]), dh(income)) +
+      (off.length ? moneyLine(tr('بيع بلا توصيل') + ' (' + off.reduce(function (n, x) { return n + x.pieces; }, 0) + ' ' + tr('حبة') + ')', dh(sum(off))) : '') +
       (extra.plus ? moneyLine(tr('تعويضات من Shiplayer'), dh(extra.plus)) : '') +
       moneyLine(tr('ثمن السلعة') + small([
         lacks && tr('ناقص:') + ' ' + Object.keys(missing).map(function (k) { return tr({ mug: 'كاس', key: 'بورت كلي', belt: 'حزام' }[k]); }).join(tr('،') + ' '),
@@ -2047,7 +2122,8 @@
       moneyLine(tr('الإعلانات ومصاريف أخرى'), dh(-spent)) + '</div>' +
       (ahead.length ? '<p class="hint">' + tr('مؤكدين وفالطريق، باقي ما محسوبينش:') + ' ' + dh(sum(ahead)) + ' (' + ahead.length + ')</p>' : '') +
       (apart ? '<p class="hint">' + tr('طلبيات ديال السيت ما لقيناهمش عند Shiplayer، ما محسوبينش:') + ' ' + apart + '</p>' : '') +
-      '<button class="btn' + (lacks || (costs && !costs.expenses.length) ? ' main' : '') + '" data-do="costs">' + tr(lacks ? 'دخل ثمن السلعة والمصاريف' : 'التكلفة والمصاريف') + '</button>';
+      '<div class="duo"><button class="btn" data-do="offline">' + tr('زيد بيع بلا توصيل') + '</button>' +
+      '<button class="btn' + (lacks || (costs && !costs.expenses.length) ? ' main' : '') + '" data-do="costs">' + tr(lacks ? 'دخل ثمن السلعة والمصاريف' : 'التكلفة والمصاريف') + '</button></div>';
 
     drawChart(live, from, sales);
 
@@ -2060,7 +2136,7 @@
 
     var bar = function (label, value, share, tag) { return '<' + (tag || 'div') + '><span>' + label + '</span><b>' + value + '</b><i style="--w:' + Math.round(share * 100) + '%"></i></' + (tag || 'div').split(' ')[0] + '>'; };
     var none = '<p class="hint">' + tr('ما كاين والو فهاد الوقت.') + '</p>';
-    $('h-states').innerHTML = !live.length ? none : [['new', 'كيتسناو التأكيد'], ['sure', 'مؤكدين، باقي ما مشاوش'], ['wait', 'كيتسناو الليفرور'], ['road', 'فالطريق'], ['done', 'توصلو'], ['back', 'رجعو ولا تلفو']].map(function (s) {
+    $('h-states').innerHTML = !live.length ? none : [['new', 'كيتسناو التأكيد'], ['sure', 'مؤكدين، باقي ما مشاوش'], ['wait', 'كيتسناو الليفرور'], ['road', 'فالطريق'], ['done', 'توصلو'], ['off', 'تباعو بلا توصيل'], ['back', 'رجعو ولا تلفو']].map(function (s) {
       var n = at(s[0]).length;
       return n ? bar(tr(s[1]), n + ' · ' + Math.round(n / live.length * 100) + '%', n / live.length) : '';
     }).join('');
@@ -2070,7 +2146,7 @@
     };
     var kindOf = function (x) { return !x.items ? '' : x.items.mug ? 'mug' : x.items.belt ? 'belt' : 'key'; };
     $('h-products').innerHTML = ranked(PRODUCTS.slice(1).concat([['', 'ما معروفش']]).map(function (p) { return [tr(p[1]), live.filter(function (x) { return kindOf(x) === p[0]; })]; }));
-    $('h-from').innerHTML = ranked([[tr('السيت والأدمين'), live.filter(function (x) { return x.site; })], [tr('واتساب، نيشان فـ Shiplayer'), live.filter(function (x) { return !x.site; })]]);
+    $('h-from').innerHTML = ranked([[tr('السيت والأدمين'), live.filter(function (x) { return x.site; })], [tr('واتساب، نيشان فـ Shiplayer'), live.filter(function (x) { return !x.site && x.stage !== 'off'; })], [tr('بيع بلا توصيل'), off]]);
 
     var cities = {};
     live.forEach(function (x) { var c = String(x.city || '').trim().replace(/\s+/g, ' '), k = plain(c); if (k) (cities[k] = cities[k] || { t: c, n: 0 }).n++; });
@@ -2089,7 +2165,7 @@
   function drawChart(live, from, sales) {
     var first = live.reduce(function (m, x) { return x.at < m ? x.at : m; }, new Date());
     if (period === 'today') { from = dayStart(6); live = sales.filter(function (x) { return x.stage !== 'apart' && x.at >= from; }); }
-    var start = from || first, monthly = !from && new Date() - first > 62 * 864e5, d, end = new Date(), at = {};
+    var start = from || first, end = periodEnd(), monthly = end - start > 62 * 864e5, d, at = {};
     bars = [];
     for (d = new Date(start.getFullYear(), start.getMonth(), monthly ? 1 : start.getDate()); d <= end; d = new Date(d.getFullYear(), d.getMonth() + (monthly ? 1 : 0), monthly ? 1 : d.getDate() + 1)) {
       var key = dayKey(d).slice(0, monthly ? 7 : 10);
@@ -2123,6 +2199,11 @@
     var b = e.target.closest('[data-period]'); if (!b) return;
     period = b.dataset.period; localStorage.setItem('admin_period', period); renderHome();
   });
+  $('h-range').addEventListener('change', function () {
+    var a = $('h-from-day').value, b = $('h-to-day').value, today = dayKey(new Date()); if (!a || !b) return; // date en cours de saisie
+    if (b > today) b = today; if (a > b) a = b;
+    localStorage.setItem('admin_from', a); localStorage.setItem('admin_to', b); renderHome();
+  });
   $('v-home').addEventListener('click', function (e) {
     var b = e.target.closest('[data-go]'), go = b && b.dataset.go; if (!go) return;
     if (go === 'new' || go === 'late') { setProduct(''); $('search').value = $('t-search').value = ''; }
@@ -2137,6 +2218,33 @@
       return '<div class="line"><span>' + tr(SPEND[x.label] || x.label) + '<small>' + day(x.day) + '</small></span><b>' + dh(x.amount) + ' <button type="button" data-spend="' + x.id + '">' + tr('مسح') + '</button></b></div>';
     }).join('');
   }
+  function drawOffline() {
+    var names = { mug: 'كاس', key: 'بورت كلي', belt: 'حزام' };
+    $('off-list').innerHTML = costs.offline.map(function (x) {
+      return '<div class="line"><span>' + x.quantity + ' ' + tr(names[x.kind]) + '<small>' + day(x.day) + '</small></span><b>' + dh(x.amount) + ' <button type="button" data-off="' + x.id + '">' + tr('مسح') + '</button></b></div>';
+    }).join('');
+  }
+  function offEach() {
+    var x = $('off-form').elements, n = Number(x.quantity.value), a = Number(x.amount.value);
+    $('off-each').innerHTML = n > 1 && a > 0 ? tr('يعني الحبة بـ') + ' ' + dh(Math.round(a / n * 100) / 100) : '';
+  }
+  $('off-form').addEventListener('input', offEach);
+  async function openOffline() {
+    try { costs = await api('costs'); } catch (e) { return toast(e.message); }
+    var f = $('off-form'); f.reset(); f.elements.day.value = f.elements.day.max = dayKey(new Date()); f.querySelector('.err').textContent = '';
+    offEach(); drawOffline(); $('d-off').showModal();
+  }
+  handleForm($('off-form'), async function (form) {
+    var x = form.elements;
+    costs.offline = (await api('offline', 'POST', { kind: x.kind.value, quantity: Number(x.quantity.value), amount: Number(x.amount.value), day: x.day.value })).offline;
+    x.quantity.value = x.amount.value = ''; offEach(); drawOffline(); renderHome(); toast(tr('تزاد البيع.'));
+  });
+  $('off-list').addEventListener('click', async function (e) {
+    var b = e.target.closest('[data-off]'); if (!b || !confirm(tr('نمسحو هاد البيع؟'))) return;
+    b.disabled = true;
+    try { costs.offline = (await api('offline/' + b.dataset.off, 'DELETE')).offline; drawOffline(); renderHome(); }
+    catch (x) { b.disabled = false; toast(x.message); }
+  });
   async function openCosts() {
     try { costs = await api('costs'); } catch (e) { return toast(e.message); }
     var u = $('units-form'), s = $('spend-form');
@@ -2497,7 +2605,7 @@
   /* ---------- Menu ---------- */
   var actions = {
     add: function () { openOrder(null); },
-    costs: openCosts,
+    costs: openCosts, offline: openOffline,
     app: function () { $('d-app').querySelector('.err').textContent = ''; drawApp(); $('hook-copy').textContent = tr('كوبي الرابط'); $('d-app').showModal(); askHook(); },
     stock: async function () {
       try {
