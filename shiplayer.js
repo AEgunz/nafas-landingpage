@@ -119,10 +119,28 @@ async function follow(ref) {
 // Colis, argent à recevoir et livraisons ratées, en lecture seule.
 // Gardé 45 s pour ne pas appeler Shiplayer à chaque rafraîchissement de l'admin.
 let cache = null;
+// Shiplayer donne les colis du plus récent au plus ancien, par pages : on remonte par date jusqu'au premier.
+const PAGE = 200;
+async function allShipments() {
+  const first = await call(`/shipments?limit=${PAGE}`);
+  if (!first.ok || !Array.isArray(first.data)) return first;
+  const seen = new Map(first.data.map(s => [s.shiplayer_ref, s]));
+  let last = first.data;
+  for (let i = 0; i < 9 && last.length >= PAGE; i++) {
+    // Un jour de marge : leurs dates sont en UTC, le filtre en jours marocains
+    const day = new Date(Date.parse(utc(last[last.length - 1].created_at)) + 864e5).toISOString().slice(0, 10), before = seen.size;
+    const res = await call(`/shipments?limit=${PAGE}&date_to=${day}`);
+    if (!res.ok || !Array.isArray(res.data)) return res;
+    last = res.data;
+    last.forEach(s => seen.set(s.shiplayer_ref, s));
+    if (seen.size === before) break;
+  }
+  return { ...first, data: [...seen.values()] };
+}
 async function tracking(fresh) {
   if (!fresh && cache && Date.now() - cache.at < 45000) return cache.data;
   const [list, overview, positions, failed, obligations, claims] = await Promise.all([
-    call('/shipments?limit=200'),
+    allShipments(),
     call('/merchants/me/overview?period=all').catch(() => ({})),
     call('/cod/positions').catch(() => ({})),
     call('/ndr').catch(() => ({})),
@@ -142,6 +160,7 @@ async function tracking(fresh) {
       ref: s.shiplayer_ref, order_ref: s.order_id, order_id: ours ? Number(ours[1]) : null,
       status: s.status, carrier: leg.carrier_code || '', carrier_ref: leg.carrier_tracking_ref || '',
       name: s.recipient_name || '', phone: s.recipient_phone || '', city: s.dest_city || '',
+      contents: s.contents || '', kind: s.kind || 'delivery',
       cod: s.cod_amount_mad, fee: s.total_price_mad, created_at: utc(s.created_at),
       updated_at: utc(s.events.reduce((m, e) => e.at > m ? e.at : m, s.created_at)),
       needs_action: reasons.get(s.shiplayer_ref) || '', events,

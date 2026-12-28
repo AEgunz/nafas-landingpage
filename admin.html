@@ -313,6 +313,7 @@
     <section id="v-home">
       <div class="tabs" id="h-period"></div>
       <div class="order profit" id="h-profit"></div>
+      <div id="h-body">
       <div class="nums">
         <div><b id="h-count">0</b>الطلبيات</div>
         <div><b id="h-sales">0</b>درهم ديال الطلبيات</div>
@@ -323,9 +324,11 @@
         <article class="order"><h2>خاصهم انتباه دابا</h2><div class="now" id="h-now"></div></article>
         <article class="order"><h2>فين واصلين الطلبيات</h2><div class="bars" id="h-states"></div></article>
         <article class="order"><h2>المنتجات</h2><div class="bars" id="h-products"></div></article>
+        <article class="order"><h2>منين جاو الطلبيات</h2><div class="bars" id="h-from"></div></article>
         <article class="order"><h2>التوصيل</h2><div id="h-delivery"></div></article>
         <article class="order"><h2>فلوس التوصيل</h2><div id="h-money"></div><button class="btn" data-go="money">شوف التفاصيل</button></article>
         <article class="order"><h2>المدن اللي كيطلبو كثر</h2><div class="bars" id="h-cities"></div></article>
+      </div>
       </div>
     </section>
     <section id="v-orders" hidden>
@@ -825,7 +828,20 @@
     "الربح": "Profit",
     "الربح، بلا ثمن السلعة كامل": "Profit, product costs incomplete",
     "الربح الصافي": "Net profit",
-    "طلبيات توصلو وتخلصو": "Delivered and paid orders",
+    "طلبيات توصلو": "Delivered orders",
+    "تخلصو من قبل وثمنهم ما معروفش:": "Prepaid, price unknown:",
+    "تعويضات من Shiplayer": "Refunds from Shiplayer",
+    "مصاريف أخرى ديال Shiplayer": "Other Shiplayer charges",
+    "طرود قدرنا شنو فيهم من الثمن:": "Parcels guessed from their price:",
+    "طرود ما عرفناش شنو فيهم:": "Parcels with unknown contents:",
+    "طلبيات ديال السيت ما لقيناهمش عند Shiplayer، ما محسوبينش:": "Site orders not found at Shiplayer, not counted:",
+    "كنجيبو الأرقام من Shiplayer...": "Loading from Shiplayer...",
+    "ما قدرناش نجيبو الأرقام من Shiplayer. عاود جرب من بعد شوية.": "Could not load from Shiplayer. Try again in a moment.",
+    "مؤكدين، باقي ما مشاوش": "Confirmed, not sent yet",
+    "ما معروفش": "Unknown",
+    "منين جاو الطلبيات": "Where orders come from",
+    "السيت والأدمين": "Site and admin",
+    "واتساب، نيشان فـ Shiplayer": "WhatsApp, straight in Shiplayer",
     "ثمن السلعة": "Product costs",
     "ناقص:": "Missing:",
     "طلبيات بلا ثمن توصيل معروف:": "Orders with unknown delivery price:",
@@ -1469,7 +1485,8 @@
   async function loadTrack() {
     if (!token) return;
     var data;
-    try { data = await api('tracking'); } catch (e) { if (!track && !$('v-track').hidden) toast(e.message); return; }
+    try { data = await api('tracking'); } catch (e) { trackFail = true; renderHome(); if (!track && !$('v-track').hidden) toast(e.message); return; }
+    trackFail = false;
     $('views').classList.toggle('solo', !data.tracking);
     if (!data.tracking) return;
     var json = JSON.stringify(data.tracking);
@@ -1891,10 +1908,11 @@
   }
 
   /* ---------- Accueil ---------- */
-  // Toutes les commandes, tous produits. La période porte sur la date de la commande (et sur la date des dépenses).
+  // Les chiffres viennent de Shiplayer : ses colis réunissent les commandes du site et celles prises sur WhatsApp.
+  // Une commande du site pas encore partie est ajoutée à côté. La période porte sur la date du colis (ou de la commande) et sur celle des dépenses.
   var PERIODS = [['today', 'اليوم'], ['week', '7 أيام'], ['month', 'هاد الشهر'], ['all', 'كلشي']];
   var SPEND = { ads: 'الإعلانات', packing: 'التغليف', other: 'حاجة أخرى' };
-  var period = localStorage.getItem('admin_period'), costs = null, bars = [];
+  var period = localStorage.getItem('admin_period'), costs = null, bars = [], trackFail = false;
   if (!PERIODS.some(function (p) { return p[0] === period; })) period = 'month';
   function pad(n) { return String(n).padStart(2, '0'); }
   function dayStart(back) { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (back || 0)); }
@@ -1905,20 +1923,76 @@
     var line = isMug(o) && /^بورت كلي: (.*)$/m.exec(noteText(o));
     return line ? (line[1].match(/× (\d+)/g) || []).reduce(function (n, x) { return n + Number(x.slice(2)); }, 0) : 0;
   }
-  // Prix de la livraison d'une commande livrée, d'après Shiplayer. null = inconnu.
-  function feeOf(o, paid) {
-    var p = parcelOf(o);
-    if (p && p.status === 'delivered' && p.fee != null) return Number(p.fee) || 0;
-    return paid.has(o.id) ? paid.get(o.id) : null;
-  }
-  function paidFees() {
-    var map = new Map();
-    if (money) [].concat.apply(money.parcels.concat(money.direct), money.transfers.map(function (t) { return t.parcels; })).forEach(function (p) {
-      var m = /^SHRI-(\d+)(-\d+)*$/.exec(p.order_ref); if (m) map.set(Number(m[1]), p.fee);
+  /* Une ligne par vente : { at, price, city, stage, items, guess, fee, parcel, site } */
+  var ROAD = ['picked_up', 'carrier_received', 'in_transit', 'at_handoff', 'out_for_delivery', 'attempt_failed'];
+  function stageOfSale(status) { return status === 'delivered' ? 'done' : status === 'created' ? 'wait' : ROAD.indexOf(status) > -1 ? 'road' : ['returned', 'returning', 'lost'].indexOf(status) > -1 ? 'back' : 'road'; }
+  function lastNine(v) { return String(v || '').replace(/\D/g, '').slice(-9); }
+  function itemsOfOrder(o) { var it = {}; it[productOf(o)] = Number(o.quantity) || 0; if (keysWith(o)) it.key = (it.key || 0) + keysWith(o); return it; }
+  // Colis créé directement chez Shiplayer : d'abord son contenu écrit, sinon son prix (tarifs de la boutique). null = inconnu.
+  var KIND_WORDS = [['key', /porte.?cl|key ?chain|بورت|مفاتيح/], ['belt', /ceinture|belt|حزام/], ['mug', /mug|tasse|cup|كاس|كؤوس|كيسان|موغ|موك/]];
+  var BY_PRICE = { 80: { mug: 1 }, 85: { mug: 1 }, 150: { mug: 2 }, 200: { mug: 3 }, 130: { mug: 1, key: 1 }, 129: { belt: 1 }, 149: { belt: 1 }, 249: { belt: 2 } };
+  function itemsOfParcel(p, price) {
+    var it = {}, found = 0, guess = false, known = BY_PRICE[price];
+    plain(p.contents).replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 1632; }).split(/[+,،;\n]| et | و ?(?=\d|ال|بورت|كاس|حزام)/).forEach(function (part) {
+      var k = KIND_WORDS.find(function (w) { return w[1].test(part); }); if (!k) return;
+      var n = /(?:^|[^\d])(\d{1,2})(?!\d|\s*(?:ml|cl|oz|cm|dh|درهم))/.exec(part), q = n ? Number(n[1]) : 0;
+      if (!q) { q = known && known[k[0]] || 1; guess = true; }
+      it[k[0]] = (it[k[0]] || 0) + q; found++;
     });
-    return map;
+    return found ? { items: it, guess: guess } : { items: known || null, guess: Boolean(known) };
   }
-  function wentBack(o) { var p = parcelOf(o); return Boolean(p) && ['returned', 'returning', 'lost'].indexOf(p.status) > -1; }
+  // null = Shiplayer n'a pas encore répondu
+  function allSales() {
+    if (!shiplayer) return orders.filter(function (o) { return o.status !== 'ملغى'; }).map(function (o) {
+      return { at: parseDate(o.created_at), price: Number(o.price) || 0, city: o.city, items: itemsOfOrder(o), fee: null, site: true,
+        stage: { 'جديد': 'new', 'تم التأكيد': 'sure', 'تم الشحن': 'road', 'تم التسليم': 'done' }[o.status] };
+    });
+    if (!track) return null;
+    var ledger = new Map(), used = {}, byId = {};
+    if (money) [].concat.apply(money.parcels.concat(money.direct), money.transfers.map(function (t) { return t.parcels; })).forEach(function (p) { ledger.set(p.ref, p.fee); });
+    orders.forEach(function (o) { byId[o.id] = o; });
+    var parcels = track.parcels.filter(function (p) { return p.status !== 'cancelled' && p.kind !== 'return'; });
+    parcels.forEach(function (p) { if (byId[p.order_id]) used[p.order_id] = true; });
+    var sales = parcels.map(function (p) {
+      var at = new Date(p.created_at), o = byId[p.order_id];
+      // Commande de l'admin recopiée à la main chez Shiplayer : même téléphone, colis créé dans les 14 jours
+      if (!o && lastNine(p.phone).length === 9) o = orders.find(function (x) {
+        var gap = at - parseDate(x.created_at);
+        return !used[x.id] && x.status !== 'ملغى' && lastNine(x.phone) === lastNine(p.phone) && gap > -864e5 && gap < 14 * 864e5;
+      });
+      if (o) used[o.id] = true;
+      var price = Number(p.cod) || 0, prepaid = !price; if (prepaid && o) price = Number(o.price) || 0;
+      var what = o ? { items: itemsOfOrder(o), guess: false } : itemsOfParcel(p, price);
+      return { at: at, price: price, noPrice: prepaid && !price, city: p.city, stage: stageOfSale(p.status), items: what.items, guess: what.guess,
+        fee: ledger.has(p.ref) ? ledger.get(p.ref) : p.fee != null ? Number(p.fee) || 0 : null, parcel: p, site: Boolean(o) };
+    });
+    orders.forEach(function (o) {
+      if (used[o.id] || o.status === 'ملغى') return;
+      var stage = { 'جديد': 'new', 'تم التأكيد': 'sure' }[o.status];
+      sales.push({ at: parseDate(o.created_at), price: Number(o.price) || 0, city: o.city, stage: stage || 'apart', items: itemsOfOrder(o), fee: null, site: true });
+    });
+    return sales;
+  }
+  // Ce que Shiplayer ajoute ou retire en plus : colis abîmés remboursés, frais de retour...
+  // Le port d'un colis prépayé livré est déjà compté avec ce colis.
+  function extrasOf(fromDay) {
+    if (!money) return { plus: 0, minus: 0 };
+    var today = dayKey(new Date()), out = { plus: 0, minus: 0 }, counted = {};
+    if (track) track.parcels.forEach(function (p) { if (p.status === 'delivered' && p.kind !== 'return') counted[p.ref] = true; });
+    var add = function (n, on) { on = (on || today).slice(0, 10); if (on < fromDay) return; if (n > 0) out.plus += n; else out.minus -= n; };
+    money.transfers.forEach(function (t) {
+      t.deductions.forEach(function (d) {
+        var ref = /SHP[A-Z0-9]+/.exec(d.label);
+        if (!(ref && counted[ref[0]] && /frais de port/i.test(d.label))) add(-d.amount, t.on);
+      });
+      if (Math.abs(t.other) >= 0.5) add(t.other, t.on);
+    });
+    money.adjustments.forEach(function (a) {
+      var ref = /SHP[A-Z0-9]+/.exec(a.label);
+      if (!(ref && counted[ref[0]] && /frais de port/i.test(a.label))) add(a.amount, a.on);
+    });
+    return out;
+  }
 
   async function loadCosts() {
     if (!token) return;
@@ -1928,36 +2002,54 @@
 
   function renderHome() {
     if ($('v-home').hidden) return;
-    var from = periodStart(), fromDay = from ? dayKey(from) : '';
-    var mine = orders.filter(function (o) { return !from || parseDate(o.created_at) >= from; });
-    var live = mine.filter(function (o) { return o.status !== 'ملغى'; });
-    var sum = function (list) { return list.reduce(function (n, o) { return n + (Number(o.price) || 0); }, 0); };
-    var sales = sum(live), done = mine.filter(function (o) { return o.status === 'تم التسليم'; });
+    var from = periodStart(), fromDay = from ? dayKey(from) : '', sales = allSales();
     $('h-period').innerHTML = PERIODS.map(function (p) { return '<button data-period="' + p[0] + '" aria-pressed="' + (period === p[0]) + '">' + tr(p[1]) + '</button>'; }).join('');
-    $('h-count').textContent = mine.length;
-    $('h-sales').textContent = amount(Math.round(sales));
-    $('h-avg').textContent = amount(live.length ? Math.round(sales / live.length) : 0);
+    $('h-body').hidden = !sales;
+    if (!sales) { $('h-profit').innerHTML = '<p class="hint">' + tr(trackFail ? 'ما قدرناش نجيبو الأرقام من Shiplayer. عاود جرب من بعد شوية.' : 'كنجيبو الأرقام من Shiplayer...') + '</p>'; return; }
+    var inPeriod = sales.filter(function (x) { return !from || x.at >= from; });
+    var apart = inPeriod.filter(function (x) { return x.stage === 'apart'; }).length;
+    var live = inPeriod.filter(function (x) { return x.stage !== 'apart'; });
+    var sum = function (list) { return list.reduce(function (n, x) { return n + x.price; }, 0); };
+    var at = function (stage) { return live.filter(function (x) { return x.stage === stage; }); };
+    var total = sum(live), done = at('done'), back = at('back');
+    $('h-count').textContent = live.length;
+    $('h-sales').textContent = amount(Math.round(total));
+    $('h-avg').textContent = amount(live.length ? Math.round(total / live.length) : 0);
 
-    /* Bénéfice : commandes livrées − marchandise − livraison − dépenses */
-    var unit = costs ? costs.units : {}, goods = 0, missing = {}, fees = 0, noFee = 0, paid = paidFees();
-    var use = function (kind, n) { if (!n) return; if (unit[kind] == null) missing[kind] = true; else goods += unit[kind] * n; };
-    done.forEach(function (o) {
-      use(productOf(o), Number(o.quantity) || 0); use('key', keysWith(o));
-      var fee = feeOf(o, paid); if (fee === null) noFee++; else fees += fee;
+    /* Bénéfice : livrés + remboursements − marchandise − livraison − autres frais − dépenses */
+    var unit = costs ? costs.units : {}, goods = 0, missing = {}, fees = 0, noFee = 0, unknown = 0, guessed = 0, noPrice = 0;
+    var use = function (x, kinds) {
+      if (!x.items) { unknown++; return; }
+      if (x.guess) guessed++;
+      kinds.forEach(function (k) { if (!x.items[k]) return; if (unit[k] == null) missing[k] = true; else goods += unit[k] * x.items[k]; });
+    };
+    done.forEach(function (x) {
+      use(x, ['mug', 'key', 'belt']);
+      if (x.fee === null) noFee++; else fees += x.fee;
+      if (x.noPrice) noPrice++;
     });
+    back.forEach(function (x) { use(x, ['mug', 'key']); }); // article personnalisé : revenu, il ne se revend pas
     var spent = costs ? costs.expenses.filter(function (x) { return x.day >= fromDay && x.day <= dayKey(new Date()); }).reduce(function (n, x) { return n + x.amount; }, 0) : 0;
-    var lacks = Object.keys(missing).length > 0, income = sum(done), profit = Math.round((income - goods - fees - spent) * 100) / 100;
-    var ahead = live.filter(function (o) { return o.status !== 'تم التسليم' && o.status !== 'جديد' && !wentBack(o); });
+    var extra = extrasOf(fromDay), lacks = Object.keys(missing).length > 0, income = sum(done);
+    var profit = Math.round((income + extra.plus - goods - fees - extra.minus - spent) * 100) / 100;
+    var ahead = at('sure').concat(at('wait'), at('road'));
+    var small = function (list) { list = list.filter(Boolean); return list.length ? '<small>' + list.join('<br>') + '</small>' : ''; };
     $('h-profit').innerHTML = '<p class="hint">' + tr(!costs ? 'الربح' : lacks ? 'الربح، بلا ثمن السلعة كامل' : 'الربح الصافي') + '</p>' +
       '<div class="big' + (profit < 0 ? ' minus' : '') + '">' + (costs ? dh(profit) : tr('؟')) + '</div><div>' +
-      moneyLine(tr('طلبيات توصلو وتخلصو') + ' (' + done.length + ')', dh(income)) +
-      moneyLine(tr('ثمن السلعة') + (lacks ? '<small>' + tr('ناقص:') + ' ' + Object.keys(missing).map(function (k) { return tr({ mug: 'كاس', key: 'بورت كلي', belt: 'حزام' }[k]); }).join(tr('،') + ' ') + '</small>' : ''), dh(-goods)) +
-      moneyLine(tr('التوصيل') + (noFee ? '<small>' + tr('طلبيات بلا ثمن توصيل معروف:') + ' ' + noFee + '</small>' : ''), dh(-fees)) +
+      moneyLine(tr('طلبيات توصلو') + ' (' + done.length + ')' + small([noPrice && tr('تخلصو من قبل وثمنهم ما معروفش:') + ' ' + noPrice]), dh(income)) +
+      (extra.plus ? moneyLine(tr('تعويضات من Shiplayer'), dh(extra.plus)) : '') +
+      moneyLine(tr('ثمن السلعة') + small([
+        lacks && tr('ناقص:') + ' ' + Object.keys(missing).map(function (k) { return tr({ mug: 'كاس', key: 'بورت كلي', belt: 'حزام' }[k]); }).join(tr('،') + ' '),
+        guessed && tr('طرود قدرنا شنو فيهم من الثمن:') + ' ' + guessed,
+        unknown && tr('طرود ما عرفناش شنو فيهم:') + ' ' + unknown]), dh(-goods)) +
+      moneyLine(tr('التوصيل') + small([noFee && tr('طلبيات بلا ثمن توصيل معروف:') + ' ' + noFee]), dh(-fees)) +
+      (extra.minus ? moneyLine(tr('مصاريف أخرى ديال Shiplayer'), dh(-extra.minus)) : '') +
       moneyLine(tr('الإعلانات ومصاريف أخرى'), dh(-spent)) + '</div>' +
       (ahead.length ? '<p class="hint">' + tr('مؤكدين وفالطريق، باقي ما محسوبينش:') + ' ' + dh(sum(ahead)) + ' (' + ahead.length + ')</p>' : '') +
+      (apart ? '<p class="hint">' + tr('طلبيات ديال السيت ما لقيناهمش عند Shiplayer، ما محسوبينش:') + ' ' + apart + '</p>' : '') +
       '<button class="btn' + (lacks || (costs && !costs.expenses.length) ? ' main' : '') + '" data-do="costs">' + tr(lacks ? 'دخل ثمن السلعة والمصاريف' : 'التكلفة والمصاريف') + '</button>';
 
-    drawChart(live, from);
+    drawChart(live, from, sales);
 
     /* À traiter maintenant, sans tenir compte de la période */
     var fresh = orders.filter(function (o) { return o.status === 'جديد'; }).length;
@@ -1968,42 +2060,42 @@
 
     var bar = function (label, value, share, tag) { return '<' + (tag || 'div') + '><span>' + label + '</span><b>' + value + '</b><i style="--w:' + Math.round(share * 100) + '%"></i></' + (tag || 'div').split(' ')[0] + '>'; };
     var none = '<p class="hint">' + tr('ما كاين والو فهاد الوقت.') + '</p>';
-    $('h-states').innerHTML = !mine.length ? none : STATES.concat([{ tab: 'رجعو ولا تلفو' }]).map(function (s) {
-      var n = mine.filter(function (o) { return s.key ? o.status === s.key && !(s.key === 'تم الشحن' && wentBack(o)) : o.status === 'تم الشحن' && wentBack(o); }).length;
-      return !s.key && !n ? '' : bar(tr(s.tab), n + ' · ' + Math.round(n / mine.length * 100) + '%', n / mine.length);
+    $('h-states').innerHTML = !live.length ? none : [['new', 'كيتسناو التأكيد'], ['sure', 'مؤكدين، باقي ما مشاوش'], ['wait', 'كيتسناو الليفرور'], ['road', 'فالطريق'], ['done', 'توصلو'], ['back', 'رجعو ولا تلفو']].map(function (s) {
+      var n = at(s[0]).length;
+      return n ? bar(tr(s[1]), n + ' · ' + Math.round(n / live.length * 100) + '%', n / live.length) : '';
     }).join('');
-
-    var kinds = PRODUCTS.slice(1).map(function (p) {
-      var list = live.filter(function (o) { return productOf(o) === p[0]; });
-      return { t: tr(p[1]), n: list.length, dh: sum(list) };
-    }).sort(function (a, b) { return b.dh - a.dh; });
-    $('h-products').innerHTML = !live.length ? none : kinds.map(function (k) { return bar(k.t + ' (' + k.n + ')', dh(k.dh), kinds[0].dh ? k.dh / kinds[0].dh : 0); }).join('');
+    var ranked = function (list) { // [nom, ventes] : la plus grosse somme d'abord
+      list = list.map(function (k) { return { t: k[0], n: k[1].length, dh: sum(k[1]) }; }).filter(function (k) { return k.n; }).sort(function (a, b) { return b.dh - a.dh; });
+      return list.map(function (k) { return bar(k.t + ' (' + k.n + ')', dh(k.dh), list[0].dh ? k.dh / list[0].dh : 0); }).join('') || none;
+    };
+    var kindOf = function (x) { return !x.items ? '' : x.items.mug ? 'mug' : x.items.belt ? 'belt' : 'key'; };
+    $('h-products').innerHTML = ranked(PRODUCTS.slice(1).concat([['', 'ما معروفش']]).map(function (p) { return [tr(p[1]), live.filter(function (x) { return kindOf(x) === p[0]; })]; }));
+    $('h-from').innerHTML = ranked([[tr('السيت والأدمين'), live.filter(function (x) { return x.site; })], [tr('واتساب، نيشان فـ Shiplayer'), live.filter(function (x) { return !x.site; })]]);
 
     var cities = {};
-    live.forEach(function (o) { var c = String(o.city).trim().replace(/\s+/g, ' '), k = plain(c); (cities[k] = cities[k] || { t: c, n: 0 }).n++; });
+    live.forEach(function (x) { var c = String(x.city || '').trim().replace(/\s+/g, ' '), k = plain(c); if (k) (cities[k] = cities[k] || { t: c, n: 0 }).n++; });
     cities = Object.keys(cities).map(function (k) { return cities[k]; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 5);
     $('h-cities').innerHTML = cities.map(function (c) { return bar(esc(c.t), c.n, c.n / cities[0].n); }).join('') || none;
 
-    var back = mine.filter(wentBack).length, ended = done.length + back;
-    var road = mine.filter(function (o) { return o.status === 'تم الشحن' && !wentBack(o); }).length;
-    $('h-delivery').innerHTML = moneyLine(tr('فالطريق'), road) + moneyLine(tr('توصلو'), done.length) + moneyLine(tr('رجعو ولا تلفو'), track ? back : tr('؟')) +
-      moneyLine(tr('نسبة التوصيل'), track && ended ? Math.round(done.length / ended * 100) + '%' : tr('؟'), 'total');
+    var ended = done.length + back.length;
+    $('h-delivery').innerHTML = moneyLine(tr('فالطريق'), at('road').length) + moneyLine(tr('توصلو'), done.length) + moneyLine(tr('رجعو ولا تلفو'), back.length) +
+      moneyLine(tr('نسبة التوصيل'), ended ? Math.round(done.length / ended * 100) + '%' : tr('؟'), 'total');
     $('h-money').innerHTML = !money ? '<p class="hint">' + tr('كنجيبو الفلوس من Shiplayer...') + '</p>' :
       moneyLine(tr('باقي ليك'), dh(money.remaining), 'total') + moneyLine(tr('وصلاتك'), dh(money.paid)) +
       (money.last ? moneyLine(tr('آخر تحويل') + '<small>' + day(money.last.on) + '</small>', dh(money.last.net)) : '');
   }
 
   // Ventes par jour (par mois si l'historique dépasse deux mois)
-  function drawChart(live, from) {
-    var first = live.reduce(function (m, o) { var d = parseDate(o.created_at); return d < m ? d : m; }, new Date());
-    if (period === 'today') { from = dayStart(6); live = orders.filter(function (o) { return o.status !== 'ملغى' && parseDate(o.created_at) >= from; }); }
+  function drawChart(live, from, sales) {
+    var first = live.reduce(function (m, x) { return x.at < m ? x.at : m; }, new Date());
+    if (period === 'today') { from = dayStart(6); live = sales.filter(function (x) { return x.stage !== 'apart' && x.at >= from; }); }
     var start = from || first, monthly = !from && new Date() - first > 62 * 864e5, d, end = new Date(), at = {};
     bars = [];
     for (d = new Date(start.getFullYear(), start.getMonth(), monthly ? 1 : start.getDate()); d <= end; d = new Date(d.getFullYear(), d.getMonth() + (monthly ? 1 : 0), monthly ? 1 : d.getDate() + 1)) {
       var key = dayKey(d).slice(0, monthly ? 7 : 10);
       bars.push(at[key] = { t: monthly ? pad(d.getMonth() + 1) + '/' + d.getFullYear() : pad(d.getDate()) + '/' + pad(d.getMonth() + 1), n: 0, dh: 0 });
     }
-    live.forEach(function (o) { var b = at[dayKey(parseDate(o.created_at)).slice(0, monthly ? 7 : 10)]; if (b) { b.n++; b.dh += Number(o.price) || 0; } });
+    live.forEach(function (x) { var b = at[dayKey(x.at).slice(0, monthly ? 7 : 10)]; if (b) { b.n++; b.dh += x.price; } });
     var top = bars.reduce(function (m, b) { return Math.max(m, b.dh); }, 0);
     $('h-chart').innerHTML = '<h2>' + tr(monthly ? 'المبيعات كل شهر' : period === 'today' ? 'المبيعات فهاد 7 أيام' : 'المبيعات كل نهار') + '</h2><p class="read" id="h-read"></p>' +
       '<div class="plot" id="h-plot" aria-hidden="true">' + bars.map(function (b) { return '<span style="--h:' + (top ? Math.max(b.dh ? 2 : 0, b.dh / top * 100) : 0) + '%"></span>'; }).join('') + '</div>' +
