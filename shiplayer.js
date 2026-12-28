@@ -325,6 +325,22 @@ async function claim(ref, body) {
   const sent = await call('/claims', 'POST', { category: 'parcel', subject: `Colis ${ref}`, body, shiplayer_ref: ref });
   if (!sent.ok) throw new Error(explain(sent));
   cache = null;
+  // Numéro de la réclamation, pour y joindre les photos. L'envoi a réussi : une erreur ici ne doit pas faire croire le contraire.
+  const d = sent.data || {}, id = d.id || d.claim_id || (d.claim && d.claim.id);
+  if (id) return id;
+  const found = openClaims(await call('/claims').catch(() => ({}))).get(ref);
+  return found ? found.id : null;
+}
+
+// Photo jointe à une réclamation : Shiplayer attend le fichier brut (JPG ou PNG, 5 Mo au plus)
+async function claimPhoto(id, file, type, name) {
+  let res;
+  try {
+    res = await fetch(`${BASE}/claims/${id}/files?filename=${encodeURIComponent(name)}`, {
+      method: 'PUT', headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': type }, body: file, signal: AbortSignal.timeout(25000)
+    });
+  } catch (e) { throw new Error('Shiplayer ما جاوبش. عاود جرب من بعد شوية.'); }
+  if (!res.ok) throw new Error(explain({ status: res.status, ok: false, data: await res.json().catch(() => null) }));
 }
 
 async function label(ref) {
@@ -335,4 +351,4 @@ async function label(ref) {
   return Buffer.from(await res.arrayBuffer());
 }
 
-module.exports = { enabled: Boolean(KEY), create, fileRow, remove, tracking, follow, label, claim, claimMoney, decide, money, requestPayout };
+module.exports = { enabled: Boolean(KEY), create, fileRow, remove, tracking, follow, label, claim, claimPhoto, claimMoney, decide, money, requestPayout };

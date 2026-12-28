@@ -990,10 +990,25 @@ app.post('/api/admin/shipments/:ref/claim', authenticateAdmin, async (req, res) 
   if (!shiplayer.enabled || !/^SHP[A-Z0-9]+$/.test(req.params.ref)) return res.status(404).json({ success: false, message: 'الطرد ما كاينش.' });
   if (typeof text !== 'string' || text.trim().length < 10 || text.length > 4000) return res.status(400).json({ success: false, message: 'كتب الشكاية قبل ما تصيفطها.' });
   try {
-    await shiplayer.claim(req.params.ref, text.trim());
-    res.json({ success: true });
+    const claim = await shiplayer.claim(req.params.ref, text.trim());
+    res.json({ success: true, claim });
   } catch (error) {
     console.error('Shiplayer claim failed:', error.message);
+    res.status(502).json({ success: false, message: error.message });
+  }
+});
+
+// Proof photos of a complaint, one per request, passed on to Shiplayer and not kept here
+app.put('/api/admin/claims/:id/photo', authenticateAdmin, express.raw({ type: ['image/jpeg', 'image/png'], limit: '4mb' }), async (req, res) => {
+  const file = req.body, n = Number(req.query.n) || 1;
+  if (!shiplayer.enabled || !/^\d{1,12}$/.test(req.params.id)) return res.status(404).json({ success: false, message: 'الشكاية ما كايناش.' });
+  const type = !Buffer.isBuffer(file) ? '' : file.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) ? 'jpeg' : file.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])) ? 'png' : '';
+  if (!type) return res.status(400).json({ success: false, message: 'هاد الملف ماشي تصويرة.' });
+  try {
+    await shiplayer.claimPhoto(req.params.id, file, `image/${type}`, `photo-${n}.${type === 'png' ? 'png' : 'jpg'}`);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Shiplayer photo failed:', error.message);
     res.status(502).json({ success: false, message: error.message });
   }
 });

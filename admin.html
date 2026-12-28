@@ -125,6 +125,17 @@
     #d-app > .btn { width: 100%; }
     #d-report .claim .btn { border: 2px solid var(--line); }
     #d-report .claim .btn[aria-pressed="true"] { border-color: var(--blue); background: var(--sky); }
+    .reports { display: flex; gap: 8px; }
+    .reports .btn { flex: 1; min-width: 0; }
+    #shots { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    #shots input { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; }
+    #shots label { display: inline-flex; align-items: center; min-height: 48px; padding: 0 16px; border: 2px dashed var(--blue); border-radius: 13px; color: var(--blue); cursor: pointer; }
+    #shots label:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
+    #shots .hint { flex-basis: 100%; }
+    #shot-list { display: contents; }
+    #shot-list div { position: relative; }
+    #shot-list img { display: block; width: 72px; height: 72px; border-radius: 12px; object-fit: cover; }
+    #shot-list button { position: absolute; top: -8px; inset-inline-end: -8px; width: 32px; height: 32px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: var(--red); color: #fff; font-size: 18px; line-height: 1; }
     .steps { list-style: none; padding: 0; display: grid; gap: 10px; margin-top: 10px; }
     .steps li { position: relative; padding-inline-start: 22px; font-size: 15px; }
     .steps li::before { content: ""; position: absolute; inset-inline-start: 2px; top: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
@@ -232,8 +243,8 @@
     #src-list small { display: block; margin: 2px 0 10px; }
     .elsewhere { margin-top: 14px; padding: 6px 14px; border-radius: 12px; background: var(--sky); }
     .elsewhere button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; text-underline-offset: 4px; }
-    .profit .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .profit .duo .btn { justify-self: stretch; padding: 6px 8px; font-size: 15px; line-height: 1.3; text-align: center; }
+    .profit .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .profit .duo .btn { justify-self: stretch; white-space: normal; padding: 6px 8px; font-size: 15px; line-height: 1.3; text-align: center; }
     #spend-form { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
     #spend-list { margin-top: 14px; }
     #spend-list button, #off-list button { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--red); text-decoration: underline; text-underline-offset: 4px; }
@@ -615,6 +626,11 @@
     </div>
     <label data-about="parcel">شنو المشكل؟ <select name="why" required></select></label>
     <label>الرسالة <textarea name="text" rows="11" minlength="10" maxlength="4000" required></textarea><span class="hint">تقدر تبدل فيها قبل ما تصيفطها. كتمشي ديريكت لـ Shiplayer.</span></label>
+    <div id="shots" data-about="parcel">
+      <div id="shot-list"></div>
+      <label><span id="shot-add">زيد التصاور</span><input type="file" id="shot-file" accept="image/*" multiple></label>
+      <span class="hint">حتى لـ 5 ديال التصاور. كيمشيو مع الشكاية كبروف.</span>
+    </div>
     <p class="err" role="alert"></p>
     <div class="foot"><button class="btn main"><span data-about="parcel money">صيفط الشكاية</span><span data-about="payout">صيفط الطلب</span></button><button type="button" class="btn" data-close>رجع</button></div>
   </form>
@@ -1130,6 +1146,18 @@
     "رجع ليا مهرس": "Returned to me broken",
     "مشكل آخر (كتبو نتا)": "Another problem (write it)",
     "شكاية على الطرد": "Complaint about the parcel",
+    "زيد التصاور": "Add photos",
+    "حتى لـ 5 ديال التصاور. كيمشيو مع الشكاية كبروف.": "Up to 5 photos. They go with the complaint as proof.",
+    "حيد التصويرة": "Remove photo",
+    "كنصيفطو...": "Sending...",
+    "ما تحلاتش شي تصويرة. جرب وحدة أخرى.": "A photo could not be opened. Try another one.",
+    "خديت غير 5 ديال التصاور.": "Only 5 photos were taken.",
+    "هاد الملف ماشي تصويرة.": "This file is not a photo.",
+    "الشكاية ما كايناش.": "Complaint not found.",
+    "الشكاية تصيفطات، ولكن هاد التصاور باقي ما مشاوش. عاود صيفطهم.": "The complaint was sent, but these photos were not. Send them again.",
+    "صيفط التصاور": "Send photos",
+    "الشكاية تصيفطات بالتصاور ديالها.": "Complaint sent with its photos.",
+    "الشكاية تصيفطات، ولكن التصاور ما مشاوش. زيدهم من السيت ديال Shiplayer.": "The complaint was sent, but not the photos. Add them on the Shiplayer site.",
     "لغة الشكاية:": "Language:",
     "الرسالة": "Message",
     "تقدر تبدل فيها قبل ما تصيفطها. كتمشي ديريكت لـ Shiplayer.": "You can edit it before sending. It goes straight to Shiplayer.",
@@ -1490,12 +1518,14 @@
       hello: 'السلام عليكم،', thanks: 'شكرا،', parcel: 'الطرد {ref} ({order}) مع {carrier} إلى {city}',
       late: ' متأخر: عدد الأيام {n}، منذ {date}.', out: ' خرج للتوصيل يوم {date} (قبل {n} ساعة) ولم يصل بعد.', problem: ' فيه مشكل.', last: 'آخر حالة: {status} ({date}).', reason: 'السبب المذكور: ',
       ask: 'المرجو التواصل مع شركة التوصيل وإخباري بما وقع ومتى سيتم الحل.',
+      goods: 'محتوى الطرد: {what}. ثمنه: {price} درهم.', pay: 'تكسرت السلعة أثناء التوصيل. أطلب منكم فتح شكاية لدى شركة التوصيل وتعويضي عن السلعة المكسورة، وإخباري بالجواب ومتى سيتم التعويض.', shots: 'تجدون صور السلعة المكسورة مع هذه الشكاية.',
       st: { created: 'لم تأخذه شركة التوصيل بعد', picked_up: 'تم أخذه', carrier_received: 'وصل إلى شركة التوصيل', in_transit: 'في الطريق', at_handoff: 'ينتقل إلى شركة أخرى', out_for_delivery: 'خرج للتوصيل', attempt_failed: 'فشلت محاولة التوصيل', returning: 'في طريق الرجوع', lost: 'ضائع', delivered: 'تم التوصيل', returned: 'تم الإرجاع', cancelled: 'ملغى' },
       why: { pickup: ' لم تأخذه شركة التوصيل بعد.', where: ': أريد معرفة مكانه الآن ومتى سيصل إلى الزبون.', nocall: ': الزبون يقول إن الموزع لم يتصل به.', missing: ' مسجل عندكم أنه وصل، لكن الزبون يقول إنه لم يتوصل به.', broken: ' وصل إلى الزبون مكسورا.', price: ': الموزع طلب من الزبون مبلغا مختلفا عن المبلغ المحدد.', noreturn: ' مسجل عندكم أنه رجع، لكنني لم أتوصل به.', backbroken: ' رجع إلي مكسورا.', other: ':' }
     },
     fr: {
       hello: 'Bonjour,', thanks: 'Merci,', parcel: 'Le colis {ref} ({order}) avec {carrier} pour {city}',
       late: ' est en retard : {n} jours depuis le {date}.', out: ' est sorti pour livraison le {date} (il y a {n} heures) et n\'est toujours pas livré.', problem: ' a un problème.', last: 'Dernier statut : {status} ({date}).', reason: 'Motif indiqué : ',
+      goods: 'Contenu du colis : {what}. Prix : {price} DH.', pay: 'La marchandise a été cassée pendant la livraison. Je vous demande d\'ouvrir une réclamation auprès du transporteur et de m\'indemniser pour la marchandise cassée. Merci de me donner la réponse et la date de l\'indemnisation.', shots: 'Les photos de la marchandise cassée sont jointes à cette réclamation.',
       ask: 'Pouvez-vous contacter le transporteur et me dire ce qui se passe et quand ce sera réglé ?',
       st: { created: 'pas encore ramassé', picked_up: 'ramassé', carrier_received: 'reçu par le transporteur', in_transit: 'en transit', at_handoff: 'en transfert vers un autre transporteur', out_for_delivery: 'en cours de livraison', attempt_failed: 'tentative de livraison échouée', returning: 'en retour', lost: 'perdu', delivered: 'livré', returned: 'retourné', cancelled: 'annulé' },
       why: { pickup: ' n\'a pas encore été ramassé.', where: ' : je voudrais savoir où il se trouve et quand il sera livré au client.', nocall: ' : le client dit que le livreur ne l\'a pas appelé.', missing: ' est indiqué livré, mais le client dit ne pas l\'avoir reçu.', broken: ' est arrivé cassé chez le client.', price: ' : le livreur a demandé au client un montant différent du montant prévu.', noreturn: ' est indiqué retourné, mais je ne l\'ai pas reçu.', backbroken: ' m\'a été retourné cassé.', other: ' :' }
@@ -1503,6 +1533,7 @@
     en: {
       hello: 'Hello,', thanks: 'Thank you,', parcel: 'Parcel {ref} ({order}) with {carrier} to {city}',
       late: ' is late: {n} days since {date}.', out: ' went out for delivery on {date} ({n} hours ago) and is still not delivered.', problem: ' has a problem.', last: 'Last status: {status} ({date}).', reason: 'Reason given: ',
+      goods: 'Parcel contents: {what}. Price: {price} MAD.', pay: 'The goods were broken during delivery. Please open a claim with the carrier and compensate me for the broken goods. Let me know the answer and when the compensation will be paid.', shots: 'Photos of the broken goods are attached to this complaint.',
       ask: 'Could you please contact the carrier and tell me what is happening and when it will be solved?',
       st: { created: 'not picked up yet', picked_up: 'picked up', carrier_received: 'received by the carrier', in_transit: 'in transit', at_handoff: 'moving to another carrier', out_for_delivery: 'out for delivery', attempt_failed: 'delivery attempt failed', returning: 'being returned', lost: 'lost', delivered: 'delivered', returned: 'returned', cancelled: 'cancelled' },
       why: { pickup: ' has not been picked up yet.', where: ': I would like to know where it is and when it will reach the customer.', nocall: ': the customer says the driver did not call.', missing: ' is marked delivered, but the customer says they did not receive it.', broken: ' arrived broken at the customer.', price: ': the driver asked the customer for a different amount than the one set.', noreturn: ' is marked returned, but I did not receive it.', backbroken: ' was returned to me broken.', other: ':' }
@@ -1555,7 +1586,7 @@
   // Motifs possibles selon l'étape du colis. Le premier est proposé d'office, sauf une fois livré, rendu ou annulé.
   function whysOf(p) {
     var s = p.status, list = s === 'delivered' ? ['missing', 'broken', 'price'] : s === 'returned' ? ['noreturn', 'backbroken'] : s === 'cancelled' ? [] :
-      s === 'created' ? ['pickup'] : s === 'lost' || s === 'returning' ? [] : ['where', 'nocall', 'price'];
+      s === 'created' ? ['pickup'] : s === 'lost' ? [] : s === 'returning' ? ['broken'] : ['where', 'nocall', 'broken', 'price'];
     return (canReport(p) ? ['state'] : []).concat(list, 'other');
   }
   function fillWhy(p) {
@@ -1572,6 +1603,11 @@
       (why !== 'state' ? r.why[why] + (why === 'other' ? '\n' : '') : !late ? r.problem : put(late.days ? r.late : r.out, { n: late.days || late.hours, date: dmy(late.since) })),
       put(r.last, { status: r.st[p.status] || p.status, date: dmy(new Date(p.updated_at)) })];
     if (p.needs_action) out.push(r.reason + p.needs_action);
+    if (why === 'broken' || why === 'backbroken') {
+      out.push(put(r.goods, { what: p.contents || '-', price: Number(p.cod) || 0 }), '', r.pay);
+      if (shots.length) out.push(r.shots);
+      return out.concat(['', r.thanks, 'ShriShop']).join('\n');
+    }
     return out.concat(['', r.ask, '', r.thanks, 'ShriShop']).join('\n');
   }
   function setReportLang(l) {
@@ -1590,9 +1626,63 @@
     // Curseur sur la ligne laissée vide pour le problème
     var t = rf.elements.text, at = t.value.indexOf(':\n\n') + 2; t.focus(); t.setSelectionRange(at, at);
   });
-  function openReport(what) {
+  // Photos de preuve : réduites ici, puis jointes à la réclamation une par une
+  var shots = [], claimId = null, MAX_SHOTS = 5;
+  function drawShots() {
+    $('shot-list').innerHTML = shots.map(function (s, i) { return '<div><img src="' + s.url + '" alt=""><button type="button" data-shot="' + i + '" aria-label="' + tr('حيد التصويرة') + '">×</button></div>'; }).join('');
+    $('shot-file').parentElement.hidden = shots.length >= MAX_SHOTS;
+  }
+  function clearShots() { shots.forEach(function (s) { URL.revokeObjectURL(s.url); }); shots = []; claimId = null; drawShots(); }
+  function shrink(file) {
+    return new Promise(function (ok, no) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onerror = function () { URL.revokeObjectURL(url); no(new Error('image')); };
+      img.onload = function () {
+        var k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (b) { b ? ok(b) : no(new Error('image')); }, 'image/jpeg', 0.86);
+      };
+      img.src = url;
+    });
+  }
+  // La phrase sur les photos suit la liste, sauf si le texte a été modifié à la main
+  function shotsChanged() {
+    drawShots();
+    if (!claimId && rf.elements.text.value === proposed) setReportLang(rf.querySelector('[data-report-lang][aria-pressed="true"]').dataset.reportLang);
+  }
+  $('shot-file').addEventListener('change', async function () {
+    var files = [].slice.call(this.files), err = rf.querySelector('.err'), what = reporting, bad = false; this.value = ''; err.textContent = '';
+    for (var f of files) {
+      if (shots.length >= MAX_SHOTS) { err.textContent = tr('خديت غير 5 ديال التصاور.'); break; }
+      try { var b = await shrink(f); if (reporting !== what || !$('d-report').open) return; shots.push({ blob: b, url: URL.createObjectURL(b) }); } catch (e) { bad = true; }
+    }
+    if (bad) err.textContent = tr('ما تحلاتش شي تصويرة. جرب وحدة أخرى.');
+    shotsChanged();
+  });
+  $('shot-list').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-shot]'); if (!b || rf.querySelector('.main').disabled) return;
+    URL.revokeObjectURL(shots.splice(Number(b.dataset.shot), 1)[0].url); shotsChanged();
+  });
+  async function sendShots() {
+    for (var n = 1, id = claimId; shots.length; n++) {
+      var res = await fetch('/api/admin/claims/' + claimId + '/photo?n=' + n, { method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'image/jpeg' }, body: shots[0].blob });
+      if (!res.ok || claimId !== id) throw new Error('photo');
+      URL.revokeObjectURL(shots.shift().url); drawShots();
+    }
+  }
+  // Une fois la réclamation partie, il ne reste que les photos à renvoyer
+  function lockReport(on) {
+    rf.elements.text.readOnly = on; rf.elements.why.disabled = on || reporting === MONEY || reporting === PAYOUT;
+    rf.querySelectorAll('[data-report-lang]').forEach(function (b) { b.disabled = on; });
+    rf.querySelector('.main [data-about="parcel money"]').textContent = tr(on ? 'صيفط التصاور' : 'صيفط الشكاية');
+  }
+  $('d-report').addEventListener('close', clearShots);
+  function openReport(what, why) {
     var parcel = what !== MONEY && what !== PAYOUT;
-    reporting = what; rf.elements.why.disabled = !parcel; if (parcel) fillWhy(what);
+    reporting = what; clearShots(); lockReport(false); if (parcel) fillWhy(what);
+    if (why) rf.elements.why.value = why;
     $('d-report').querySelectorAll('[data-about]').forEach(function (s) { s.hidden = !s.dataset.about.split(' ').includes(what === MONEY ? 'money' : what === PAYOUT ? 'payout' : 'parcel'); });
     rf.querySelector('.err').textContent = '';
     setReportLang(REPORT[localStorage.getItem('admin_report_lang')] ? localStorage.getItem('admin_report_lang') : 'fr');
@@ -1605,7 +1695,7 @@
   });
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-report]'), p = b && track && track.parcels.find(function (x) { return x.ref === b.dataset.report; });
-    if (p) openReport(p);
+    if (p) openReport(p, b.dataset.why);
   });
   $('money-report').addEventListener('click', function () { openReport(MONEY); });
   rf.addEventListener('submit', async function (e) {
@@ -1613,8 +1703,29 @@
     var btn = rf.querySelector('.main'), err = rf.querySelector('.err'); if (btn.disabled) return; err.textContent = '';
     if (!rf.elements.why.disabled && rf.elements.why.value === 'other' && rf.elements.text.value.trim() === proposed.trim()) { err.textContent = tr('كتب المشكل قبل ما تصيفطها.'); return; }
     btn.disabled = true;
+    var parcel = reporting !== PAYOUT && reporting !== MONEY, withShots = parcel && shots.length;
+    if (parcel) {
+      var name = btn.querySelector('[data-about="parcel money"]'), label = name.textContent; name.textContent = tr('كنصيفطو...'); $('shot-file').disabled = true;
+      try {
+        if (!claimId) {
+          var sent = await api('shipments/' + reporting.ref + '/claim', 'POST', { text: rf.elements.text.value });
+          if (withShots && (!sent.claim || !$('d-report').open)) { $('d-report').close(); toast(tr('الشكاية تصيفطات، ولكن التصاور ما مشاوش. زيدهم من السيت ديال Shiplayer.')); }
+          else claimId = sent.claim;
+        }
+        if ($('d-report').open) {
+          await sendShots();
+          $('d-report').close(); toast(tr(withShots ? 'الشكاية تصيفطات بالتصاور ديالها.' : 'الشكاية تصيفطات لـ Shiplayer.'));
+        }
+      } catch (x) {
+        name.textContent = label;
+        // Fenêtre fermée pendant l'envoi : dire ce qui manque au lieu de se taire
+        if (!$('d-report').open) toast(withShots ? tr('الشكاية تصيفطات، ولكن التصاور ما مشاوش. زيدهم من السيت ديال Shiplayer.') : x.message);
+        else if (claimId) { lockReport(true); err.textContent = tr('الشكاية تصيفطات، ولكن هاد التصاور باقي ما مشاوش. عاود صيفطهم.'); } else err.textContent = x.message;
+      }
+      btn.disabled = $('shot-file').disabled = false; loadTrack(); return;
+    }
     try {
-      await api(reporting === PAYOUT ? 'money/request' : reporting === MONEY ? 'overdue/claim' : 'shipments/' + reporting.ref + '/claim', 'POST', { text: rf.elements.text.value });
+      await api(reporting === PAYOUT ? 'money/request' : 'overdue/claim', 'POST', { text: rf.elements.text.value });
       $('d-report').close(); toast(tr(reporting === PAYOUT ? 'طلب التحويل تصيفط لـ Shiplayer.' : 'الشكاية تصيفطات لـ Shiplayer.'));
     } catch (x) { err.textContent = x.message; }
     btn.disabled = false; loadTrack(); if (reporting === PAYOUT) loadMoney();
@@ -1622,7 +1733,9 @@
   function claimState(c) { return tr(c.unread ? 'Shiplayer جاوبوك على الشكاية. شوفها فـ Réclamations عندهم.' : 'الشكاية عند Shiplayer، كنتسناو الجواب.'); }
   function reportLine(p) {
     if (p.claim) return '<div class="ship' + (p.claim.unread ? '' : ' none') + '"><span>' + claimState(p.claim) + '</span></div>';
-    return '<button class="btn" data-report="' + esc(p.ref) + '">' + tr('دير شكاية') + '</button>';
+    var any = '<button class="btn" data-report="' + esc(p.ref) + '">' + tr('دير شكاية') + '</button>';
+    if (p.status !== 'delivered') return any;
+    return '<div class="reports">' + any + '<button class="btn" data-report="' + esc(p.ref) + '" data-why="broken">' + tr('وصل مهرس') + '</button></div>';
   }
   function parcelOf(o) {
     var ref = track && track.by_order[o.id];
