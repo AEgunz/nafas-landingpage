@@ -8,7 +8,7 @@ const { WebSocketServer } = require('ws');
 const { Pool } = require('pg');
 const shiplayer = require('./shiplayer');
 const ordersFile = require('./orders-file');
-const { PRODUCTS, productOf, beltOffer, BELT_COOKIE, BELT_PRICES_AFTER, KEYCHAINS, KEYCHAIN_MAX, keychainTotal, keychainAlone } = require('./products');
+const { PRODUCTS, productOf, beltOffer, BELT_COOKIE, BELT_PRICES_AFTER, KEYCHAINS, KEYCHAIN_MAX, keychainTotal, keychainAlone, mugsTotal } = require('./products');
 const { publicOrders } = require('./public-orders');
 
 const app = express();
@@ -367,6 +367,16 @@ async function initTables() {
       );
   `);
 
+  // Money spent outside orders (ads, packing...), used for the profit on the admin home page
+  await dbExec(`
+      CREATE TABLE IF NOT EXISTS expenses (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        day TEXT NOT NULL,
+        label TEXT NOT NULL,
+        amount REAL NOT NULL
+      );
+  `);
+
   await initAdminPassword();
 
   // Pre-populate default packs only when the table is empty, so admin edits survive restarts
@@ -375,12 +385,16 @@ async function initTables() {
     await dbRun(`
       INSERT INTO packs (name, quantity, price, old_price, badge, sort_order, active)
       VALUES
-        ('1 Mug Personnalisé', 1, 80.0, 120.0, '', 1, 1),
+        ('1 Mug Personnalisé', 1, 85.0, 120.0, '', 1, 1),
         ('Pack 2 Mugs', 2, 150.0, 160.0, '🔥 Économisez 10 DH', 2, 1),
         ('Pack 3 Mugs', 3, 200.0, 240.0, '🎁 Économisez 40 DH', 3, 1)
     `);
-    console.log('Default product packs created: 1 Mug = 80 DH, 2 Mugs = 150 DH, 3 Mugs = 200 DH.');
+    console.log('Default product packs created: 1 Mug = 85 DH, 2 Mugs = 150 DH, 3 Mugs = 200 DH.');
   }
+
+  // Once only: the saved one-mug offer goes from 80 to 85 DH. Later edits in the admin are left alone.
+  const raised = await dbRun('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO NOTHING', ['one_mug_85', '1']);
+  if (raised.changes > 0) await dbRun('UPDATE packs SET price = 85 WHERE quantity = 1 AND price = 80');
 
   // Initialize Stock level if empty
   const checkStock = await dbGet('SELECT COUNT(*) as count FROM stock');
@@ -532,12 +546,6 @@ app.post('/api/orders', async (req, res) => {
         return res.status(400).json({ success: false, message: 'تفاصيل التصميم أطول من الحد المسموح.' });
       }
 
-      if (keysOnly) price = 0;
-      else if (requestedQuantity === 1) price = 80;
-      else if (requestedQuantity === 2) price = 150;
-      else if (requestedQuantity === 3) price = 200;
-      else price = 200 + (requestedQuantity - 3) * 65;
-
       // Keychains go first in the instructions, so the admin page shows them with the order.
       const wanted = req.body.keychains || {};
       const counts = Object.keys(KEYCHAINS).map(k => [k, Number(wanted[k] || 0)]);
@@ -545,7 +553,7 @@ app.post('/api/orders', async (req, res) => {
       if (counts.some(([, n]) => !Number.isInteger(n) || n < 0 || n > KEYCHAIN_MAX) || (keysOnly && !keychainCount)) {
         return res.status(400).json({ success: false, message: 'عدد البورت كلي غير صالح.' });
       }
-      price += keysOnly ? keychainAlone(keychainCount) : keychainTotal(keychainCount, requestedQuantity);
+      price = keysOnly ? keychainAlone(keychainCount) : mugsTotal(requestedQuantity, keychainCount) + keychainTotal(keychainCount, requestedQuantity);
       const keychainText = counts.filter(([, n]) => n).map(([k, n]) => `${KEYCHAINS[k]} × ${n}`).join('، ');
 
       orderQty = keysOnly ? keychainCount : requestedQuantity;
@@ -574,10 +582,7 @@ app.post('/api/orders', async (req, res) => {
       if (matchingPack) {
         price = matchingPack.price;
       } else {
-        if (orderQty === 1) price = 80;
-        else if (orderQty === 2) price = 150;
-        else if (orderQty === 3) price = 200;
-        else price = 200 + (orderQty - 3) * 65;
+        price = mugsTotal(orderQty, 0);
       }
     }
 
@@ -932,6 +937,66 @@ app.get('/api/admin/money', authenticateAdmin, async (req, res) => {
     console.error('Shiplayer money failed:', error.message);
     res.status(502).json({ success: false, message: error.message });
   }
+});
+
+// ==================== COSTS (profit on the admin home page) ====================
+
+const COST_KINDS = ['mug', 'key', 'belt'];
+const EXPENSE_LABELS = ['ads', 'packing', 'other'];
+
+async function readUnits() {
+  const row = await dbGet('SELECT value FROM settings WHERE key = ?', ['unit_costs']);
+  let saved = {};
+  try { saved = JSON.parse(row.value); } catch (e) {}
+  return Object.fromEntries(COST_KINDS.map(k => [k, typeof saved[k] === 'number' ? saved[k] : null]));
+}
+
+async function readExpenses() {
+  const rows = await dbQuery('SELECT id, day, label, amount FROM expenses ORDER BY day DESC, id DESC');
+  return rows.map(r => ({ id: Number(r.id), day: r.day, label: r.label, amount: Number(r.amount) }));
+}
+
+function costsFailed(res, error) {
+  console.error('Costs failed:', error.message);
+  res.status(500).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
+}
+
+app.get('/api/admin/costs', authenticateAdmin, async (req, res) => {
+  try {
+    res.json({ success: true, units: await readUnits(), expenses: await readExpenses() });
+  } catch (error) { costsFailed(res, error); }
+});
+
+app.put('/api/admin/costs', authenticateAdmin, async (req, res) => {
+  const given = (req.body && req.body.units) || {};
+  const units = Object.fromEntries(COST_KINDS.map(k => [k, given[k] == null ? null : given[k]]));
+  if (Object.values(units).some(v => v !== null && !(typeof v === 'number' && v >= 0 && v <= 10000))) {
+    return res.status(400).json({ success: false, message: 'الثمن ما شي هو هاداك.' });
+  }
+  try {
+    await dbRun('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', ['unit_costs', JSON.stringify(units)]);
+    res.json({ success: true, units });
+  } catch (error) { costsFailed(res, error); }
+});
+
+app.post('/api/admin/expenses', authenticateAdmin, async (req, res) => {
+  const { label, amount, day } = req.body || {};
+  const realDay = typeof day === 'string' && /^\d{4}-\d\d-\d\d$/.test(day) && !Number.isNaN(Date.parse(day));
+  if (!EXPENSE_LABELS.includes(label) || !(typeof amount === 'number' && amount > 0 && amount <= 1000000) || !realDay) {
+    return res.status(400).json({ success: false, message: 'عمّر الثمن والنهار ديال المصروف.' });
+  }
+  try {
+    await dbRun('INSERT INTO expenses (day, label, amount) VALUES (?, ?, ?)', [day, label, amount]);
+    res.json({ success: true, expenses: await readExpenses() });
+  } catch (error) { costsFailed(res, error); }
+});
+
+app.delete('/api/admin/expenses/:id', authenticateAdmin, async (req, res) => {
+  if (!/^\d{1,9}$/.test(req.params.id)) return res.status(404).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
+  try {
+    await dbRun('DELETE FROM expenses WHERE id = ?', [Number(req.params.id)]);
+    res.json({ success: true, expenses: await readExpenses() });
+  } catch (error) { costsFailed(res, error); }
 });
 
 // Ask Shiplayer to transfer the money it already holds, as a message to its support
