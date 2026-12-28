@@ -385,16 +385,16 @@ async function initTables() {
     await dbRun(`
       INSERT INTO packs (name, quantity, price, old_price, badge, sort_order, active)
       VALUES
-        ('1 Mug Personnalisé', 1, 85.0, 120.0, '', 1, 1),
+        ('1 Mug Personnalisé', 1, 80.0, 120.0, '', 1, 1),
         ('Pack 2 Mugs', 2, 150.0, 160.0, '🔥 Économisez 10 DH', 2, 1),
         ('Pack 3 Mugs', 3, 200.0, 240.0, '🎁 Économisez 40 DH', 3, 1)
     `);
-    console.log('Default product packs created: 1 Mug = 85 DH, 2 Mugs = 150 DH, 3 Mugs = 200 DH.');
+    console.log('Default product packs created: 1 Mug = 80 DH, 2 Mugs = 150 DH, 3 Mugs = 200 DH.');
   }
 
-  // Once only: the saved one-mug offer goes from 80 to 85 DH. Later edits in the admin are left alone.
-  const raised = await dbRun('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO NOTHING', ['one_mug_85', '1']);
-  if (raised.changes > 0) await dbRun('UPDATE packs SET price = 85 WHERE quantity = 1 AND price = 80');
+  // Once only: the saved one-mug offer goes back from 85 to 80 DH, the price in the ads. Later edits in the admin are left alone.
+  const restored = await dbRun('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO NOTHING', ['one_mug_80', '1']);
+  if (restored.changes > 0) await dbRun('UPDATE packs SET price = 80 WHERE quantity = 1 AND price = 85');
 
   // Initialize Stock level if empty
   const checkStock = await dbGet('SELECT COUNT(*) as count FROM stock');
@@ -553,7 +553,7 @@ app.post('/api/orders', async (req, res) => {
       if (counts.some(([, n]) => !Number.isInteger(n) || n < 0 || n > KEYCHAIN_MAX) || (keysOnly && !keychainCount)) {
         return res.status(400).json({ success: false, message: 'عدد البورت كلي غير صالح.' });
       }
-      price = keysOnly ? keychainAlone(keychainCount) : mugsTotal(requestedQuantity, keychainCount) + keychainTotal(keychainCount, requestedQuantity);
+      price = keysOnly ? keychainAlone(keychainCount) : mugsTotal(requestedQuantity) + keychainTotal(keychainCount, requestedQuantity);
       const keychainText = counts.filter(([, n]) => n).map(([k, n]) => `${KEYCHAINS[k]} × ${n}`).join('، ');
 
       orderQty = keysOnly ? keychainCount : requestedQuantity;
@@ -582,7 +582,7 @@ app.post('/api/orders', async (req, res) => {
       if (matchingPack) {
         price = matchingPack.price;
       } else {
-        price = mugsTotal(orderQty, 0);
+        price = mugsTotal(orderQty);
       }
     }
 

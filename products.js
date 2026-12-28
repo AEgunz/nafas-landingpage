@@ -15,8 +15,8 @@ function productOf(order) {
 // Porte-clés vendus avec les mugs : 50 DH pièce ; dès 2 mugs + 2 porte-clés, 10 DH de moins sur chaque paire en plus. Mêmes prix dans mugs.html.
 const KEYCHAIN_MAX = 10; // par modèle
 const keychainTotal = (n, mugs) => n * 50 - Math.max(0, Math.min(n, mugs) - 1) * 10;
-// Mugs : 85 DH le premier seul (frais « fragile » compris), 80 DH avec un porte-clés (pack à 130 DH), 150 DH les deux, 200 DH les trois, puis 65 DH chacun.
-const mugsTotal = (n, keys) => n === 1 ? (keys ? 80 : 85) : n === 2 ? 150 : 200 + (n - 3) * 65;
+// Mugs : 80 DH le premier, 150 DH les deux, 200 DH les trois, puis 65 DH chacun.
+const mugsTotal = n => n === 1 ? 80 : n === 2 ? 150 : 200 + (n - 3) * 65;
 // Sans mug : 80 DH le premier, 140 DH les deux, puis 50 DH chacun. Mêmes prix dans mugs.html et admin.html.
 const keychainAlone = n => n === 1 ? 80 : 140 + (n - 2) * 50;
 const KEYCHAINS = { heart: 'القلب', round: 'الدائري' };

@@ -1060,7 +1060,7 @@
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function stateOf(key) { for (var i = 0; i < STATES.length; i++) if (STATES[i].key === key) return i; return 0; }
-  function sitePrice(n) { return n === 1 ? 85 : n === 2 ? 150 : 200 + (n - 3) * 65; }
+  function sitePrice(n) { return n === 1 ? 80 : n === 2 ? 150 : 200 + (n - 3) * 65; }
 
   async function api(path, method, body) {
     var res;
