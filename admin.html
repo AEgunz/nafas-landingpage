@@ -212,11 +212,18 @@
     .ends { display: flex; justify-content: space-between; margin-top: -6px; font-size: 14px; color: var(--soft); direction: ltr; }
     .read { min-height: 26px; font-weight: 600; }
     .figures summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--blue); font-weight: 600; }
-    #d-costs, #d-off { width: min(600px, 100% - 24px); }
+    #d-costs, #d-off, #d-src { width: min(600px, 100% - 24px); }
     #off-form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
     #off-form .two label { min-width: 0; margin: 0; }
     #off-form .two input, #off-form .two select { width: 100%; min-width: 0; }
     #off-list { margin-top: 14px; }
+    #off-each b { font-size: 20px; color: var(--ink); white-space: nowrap; }
+    #src-list form { padding: 14px 0; border-top: 1px solid var(--line); }
+    #src-list .two { align-items: end; }
+    #src-list b { display: block; overflow-wrap: anywhere; }
+    #src-list small { display: block; margin: 2px 0 10px; }
+    .elsewhere { margin-top: 14px; padding: 6px 14px; border-radius: 12px; background: var(--sky); }
+    .elsewhere button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; text-underline-offset: 4px; }
     .profit .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .profit .duo .btn { justify-self: stretch; padding: 6px 8px; font-size: 15px; line-height: 1.3; text-align: center; }
     #spend-form { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
@@ -302,6 +309,7 @@
         <div>
           <button data-do="app">التطبيق والإشعارات</button>
           <button data-do="offline">البيع بلا توصيل</button>
+          <button data-do="sources">أرباح من مصادر أخرى</button>
           <button data-do="costs">التكلفة والمصاريف</button>
           <button data-do="stock">الستوك</button>
           <button data-do="packs">العروض</button>
@@ -474,7 +482,7 @@
     <div class="two">
       <label>شنو بعتي <select name="kind"><option value="mug">كاس</option><option value="key">بورت كلي</option><option value="belt">حزام</option></select></label>
       <label>شحال من حبة <input name="quantity" type="number" min="1" max="10000" step="1" inputmode="numeric" required></label>
-      <label>بشحال كلشي، بالدرهم <input name="amount" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" required></label>
+      <label>بشحال الحبة، بالدرهم <input name="each" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" required></label>
       <label>النهار <input name="day" type="date" required></label>
     </div>
     <p class="hint" id="off-each" aria-live="polite"></p>
@@ -482,6 +490,13 @@
     <button class="btn main">زيد البيع</button>
   </form>
   <div id="off-list"></div>
+  <button type="button" class="btn" data-close style="width:100%;margin-top:14px">سد</button>
+</dialog>
+
+<dialog id="d-src">
+  <h2>أرباح من مصادر أخرى</h2>
+  <p class="hint">طرود ما فيهم لا كاس، لا بورت كلي، لا حزام. ختار واش من المحل، ودخل بشحال شريتيهم.</p>
+  <div id="src-list"></div>
   <button type="button" class="btn" data-close style="width:100%;margin-top:14px">سد</button>
 </dialog>
 
@@ -868,13 +883,28 @@
     "البيع بلا توصيل": "Offline sales",
     "بيع بلا توصيل": "Offline sales",
     "زيد بيع بلا توصيل": "Add an offline sale",
+    "أرباح من مصادر أخرى": "Other income",
+    "طرود ما فيهم لا كاس، لا بورت كلي، لا حزام. ختار واش من المحل، ودخل بشحال شريتيهم.": "Parcels with no mug, keychain or belt. Choose whether they come from the shop, and enter what they cost you.",
+    "ربح المحل الصافي": "Shop net profit",
+    "ربح المحل، بلا ثمن السلعة كامل": "Shop profit, some product costs missing",
+    "المجموع مع المحل": "Total with the shop",
+    "ناقص ثمن الشرا": "Purchase price missing",
+    "دخل ثمن الشرا": "Enter the purchase price",
+    "بدل ثمن الشرا": "Change the purchase price",
+    "ديالاش": "Source",
+    "من المحل": "From the shop",
+    "مصدر آخر": "Another source",
+    "بشحال شريتيها، بالدرهم": "What it cost you, in MAD",
+    "ما كاين حتى طرد بحال هادا.": "There are no such parcels.",
+    "تسجل.": "Saved.",
     "تباعو بلا توصيل": "Sold offline",
     "اللي بعتيه بيدك، بلا Shiplayer. كيدخل فالربح نيشان.": "What you sold by hand, without Shiplayer. It goes straight into the profit.",
     "شنو بعتي": "Product",
     "شحال من حبة": "How many",
-    "بشحال كلشي، بالدرهم": "Total price, in MAD",
+    "بشحال الحبة، بالدرهم": "Price of one, in MAD",
     "زيد البيع": "Add the sale",
-    "يعني الحبة بـ": "Each one at",
+    "التوتال:": "Total:",
+    "الحبة بـ": "Each",
     "حبة": "pieces",
     "تزاد البيع.": "Sale added.",
     "نمسحو هاد البيع؟": "Delete this sale?",
@@ -2002,6 +2032,11 @@
     });
     return found ? { items: it, guess: guess } : { items: known || null, guess: Boolean(known) };
   }
+  // Ni mug, ni porte-clés, ni ceinture : hors boutique, sauf article imprimé ou choix fait dans l'admin
+  function sourceOf(p) {
+    var saved = costs && costs.sources && costs.sources[p.ref];
+    return saved || { shop: !String(p.contents || '').trim() || /sublimation|personnalis|plaque|print|طباع/.test(plain(p.contents)), cost: null };
+  }
   // Vendu à la main, sans livraison
   function offlineSales() {
     return ((costs && costs.offline) || []).map(function (x) {
@@ -2031,7 +2066,8 @@
       if (o) used[o.id] = true;
       var price = Number(p.cod) || 0, prepaid = !price; if (prepaid && o) price = Number(o.price) || 0;
       var what = o ? { items: itemsOfOrder(o), guess: false } : itemsOfParcel(p, price);
-      return { at: at, price: price, noPrice: prepaid && !price, city: p.city, stage: stageOfSale(p.status), items: what.items, guess: what.guess,
+      var src = what.items ? null : sourceOf(p);
+      return { other: Boolean(src && !src.shop), cost: src ? src.cost : null, at: at, price: price, noPrice: prepaid && !price, city: p.city, stage: stageOfSale(p.status), items: what.items, guess: what.guess,
         fee: ledger.has(p.ref) ? ledger.get(p.ref) : p.fee != null ? Number(p.fee) || 0 : null, parcel: p, site: Boolean(o) };
     });
     orders.forEach(function (o) {
@@ -2077,7 +2113,10 @@
     if (period === 'pick') { $('h-from-day').value = $('h-to-day').min = fromDay; $('h-to-day').value = $('h-from-day').max = toDay; $('h-to-day').max = dayKey(new Date()); }
     $('h-body').hidden = !sales;
     if (!sales) { $('h-profit').innerHTML = '<p class="hint">' + tr(trackFail ? 'ما قدرناش نجيبو الأرقام من Shiplayer. عاود جرب من بعد شوية.' : 'كنجيبو الأرقام من Shiplayer...') + '</p>'; return; }
-    var inPeriod = sales.filter(function (x) { return (!from || x.at >= from) && x.at < after; });
+    var inside = function (x) { return (!from || x.at >= from) && x.at < after; };
+    var others = sales.filter(function (x) { return x.other && x.stage === 'done' && inside(x); });
+    sales = sales.filter(function (x) { return !x.other; });
+    var inPeriod = sales.filter(inside);
     var apart = inPeriod.filter(function (x) { return x.stage === 'apart'; }).length;
     var live = inPeriod.filter(function (x) { return x.stage !== 'apart'; });
     var sum = function (list) { return list.reduce(function (n, x) { return n + x.price; }, 0); };
@@ -2090,7 +2129,7 @@
     /* Bénéfice : livrés + remboursements − marchandise − livraison − autres frais − dépenses */
     var unit = costs ? costs.units : {}, goods = 0, missing = {}, fees = 0, noFee = 0, unknown = 0, guessed = 0, noPrice = 0;
     var use = function (x, kinds) {
-      if (!x.items) { unknown++; return; }
+      if (!x.items) { if (x.cost == null) unknown++; else goods += x.cost; return; }
       if (x.guess) guessed++;
       kinds.forEach(function (k) { if (!x.items[k]) return; if (unit[k] == null) missing[k] = true; else goods += unit[k] * x.items[k]; });
     };
@@ -2104,11 +2143,13 @@
     var spent = costs ? costs.expenses.filter(function (x) { return x.day >= fromDay && x.day <= toDay; }).reduce(function (n, x) { return n + x.amount; }, 0) : 0;
     var extra = extrasOf(fromDay, toDay), lacks = Object.keys(missing).length > 0, income = sum(done);
     var profit = Math.round((income + sum(off) + extra.plus - goods - fees - extra.minus - spent) * 100) / 100;
+    var elsewhere = Math.round(others.reduce(function (n, x) { return n + x.price - (x.fee || 0) - (x.cost || 0); }, 0) * 100) / 100;
+    var unpaid = others.some(function (x) { return x.cost == null; });
     var ahead = at('sure').concat(at('wait'), at('road'));
     var small = function (list) { list = list.filter(Boolean); return list.length ? '<small>' + list.join('<br>') + '</small>' : ''; };
     var begin = from || live.reduce(function (m, x) { return x.at < m ? x.at : m; }, last), days = daysBetween(begin, last);
     $('h-profit').innerHTML = '<p class="span"><b>' + (days === 1 ? day(toDay) : tr('من') + ' ' + day(dayKey(begin)) + ' ' + tr('حتى لـ') + ' ' + day(toDay)) + '</b><span>' + daysText(days) + '</span></p>' +
-      '<p class="hint">' + tr(!costs ? 'الربح' : lacks ? 'الربح، بلا ثمن السلعة كامل' : 'الربح الصافي') + '</p>' +
+      '<p class="hint">' + tr(!costs ? 'الربح' : others.length ? (lacks ? 'ربح المحل، بلا ثمن السلعة كامل' : 'ربح المحل الصافي') : lacks ? 'الربح، بلا ثمن السلعة كامل' : 'الربح الصافي') + '</p>' +
       '<div class="big' + (profit < 0 ? ' minus' : '') + '">' + (costs ? dh(profit) : tr('؟')) + '</div><div>' +
       moneyLine(tr('طلبيات توصلو') + ' (' + done.length + ')' + small([noPrice && tr('تخلصو من قبل وثمنهم ما معروفش:') + ' ' + noPrice]), dh(income)) +
       (off.length ? moneyLine(tr('بيع بلا توصيل') + ' (' + off.reduce(function (n, x) { return n + x.pieces; }, 0) + ' ' + tr('حبة') + ')', dh(sum(off))) : '') +
@@ -2120,6 +2161,9 @@
       moneyLine(tr('التوصيل') + small([noFee && tr('طلبيات بلا ثمن توصيل معروف:') + ' ' + noFee]), dh(-fees)) +
       (extra.minus ? moneyLine(tr('مصاريف أخرى ديال Shiplayer'), dh(-extra.minus)) : '') +
       moneyLine(tr('الإعلانات ومصاريف أخرى'), dh(-spent)) + '</div>' +
+      (others.length && costs ? '<div class="elsewhere">' + moneyLine(tr('أرباح من مصادر أخرى') + ' (' + others.length + ')' + small([unpaid && tr('ناقص ثمن الشرا')]), dh(elsewhere)) +
+        moneyLine(tr('المجموع مع المحل'), dh(Math.round((profit + elsewhere) * 100) / 100)) +
+        '<button data-do="sources">' + tr(unpaid ? 'دخل ثمن الشرا' : 'بدل ثمن الشرا') + '</button></div>' : '') +
       (ahead.length ? '<p class="hint">' + tr('مؤكدين وفالطريق، باقي ما محسوبينش:') + ' ' + dh(sum(ahead)) + ' (' + ahead.length + ')</p>' : '') +
       (apart ? '<p class="hint">' + tr('طلبيات ديال السيت ما لقيناهمش عند Shiplayer، ما محسوبينش:') + ' ' + apart + '</p>' : '') +
       '<div class="duo"><button class="btn" data-do="offline">' + tr('زيد بيع بلا توصيل') + '</button>' +
@@ -2221,12 +2265,13 @@
   function drawOffline() {
     var names = { mug: 'كاس', key: 'بورت كلي', belt: 'حزام' };
     $('off-list').innerHTML = costs.offline.map(function (x) {
-      return '<div class="line"><span>' + x.quantity + ' ' + tr(names[x.kind]) + '<small>' + day(x.day) + '</small></span><b>' + dh(x.amount) + ' <button type="button" data-off="' + x.id + '">' + tr('مسح') + '</button></b></div>';
+      return '<div class="line"><span>' + x.quantity + ' ' + tr(names[x.kind]) + '<small>' + (x.quantity > 1 ? tr('الحبة بـ') + ' ' + dh(Math.round(x.amount / x.quantity * 100) / 100) + ' · ' : '') + day(x.day) + '</small></span><b>' + dh(x.amount) + ' <button type="button" data-off="' + x.id + '">' + tr('مسح') + '</button></b></div>';
     }).join('');
   }
+  function offTotal() { var x = $('off-form').elements; return Math.round(Number(x.quantity.value) * Number(x.each.value) * 100) / 100; }
   function offEach() {
-    var x = $('off-form').elements, n = Number(x.quantity.value), a = Number(x.amount.value);
-    $('off-each').innerHTML = n > 1 && a > 0 ? tr('يعني الحبة بـ') + ' ' + dh(Math.round(a / n * 100) / 100) : '';
+    var x = $('off-form').elements, n = offTotal();
+    $('off-each').innerHTML = n > 0 ? tr('التوتال:') + ' ' + amount(Number(x.quantity.value)) + ' × ' + dh(Number(x.each.value)) + ' = <b>' + dh(n) + '</b>' : '';
   }
   $('off-form').addEventListener('input', offEach);
   async function openOffline() {
@@ -2236,8 +2281,8 @@
   }
   handleForm($('off-form'), async function (form) {
     var x = form.elements;
-    costs.offline = (await api('offline', 'POST', { kind: x.kind.value, quantity: Number(x.quantity.value), amount: Number(x.amount.value), day: x.day.value })).offline;
-    x.quantity.value = x.amount.value = ''; offEach(); drawOffline(); renderHome(); toast(tr('تزاد البيع.'));
+    costs.offline = (await api('offline', 'POST', { kind: x.kind.value, quantity: Number(x.quantity.value), amount: offTotal(), day: x.day.value })).offline;
+    x.quantity.value = x.each.value = ''; offEach(); drawOffline(); renderHome(); toast(tr('تزاد البيع.'));
   });
   $('off-list').addEventListener('click', async function (e) {
     var b = e.target.closest('[data-off]'); if (!b || !confirm(tr('نمسحو هاد البيع؟'))) return;
@@ -2245,6 +2290,27 @@
     try { costs.offline = (await api('offline/' + b.dataset.off, 'DELETE')).offline; drawOffline(); renderHome(); }
     catch (x) { b.disabled = false; toast(x.message); }
   });
+  async function openSources() {
+    try { costs = await api('costs'); } catch (e) { return toast(e.message); }
+    var list = !track ? [] : track.parcels.filter(function (p) {
+      return p.status !== 'cancelled' && p.kind !== 'return' && String(p.contents || '').trim() && !itemsOfParcel(p, Number(p.cod) || 0).items && !orders.some(function (o) { return o.id === p.order_id; });
+    });
+    $('src-list').innerHTML = list.map(function (p) {
+      var s = sourceOf(p);
+      return '<form data-src="' + esc(p.ref) + '"><b><bdi>' + esc(p.contents) + '</bdi></b><small>' + esc(p.name) + ' · ' + day(dayKey(new Date(p.created_at))) + ' · ' + dh(Number(p.cod) || 0) + '</small><div class="two">' +
+        '<label>' + tr('ديالاش') + ' <select name="shop"><option value="1"' + (s.shop ? ' selected' : '') + '>' + tr('من المحل') + '</option><option value=""' + (s.shop ? '' : ' selected') + '>' + tr('مصدر آخر') + '</option></select></label>' +
+        '<label>' + tr('بشحال شريتيها، بالدرهم') + ' <input name="cost" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" value="' + (s.cost == null ? '' : s.cost) + '"></label></div>' +
+        '<p class="err" role="alert"></p><button class="btn main">' + tr('سجل') + '</button></form>';
+    }).join('') || '<p class="hint">' + tr('ما كاين حتى طرد بحال هادا.') + '</p>';
+    [].forEach.call($('src-list').querySelectorAll('form'), function (form) {
+      handleForm(form, async function () {
+        var c = form.elements.cost.value.trim();
+        costs.sources = (await api('sources/' + form.dataset.src, 'PUT', { shop: Boolean(form.elements.shop.value), cost: c === '' ? null : Number(c) })).sources;
+        renderHome(); toast(tr('تسجل.'));
+      });
+    });
+    $('d-src').showModal();
+  }
   async function openCosts() {
     try { costs = await api('costs'); } catch (e) { return toast(e.message); }
     var u = $('units-form'), s = $('spend-form');
@@ -2605,7 +2671,7 @@
   /* ---------- Menu ---------- */
   var actions = {
     add: function () { openOrder(null); },
-    costs: openCosts, offline: openOffline,
+    costs: openCosts, offline: openOffline, sources: openSources,
     app: function () { $('d-app').querySelector('.err').textContent = ''; drawApp(); $('hook-copy').textContent = tr('كوبي الرابط'); $('d-app').showModal(); askHook(); },
     stock: async function () {
       try {

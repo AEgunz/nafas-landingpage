@@ -377,6 +377,14 @@ async function initTables() {
       );
   `);
 
+  // Delivered things that are not a mug, a keychain or a belt: from the shop or not, and their cost
+  await dbExec(`
+      CREATE TABLE IF NOT EXISTS parcel_sources (
+        ref TEXT PRIMARY KEY,
+        shop INTEGER NOT NULL,
+        cost REAL
+      );
+  `);
   // Sold by hand, without delivery: only the merchant knows about them. amount = the whole sale
   await dbExec(`
       CREATE TABLE IF NOT EXISTS offline_sales (
@@ -972,6 +980,12 @@ async function readOffline() {
   return rows.map(r => ({ id: Number(r.id), day: r.day, kind: r.kind, quantity: Number(r.quantity), amount: Number(r.amount) }));
 }
 
+// Parcels that are not a mug, a keychain or a belt: sold by the shop or not, and what they cost
+async function readSources() {
+  const rows = await dbQuery('SELECT ref, shop, cost FROM parcel_sources');
+  return Object.fromEntries(rows.map(r => [r.ref, { shop: Boolean(Number(r.shop)), cost: r.cost == null ? null : Number(r.cost) }]));
+}
+
 const isDay = day => typeof day === 'string' && /^\d{4}-\d\d-\d\d$/.test(day) && !Number.isNaN(Date.parse(day));
 
 function costsFailed(res, error) {
@@ -981,7 +995,19 @@ function costsFailed(res, error) {
 
 app.get('/api/admin/costs', authenticateAdmin, async (req, res) => {
   try {
-    res.json({ success: true, units: await readUnits(), expenses: await readExpenses(), offline: await readOffline() });
+    res.json({ success: true, units: await readUnits(), expenses: await readExpenses(), offline: await readOffline(), sources: await readSources() });
+  } catch (error) { costsFailed(res, error); }
+});
+
+app.put('/api/admin/sources/:ref', authenticateAdmin, async (req, res) => {
+  const { shop, cost } = req.body || {};
+  if (!/^SHP[A-Z0-9]{1,40}$/.test(req.params.ref) || typeof shop !== 'boolean' ||
+    !(cost === null || (typeof cost === 'number' && cost >= 0 && cost <= 1000000))) {
+    return res.status(400).json({ success: false, message: 'الثمن ما شي هو هاداك.' });
+  }
+  try {
+    await dbRun('INSERT INTO parcel_sources (ref, shop, cost) VALUES (?, ?, ?) ON CONFLICT (ref) DO UPDATE SET shop = excluded.shop, cost = excluded.cost', [req.params.ref, shop ? 1 : 0, cost]);
+    res.json({ success: true, sources: await readSources() });
   } catch (error) { costsFailed(res, error); }
 });
 
