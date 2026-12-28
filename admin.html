@@ -228,6 +228,7 @@
     #off-form .two label { min-width: 0; margin: 0; }
     #off-form .two input, #off-form .two select { width: 100%; min-width: 0; }
     #off-list { margin-top: 14px; }
+    #off-list button.edit { color: var(--blue); }
     #off-each b { font-size: 20px; color: var(--ink); white-space: nowrap; }
     .saved { margin: 14px 0; padding: 12px 14px; border-radius: 12px; background: var(--sun-pale); font-weight: 600; }
     .drive { margin: 22px 0 4px; font-size: 20px; }
@@ -499,17 +500,20 @@
 
 <dialog id="d-off">
   <h2>البيع بلا توصيل</h2>
-  <p class="hint">اللي بعتيه بيدك، بلا Shiplayer. كيدخل فالربح نيشان.</p>
+  <p class="hint">اللي بعتيه بلا Shiplayer، واخا الكليان جا من الإعلانات. كيدخل فالربح نيشان.</p>
   <form id="off-form">
     <div class="two">
       <label>شنو بعتي <select name="kind"><option value="mug">كاس</option><option value="key">بورت كلي</option><option value="belt">حزام</option></select></label>
       <label>شحال من حبة <input name="quantity" type="number" min="1" max="10000" step="1" inputmode="numeric" required></label>
-      <label>بشحال الحبة، بالدرهم <input name="each" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" required></label>
+      <label>منين جا الكليان <select name="online"><option value="1">الإعلانات، أونلاين</option><option value="">نيشان، أوفلاين</option></select></label>
+      <label>كيفاش بعتي <select name="wholesale"><option value="">بالحبة</option><option value="1">بالجملة</option></select></label>
+      <label><span id="off-price">بشحال الحبة، بالدرهم</span> <input name="each" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" required></label>
       <label>النهار <input name="day" type="date" required></label>
     </div>
     <p class="hint" id="off-each" aria-live="polite"></p>
     <p class="err" role="alert"></p>
-    <button class="btn main">زيد البيع</button>
+    <button class="btn main" id="off-save">زيد البيع</button>
+    <button type="button" class="btn" id="off-keep" hidden>ما تبدل والو</button>
   </form>
   <div id="off-list"></div>
   <button type="button" class="btn" data-close style="width:100%;margin-top:14px">سد</button>
@@ -930,9 +934,9 @@
     "الربح، بلا ثمن السلعة كامل": "Profit, product costs incomplete",
     "الربح الصافي": "Net profit",
     "طلبيات توصلو": "Delivered orders",
-    "البيع بلا توصيل": "Offline sales",
-    "بيع بلا توصيل": "Offline sales",
-    "زيد بيع بلا توصيل": "Add an offline sale",
+    "البيع بلا توصيل": "Sales without delivery",
+    "بيع أوفلاين، بلا توصيل": "Offline sales, no delivery",
+    "زيد بيع بلا توصيل": "Add a sale without delivery",
     "النسخة الاحتياطية": "Backup",
     "ربط مع Google Drive": "Link Google Drive",
     "كوبي السكريبت.": "Copy the script.",
@@ -956,7 +960,7 @@
     "حل النسخة الاحتياطية": "Open the backup",
     "الأرقام ديالك محفوظة عندك، حتى إلا طاح Shiplayer.": "Your numbers are kept on your side, even if Shiplayer goes down.",
     "الأرقام ديال Shiplayer كيتسجلو بوحدهم فالسيت ديالك. إلا طاح ولا ضاعت ليهم الداتا، كتبقى تشوف آخر نتيجة هنا.": "Shiplayer's numbers are saved by themselves on your own site. If it goes down or loses its data, you still see the last result here.",
-    "تيليشارجي حتى ملف عندك: فيه الربح، الطلبيات، الطرود، المصاريف والبيع بلا توصيل. فيه نوامر الكليان، ما تعطيه لحد.": "Also download a file to keep: profit, orders, parcels, expenses and offline sales. It has your customers' phone numbers, so share it with nobody.",
+    "تيليشارجي حتى ملف عندك: فيه الربح، الطلبيات، الطرود، المصاريف والبيع بلا توصيل. فيه نوامر الكليان، ما تعطيه لحد.": "Also download a file to keep: profit, orders, parcels, expenses and sales without delivery. It has your customers' phone numbers, so share it with nobody.",
     "تيليشارجي النسخة": "Download the backup",
     "Shiplayer ما كيجاوبش دابا. هادي آخر أرقام محفوظة عندك:": "Shiplayer is not answering right now. These are your last saved numbers:",
     "آخر حفظ": "Last saved",
@@ -982,8 +986,21 @@
     "بشحال شريتيها، بالدرهم": "What it cost you, in MAD",
     "ما كاين حتى طرد بحال هادا.": "There are no such parcels.",
     "تسجل.": "Saved.",
-    "تباعو بلا توصيل": "Sold offline",
-    "اللي بعتيه بيدك، بلا Shiplayer. كيدخل فالربح نيشان.": "What you sold by hand, without Shiplayer. It goes straight into the profit.",
+    "تباعو بلا توصيل": "Sold without delivery",
+    "اللي بعتيه بلا Shiplayer، واخا الكليان جا من الإعلانات. كيدخل فالربح نيشان.": "What you sold without Shiplayer, even if the customer came from the ads. It goes straight into the profit.",
+    "منين جا الكليان": "Customer came from",
+    "الإعلانات، أونلاين": "The ads, online",
+    "نيشان، أوفلاين": "Directly, offline",
+    "كيفاش بعتي": "Type of sale",
+    "بالحبة": "By the piece",
+    "بالجملة": "Wholesale",
+    "المبلغ كامل، بالدرهم": "Whole amount, in MAD",
+    "أونلاين": "Online",
+    "أوفلاين": "Offline",
+    "بيع أونلاين، بلا توصيل": "Online sales, no delivery",
+    "سجل التغيير": "Save the change",
+    "تبدل البيع.": "Sale changed.",
+    "ما تبدل والو": "Cancel the change",
     "شنو بعتي": "Product",
     "شحال من حبة": "How many",
     "بشحال الحبة، بالدرهم": "Price of one, in MAD",
@@ -2229,7 +2246,7 @@
   function offlineSales() {
     return ((costs && costs.offline) || []).map(function (x) {
       var it = {}; it[x.kind] = x.quantity;
-      return { at: localDay(x.day), price: x.amount, city: '', stage: 'off', items: it, pieces: x.quantity, fee: 0, site: false };
+      return { at: localDay(x.day), price: x.amount, city: '', stage: 'off', items: it, pieces: x.quantity, fee: 0, site: false, online: x.online, wholesale: x.wholesale };
     });
   }
   // null = Shiplayer n'a pas encore répondu
@@ -2312,7 +2329,9 @@
     var total = sum(live), done = at('done'), back = at('back'), off = at('off');
     $('h-count').textContent = live.length;
     $('h-sales').textContent = amount(Math.round(total));
-    $('h-avg').textContent = amount(live.length ? Math.round(total / live.length) : 0);
+    // La vente en gros fausserait le prix moyen d'une commande
+    var single = live.filter(function (x) { return !x.wholesale; });
+    $('h-avg').textContent = amount(single.length ? Math.round(sum(single) / single.length) : 0);
 
     /* Bénéfice : livrés + remboursements − marchandise − livraison − autres frais − dépenses */
     var unit = costs ? costs.units : {}, goods = 0, missing = {}, fees = 0, noFee = 0, unknown = 0, guessed = 0, noPrice = 0;
@@ -2340,7 +2359,11 @@
       '<p class="hint">' + tr(!costs ? 'الربح' : others.length ? (lacks ? 'ربح المحل، بلا ثمن السلعة كامل' : 'ربح المحل الصافي') : lacks ? 'الربح، بلا ثمن السلعة كامل' : 'الربح الصافي') + '</p>' +
       '<div class="big' + (profit < 0 ? ' minus' : '') + '">' + (costs ? dh(profit) : tr('؟')) + '</div><div>' +
       moneyLine(tr('طلبيات توصلو') + ' (' + done.length + ')' + small([noPrice && tr('تخلصو من قبل وثمنهم ما معروفش:') + ' ' + noPrice]), dh(income)) +
-      (off.length ? moneyLine(tr('بيع بلا توصيل') + ' (' + off.reduce(function (n, x) { return n + x.pieces; }, 0) + ' ' + tr('حبة') + ')', dh(sum(off))) : '') +
+      [[true, 'بيع أونلاين، بلا توصيل'], [false, 'بيع أوفلاين، بلا توصيل']].map(function (k) {
+        var list = off.filter(function (x) { return Boolean(x.online) === k[0]; }), lot = list.filter(function (x) { return x.wholesale; });
+        var pieces = function (l) { return l.reduce(function (n, x) { return n + x.pieces; }, 0); };
+        return list.length ? moneyLine(tr(k[1]) + ' (' + pieces(list) + ' ' + tr('حبة') + ')' + small([lot.length && tr('بالجملة') + ': ' + pieces(lot) + ' ' + tr('حبة') + ' · ' + dh(sum(lot))]), dh(sum(list))) : '';
+      }).join('') +
       (extra.plus ? moneyLine(tr('تعويضات من Shiplayer'), dh(extra.plus)) : '') +
       moneyLine(tr('ثمن السلعة') + small([
         lacks && tr('ناقص:') + ' ' + Object.keys(missing).map(function (k) { return tr({ mug: 'كاس', key: 'بورت كلي', belt: 'حزام' }[k]); }).join(tr('،') + ' '),
@@ -2378,7 +2401,7 @@
     };
     var kindOf = function (x) { return !x.items ? '' : x.items.mug ? 'mug' : x.items.belt ? 'belt' : 'key'; };
     $('h-products').innerHTML = ranked(PRODUCTS.slice(1).concat([['', 'ما معروفش']]).map(function (p) { return [tr(p[1]), live.filter(function (x) { return kindOf(x) === p[0]; })]; }));
-    $('h-from').innerHTML = ranked([[tr('السيت والأدمين'), live.filter(function (x) { return x.site; })], [tr('واتساب، نيشان فـ Shiplayer'), live.filter(function (x) { return !x.site && x.stage !== 'off'; })], [tr('بيع بلا توصيل'), off]]);
+    $('h-from').innerHTML = ranked([[tr('السيت والأدمين'), live.filter(function (x) { return x.site; })], [tr('واتساب، نيشان فـ Shiplayer'), live.filter(function (x) { return !x.site && x.stage !== 'off'; })], [tr('بيع أونلاين، بلا توصيل'), off.filter(function (x) { return x.online; })], [tr('بيع أوفلاين، بلا توصيل'), off.filter(function (x) { return !x.online; })]]);
 
     var cities = {};
     live.forEach(function (x) { var c = String(x.city || '').trim().replace(/\s+/g, ' '), k = plain(c); if (k) (cities[k] = cities[k] || { t: c, n: 0 }).n++; });
@@ -2453,29 +2476,48 @@
   function drawOffline() {
     var names = { mug: 'كاس', key: 'بورت كلي', belt: 'حزام' };
     $('off-list').innerHTML = costs.offline.map(function (x) {
-      return '<div class="line"><span>' + x.quantity + ' ' + tr(names[x.kind]) + '<small>' + (x.quantity > 1 ? tr('الحبة بـ') + ' ' + dh(Math.round(x.amount / x.quantity * 100) / 100) + ' · ' : '') + day(x.day) + '</small></span><b>' + dh(x.amount) + ' <button type="button" data-off="' + x.id + '">' + tr('مسح') + '</button></b></div>';
+      return '<div class="line"><span>' + x.quantity + ' ' + tr(names[x.kind]) + '<small>' + tr(x.online ? 'أونلاين' : 'أوفلاين') + (x.wholesale ? ' · ' + tr('بالجملة') : '') + ' · ' + (x.quantity > 1 ? tr('الحبة بـ') + ' ' + dh(Math.round(x.amount / x.quantity * 100) / 100) + ' · ' : '') + day(x.day) + '</small></span><b>' + dh(x.amount) + ' <button type="button" class="edit" data-off-edit="' + x.id + '">' + tr('بدل') + '</button> <button type="button" data-off="' + x.id + '">' + tr('مسح') + '</button></b></div>';
     }).join('');
   }
-  function offTotal() { var x = $('off-form').elements; return Math.round(Number(x.quantity.value) * Number(x.each.value) * 100) / 100; }
+  // En gros, on donne le prix du lot ; à la pièce, celui d'une seule
+  var offId = null;
+  function offTotal() { var x = $('off-form').elements; return Math.round((x.wholesale.value ? 1 : Number(x.quantity.value)) * Number(x.each.value) * 100) / 100; }
   function offEach() {
     var x = $('off-form').elements, n = offTotal();
+    $('off-price').textContent = tr(x.wholesale.value ? 'المبلغ كامل، بالدرهم' : 'بشحال الحبة، بالدرهم');
+    if (x.wholesale.value) { $('off-each').innerHTML = n > 0 && Number(x.quantity.value) > 0 ? tr('الحبة بـ') + ' <b>' + dh(Math.round(n / Number(x.quantity.value) * 100) / 100) + '</b>' : ''; return; }
     $('off-each').innerHTML = n > 0 ? tr('التوتال:') + ' ' + amount(Number(x.quantity.value)) + ' × ' + dh(Number(x.each.value)) + ' = <b>' + dh(n) + '</b>' : '';
   }
   $('off-form').addEventListener('input', offEach);
+  // Le prix change de sens avec le type de vente : ne pas garder l'ancien chiffre
+  $('off-form').elements.wholesale.addEventListener('change', function () { $('off-form').elements.each.value = ''; offEach(); });
+  function resetOff(x) {
+    var f = $('off-form'), e = f.elements; f.reset(); e.day.value = e.day.max = dayKey(new Date()); f.querySelector('.err').textContent = '';
+    offId = x ? x.id : null;
+    if (x) {
+      e.kind.value = x.kind; e.quantity.value = x.quantity; e.online.value = x.online ? '1' : ''; e.day.value = x.day;
+      // Un prix par pièce qui ne tombe pas juste changerait le total : on repasse alors par le montant entier
+      var each = Math.round(x.amount / x.quantity * 100) / 100, whole = x.wholesale || Math.abs(each * x.quantity - x.amount) >= 0.005;
+      e.wholesale.value = whole ? '1' : ''; e.each.value = whole ? x.amount : each;
+    }
+    $('off-save').textContent = tr(x ? 'سجل التغيير' : 'زيد البيع'); $('off-keep').hidden = !x; offEach();
+  }
+  $('off-keep').addEventListener('click', function () { resetOff(); });
   async function openOffline() {
     try { costs = await api('costs'); } catch (e) { return toast(e.message); }
-    var f = $('off-form'); f.reset(); f.elements.day.value = f.elements.day.max = dayKey(new Date()); f.querySelector('.err').textContent = '';
-    offEach(); drawOffline(); $('d-off').showModal();
+    resetOff(); drawOffline(); $('d-off').showModal();
   }
   handleForm($('off-form'), async function (form) {
-    var x = form.elements;
-    costs.offline = (await api('offline', 'POST', { kind: x.kind.value, quantity: Number(x.quantity.value), amount: offTotal(), day: x.day.value })).offline;
-    x.quantity.value = x.each.value = ''; offEach(); drawOffline(); renderHome(); toast(tr('تزاد البيع.'));
+    var x = form.elements, id = offId;
+    costs.offline = (await api(id ? 'offline/' + id : 'offline', id ? 'PUT' : 'POST', { kind: x.kind.value, quantity: Number(x.quantity.value), amount: offTotal(), day: x.day.value, online: Boolean(x.online.value), wholesale: Boolean(x.wholesale.value) })).offline;
+    resetOff(); drawOffline(); renderHome(); toast(tr(id ? 'تبدل البيع.' : 'تزاد البيع.'));
   });
   $('off-list').addEventListener('click', async function (e) {
+    var c = e.target.closest('[data-off-edit]'), sale = c && costs.offline.find(function (x) { return String(x.id) === c.dataset.offEdit; });
+    if (sale) { resetOff(sale); $('off-form').scrollIntoView({ block: 'nearest' }); $('off-form').elements.quantity.focus(); return; }
     var b = e.target.closest('[data-off]'); if (!b || !confirm(tr('نمسحو هاد البيع؟'))) return;
     b.disabled = true;
-    try { costs.offline = (await api('offline/' + b.dataset.off, 'DELETE')).offline; drawOffline(); renderHome(); }
+    try { costs.offline = (await api('offline/' + b.dataset.off, 'DELETE')).offline; if (String(offId) === b.dataset.off) resetOff(); drawOffline(); renderHome(); }
     catch (x) { b.disabled = false; toast(x.message); }
   });
   /* Copie de secours : une page lisible, avec toutes les données dedans pour pouvoir les remettre */
@@ -2599,7 +2641,7 @@
       table('الطلبيات', ['النهار', 'الكليان', 'التيليفون', 'المدينة', 'شحال من حبة', 'الثمن', 'الحالة'], backup.orders.map(function (o) {
         return [on(o.created_at), esc(o.name), ltr(o.phone), esc(o.city), esc(o.quantity), dh(Number(o.price) || 0), esc(tr(STATES[stateOf(o.status)].label))]; })) +
       table('المصاريف', ['النهار', 'المصاريف', 'الثمن'], backup.expenses.map(function (x) { return [day(x.day), esc(tr(SPEND[x.label] || x.label)), dh(x.amount)]; })) +
-      table('البيع بلا توصيل', ['النهار', 'شنو بعتي', 'شحال من حبة', 'الثمن'], backup.offline.map(function (x) { return [day(x.day), tr(names[x.kind]), x.quantity, dh(x.amount)]; })) +
+      table('البيع بلا توصيل', ['النهار', 'شنو بعتي', 'منين جا الكليان', 'كيفاش بعتي', 'شحال من حبة', 'الثمن'], backup.offline.map(function (x) { return [day(x.day), tr(names[x.kind]), tr(x.online ? 'أونلاين' : 'أوفلاين'), tr(x.wholesale ? 'بالجملة' : 'بالحبة'), x.quantity, dh(x.amount)]; })) +
       '<script type="application/json" id="data">' + JSON.stringify(backup).replace(/</g, '\\u003c') + '<\/script></body></html>';
   }
   $('backup-get').addEventListener('click', function () {

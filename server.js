@@ -403,9 +403,19 @@ async function initTables() {
         day TEXT NOT NULL,
         kind TEXT NOT NULL,
         quantity INTEGER NOT NULL,
-        amount REAL NOT NULL
+        amount REAL NOT NULL,
+        online INTEGER NOT NULL DEFAULT 0,
+        wholesale INTEGER NOT NULL DEFAULT 0
       );
   `);
+  // Tables made before these two columns
+  for (const column of ['online', 'wholesale']) {
+    const there = () => dbGet(`SELECT ${column} FROM offline_sales LIMIT 1`);
+    try { await there(); } catch (missing) {
+      // Another instance may have added it in the meantime: only a column still missing is an error
+      try { await dbExec(`ALTER TABLE offline_sales ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 0`); } catch (e) { await there(); }
+    }
+  }
 
   await initAdminPassword();
 
@@ -1043,8 +1053,8 @@ async function readExpenses() {
 }
 
 async function readOffline() {
-  const rows = await dbQuery('SELECT id, day, kind, quantity, amount FROM offline_sales ORDER BY day DESC, id DESC');
-  return rows.map(r => ({ id: Number(r.id), day: r.day, kind: r.kind, quantity: Number(r.quantity), amount: Number(r.amount) }));
+  const rows = await dbQuery('SELECT id, day, kind, quantity, amount, online, wholesale FROM offline_sales ORDER BY day DESC, id DESC');
+  return rows.map(r => ({ id: Number(r.id), day: r.day, kind: r.kind, quantity: Number(r.quantity), amount: Number(r.amount), online: Boolean(Number(r.online)), wholesale: Boolean(Number(r.wholesale)) }));
 }
 
 // Parcels that are not a mug, a keychain or a belt: sold by the shop or not, and what they cost
@@ -1174,14 +1184,29 @@ app.delete('/api/admin/expenses/:id', authenticateAdmin, async (req, res) => {
   } catch (error) { costsFailed(res, error); }
 });
 
-app.post('/api/admin/offline', authenticateAdmin, async (req, res) => {
-  const { kind, quantity, amount, day } = req.body || {};
+// online = the customer came from the ads; wholesale = one price for the whole lot
+function offlineSale(body) {
+  const { kind, quantity, amount, day, online, wholesale } = body || {};
   if (!COST_KINDS.includes(kind) || !(Number.isInteger(quantity) && quantity > 0 && quantity <= 10000) ||
     !(typeof amount === 'number' && amount > 0 && amount <= 1000000) || !isDay(day)) {
-    return res.status(400).json({ success: false, message: 'عمّر العدد، الثمن والنهار ديال البيع.' });
+    return null;
   }
+  return [day, kind, quantity, amount, online === true ? 1 : 0, wholesale === true ? 1 : 0];
+}
+app.post('/api/admin/offline', authenticateAdmin, async (req, res) => {
+  const sale = offlineSale(req.body);
+  if (!sale) return res.status(400).json({ success: false, message: 'عمّر العدد، الثمن والنهار ديال البيع.' });
   try {
-    await dbRun('INSERT INTO offline_sales (day, kind, quantity, amount) VALUES (?, ?, ?, ?)', [day, kind, quantity, amount]);
+    await dbRun('INSERT INTO offline_sales (day, kind, quantity, amount, online, wholesale) VALUES (?, ?, ?, ?, ?, ?)', sale);
+    res.json({ success: true, offline: await readOffline() });
+  } catch (error) { costsFailed(res, error); }
+});
+app.put('/api/admin/offline/:id', authenticateAdmin, async (req, res) => {
+  const sale = offlineSale(req.body);
+  if (!/^\d{1,9}$/.test(req.params.id)) return res.status(404).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
+  if (!sale) return res.status(400).json({ success: false, message: 'عمّر العدد، الثمن والنهار ديال البيع.' });
+  try {
+    await dbRun('UPDATE offline_sales SET day = ?, kind = ?, quantity = ?, amount = ?, online = ?, wholesale = ? WHERE id = ?', [...sale, Number(req.params.id)]);
     res.json({ success: true, offline: await readOffline() });
   } catch (error) { costsFailed(res, error); }
 });
