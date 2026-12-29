@@ -6,6 +6,7 @@ const http = require('http');
 const fs = require('fs');
 const { WebSocketServer } = require('ws');
 const { Pool } = require('pg');
+const { brand: brandLabel } = require('./label');
 const shiplayer = require('./shiplayer');
 const ordersFile = require('./orders-file');
 const { PRODUCTS, productOf, beltOffer, BELT_COOKIE, BELT_PRICES_AFTER, KEYCHAINS, KEYCHAIN_MAX, keychainTotal, keychainAlone, mugsTotal } = require('./products');
@@ -973,7 +974,10 @@ app.delete('/api/admin/push', authenticateAdmin, async (req, res) => {
 app.get('/api/admin/shipments/:ref/label', authenticateAdmin, async (req, res) => {
   try {
     if (!shiplayer.enabled || !/^SHP[A-Z0-9]+$/.test(req.params.ref)) return res.status(404).json({ success: false, message: 'التيكيت ما كايناش.' });
-    const pdf = await shiplayer.label(req.params.ref);
+    const original = await shiplayer.label(req.params.ref);
+    // Un problème avec notre mise en page ne doit jamais bloquer l'expédition : l'étiquette d'origine suffit
+    const pdf = await brandLabel(original, { fragile: req.query.fragile === '1' })
+      .catch(error => { console.error('Label design failed:', error.message); return original; });
     res.type('application/pdf').send(pdf);
   } catch (error) {
     console.error('Shiplayer label failed:', error.message);

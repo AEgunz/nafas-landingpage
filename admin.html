@@ -1070,6 +1070,8 @@
     "نمسحو هاد المصروف؟": "Delete this expense?",
     "الثمن ما شي هو هاداك.": "That price is not valid.",
     "عمّر الثمن والنهار ديال المصروف.": "Enter the amount and the day.",
+    "طبع التيكيت": "Print label",
+    "التيكيت تحملات. حلها وطبعها.": "Label downloaded. Open it to print.",
     "الجداد": "New",
     "بورت كلي": "Keychains",
     "بورت كلي قلب": "Heart keychain",
@@ -2062,7 +2064,7 @@
       '<details' + (openSteps[p.ref] ? ' open' : '') + '><summary>' + tr('المراحل ديالو') + '</summary><ol class="steps">' + p.events.slice().reverse().map(function (e) {
         return '<li>' + tr(step(e.status).t) + '<small>' + when(e.at) + (e.location ? tr('،') + ' ' + esc(e.location) : '') + '</small></li>';
       }).join('') + '</ol></details>' +
-      '<div class="acts">' + (active ? '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(wa) + '">' + tr('صيفط ليه التتبع') + '</a><a class="btn" href="tel:' + esc(tel) + '">' + tr('عيط ليه') + '</a>' : p.phone ? '<a class="btn wa again" target="_blank" rel="noopener" href="' + esc(talk) + '">' + tr('هضر معاه') + '</a>' : '') + AGAIN() + '</div>' +
+      '<div class="acts">' + (p.status === 'created' ? '<button class="btn main" data-label="print">' + tr('طبع التيكيت') + '</button>' : '') + (active ? '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(wa) + '">' + tr('صيفط ليه التتبع') + '</a><a class="btn" href="tel:' + esc(tel) + '">' + tr('عيط ليه') + '</a>' : p.phone ? '<a class="btn wa again" target="_blank" rel="noopener" href="' + esc(talk) + '">' + tr('هضر معاه') + '</a>' : '') + AGAIN() + '</div>' +
       '<div class="links"><a target="_blank" rel="noopener" href="' + esc(clientPage(p)) + '">' + tr('صفحة الكليان') + '</a><button data-copy-page>' + tr('كوبي الرابط') + '</button>' + (p.status === 'created' ? '<button data-label>' + tr('التيكيت (PDF)') + '</button>' : '') + '</div></article>';
   }
 
@@ -2773,15 +2775,31 @@
   $('t-list').addEventListener('toggle', function (e) {
     var a = e.target.closest('[data-ref]'); if (a) openSteps[a.dataset.ref] = e.target.open;
   }, true);
+  // Colis à marquer « fragile » : l'option de la commande, sinon ce qui est écrit dans le colis
+  function breaks(p) {
+    var o = orders.find(function (x) { return x.id === p.order_id; });
+    return o && o.parcel ? o.parcel.fragile : /mug|cup|tasse|fragile|كاس|كيسان/i.test(p.contents);
+  }
+  // Ouvre directement la fenêtre d'impression, sans télécharger
+  function printFile(file) {
+    var old = $('print-frame'); if (old) { URL.revokeObjectURL(old.src); old.remove(); }
+    var f = document.createElement('iframe'); f.id = 'print-frame'; f.title = tr('التيكيت (PDF)');
+    f.style.cssText = 'position:fixed;inset-inline-end:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
+    f.onload = function () { f.contentWindow.focus(); f.contentWindow.print(); };
+    f.src = URL.createObjectURL(file); document.body.appendChild(f);
+  }
   $('t-list').addEventListener('click', async function (e) {
     var b = e.target.closest('[data-label]'); if (!b) return;
-    var ref = b.closest('[data-ref]').dataset.ref;
+    var ref = b.closest('[data-ref]').dataset.ref, p = track.parcels.find(function (x) { return x.ref === ref; });
     b.disabled = true;
     try {
-      var res = await fetch('/api/admin/shipments/' + ref + '/label', { headers: { Authorization: 'Bearer ' + token } });
+      var res = await fetch('/api/admin/shipments/' + ref + '/label' + (p && breaks(p) ? '?fragile=1' : ''), { headers: { Authorization: 'Bearer ' + token } });
       if (!res.ok) throw new Error(tr('التيكيت ما بغاتش تحل. جربها من Shiplayer.'));
+      var file = new Blob([await res.arrayBuffer()], { type: 'application/pdf' });
+      if (b.dataset.label === 'print' && navigator.pdfViewerEnabled && !/Android|iPhone|iPad/.test(navigator.userAgent)) { printFile(file); b.disabled = false; return; }
       var a = document.createElement('a');
-      a.href = URL.createObjectURL(await res.blob()); a.download = ref + '.pdf'; a.click();
+      a.href = URL.createObjectURL(file); a.download = ref + '.pdf'; a.click();
+      if (b.dataset.label === 'print') toast(tr('التيكيت تحملات. حلها وطبعها.'));
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
     } catch (x) { toast(x.message); }
     b.disabled = false;
