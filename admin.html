@@ -1214,6 +1214,14 @@
     "الليفرور ما جاش ياخدو": "The driver did not pick it up",
     "بغيت نعرف فين وصل": "I want to know where it is",
     "الكليان كيقول ما عيط ليه حد": "The customer says nobody called",
+    "نتا اللي أكدتي. عند شركة التوصيل باقي:": "You confirmed it. The carrier still says:",
+    "أكد بلي وصل للكليان": "Confirm the customer got it",
+    "واش متأكد بلي الطرد وصل لـ": "Are you sure the parcel reached",
+    "؟ غيدخل فـ \"توصلو\" وفالربح.": "? It will move to Delivered and count in the profit.",
+    "نرجعو الطرد كيف كاين عند شركة التوصيل؟": "Put the parcel back to what the carrier says?",
+    "تأكد. الطرد ولى فـ \"توصلو\".": "Confirmed. The parcel is now in Delivered.",
+    "الطرد رجع كيف كان.": "The parcel is back as it was.",
+    "الحالة ديال هاد الطرد تبدلات. عاود شوفو.": "This parcel's status has changed. Check it again.",
     "مكتوب توصل والكليان ما شدوش": "Marked delivered, customer did not get it",
     "وصل مهرس": "Arrived broken",
     "الليفرور طلب ثمن آخر": "The driver asked for another price",
@@ -1680,12 +1688,12 @@
   };
   // Motifs possibles selon l'étape du colis. Le premier est proposé d'office, sauf une fois livré, rendu ou annulé.
   function whysOf(p) {
-    var s = p.status, list = s === 'delivered' ? ['missing', 'broken', 'price'] : s === 'returned' ? ['noreturn', 'backbroken'] : s === 'cancelled' ? [] :
+    var s = p.by_hand || p.status, list = s === 'delivered' ? ['missing', 'broken', 'price'] : s === 'returned' ? ['noreturn', 'backbroken'] : s === 'cancelled' ? [] :
       s === 'created' ? ['pickup'] : s === 'lost' ? [] : s === 'returning' ? ['broken'] : ['where', 'nocall', 'broken', 'price'];
     return (canReport(p) ? ['state'] : []).concat(list, 'other');
   }
   function fillWhy(p) {
-    var end = ['delivered', 'returned', 'cancelled'].includes(p.status) && !canReport(p), list = whysOf(p);
+    var end = ['delivered', 'returned', 'cancelled'].includes(p.by_hand || p.status) && !canReport(p), list = whysOf(p);
     rf.elements.why.innerHTML = (end ? '<option value="">' + tr('اختار المشكل') + '</option>' : '') +
       list.map(function (k) { return '<option value="' + k + '">' + tr(WHY[k]) + '</option>'; }).join('');
     rf.elements.why.value = end ? '' : list[0];
@@ -1696,7 +1704,7 @@
     var put = function (s, o) { return s.replace(/\{(\w+)\}/g, function (m, k) { return o[k]; }); };
     var out = [r.hello, '', put(r.parcel, { ref: p.ref, order: p.order_ref, carrier: CARRIERS[p.carrier] || p.carrier, city: p.city }) +
       (why !== 'state' ? r.why[why] + (why === 'other' ? '\n' : '') : !late ? r.problem : put(late.days ? r.late : r.out, { n: late.days || late.hours, date: dmy(late.since) })),
-      put(r.last, { status: r.st[p.status] || p.status, date: dmy(new Date(p.updated_at)) })];
+      put(r.last, { status: r.st[p.by_hand || p.status] || p.status, date: dmy(new Date(p.by_hand && p.events.length > 1 ? p.events[p.events.length - 2].at : p.updated_at)) })];
     if (p.needs_action) out.push(r.reason + p.needs_action);
     if (why === 'broken' || why === 'backbroken') {
       out.push(put(r.goods, { what: p.contents || '-', price: Number(p.cod) || 0 }), '', r.pay);
@@ -1977,7 +1985,7 @@
     var count = {}, mine = track.parcels.filter(parcelInProduct);
     mine.forEach(function (p) { var g = groupOf(p); count[g] = (count[g] || 0) + 1; });
     $('t-road').textContent = count.road || 0;
-    $('t-done').textContent = track.counts && !product ? track.counts.delivered : count.done || 0;
+    $('t-done').textContent = track.counts && !product ? track.counts.delivered + track.parcels.filter(function (p) { return p.by_hand; }).length : count.done || 0;
     $('t-money').textContent = track.to_pay == null ? tr('؟') : Number(track.to_pay).toLocaleString('fr-FR');
     $('t-alert').hidden = !track.overdue;
     $('t-alert').querySelector('p').textContent = track.overdue ? tr('كاين') + ' ' + track.overdue.toLocaleString('fr-FR') + ' ' + tr('درهم فات الوقت ديالها وباقي ما خلصوكش عليها. شوف Cash collection عند Shiplayer.') : '';
@@ -2096,11 +2104,12 @@
       '<div class="who"><div><h2>' + esc(p.name) + '</h2><p>' + esc(p.city) + '</p>' + telLink(p.phone, talk) + '</div>' +
       '<div class="sum"><b>' + esc(Number(p.cod || 0)) + ' ' + tr('درهم') + '</b>' + tr('التوصيل:') + ' ' + esc(Number(p.fee || 0)) + '</div></div>' + parcelWhat(p) +
       '<div class="ship ' + TONE[g] + '"><span>' + tr(step(p.status).t) + (p.needs_action ? '. ' + tr('خاصك تجاوب عند') + ' Shiplayer: ' + esc(p.needs_action) : '') + '</span><span>' + when(p.updated_at) + '</span></div>' +
+      (p.by_hand ? '<div class="ship none"><span>' + tr('نتا اللي أكدتي. عند شركة التوصيل باقي:') + ' ' + tr(step(p.by_hand).t) + '</span><button class="btn" data-got="no">' + tr('رجعو') + '</button></div>' : '') +
       lateLine(p) + reportLine(p) +
       '<details' + (openSteps[p.ref] ? ' open' : '') + '><summary>' + tr('المراحل ديالو') + '</summary><ol class="steps">' + p.events.slice().reverse().map(function (e) {
         return '<li>' + tr(step(e.status).t) + '<small>' + when(e.at) + (e.location ? tr('،') + ' ' + esc(e.location) : '') + '</small></li>';
       }).join('') + '</ol></details>' +
-      '<div class="acts">' + (p.status === 'created' ? '<button class="btn main" data-label="print">' + tr('طبع التيكيت') + '</button><button class="btn again" data-label="save">' + tr('حمل التيكيت') + '</button>' : '') + (active ? '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(wa) + '">' + tr('صيفط ليه التتبع') + '</a><a class="btn" href="tel:' + esc(tel) + '">' + tr('عيط ليه') + '</a>' : p.phone ? '<a class="btn wa again" target="_blank" rel="noopener" href="' + esc(talk) + '">' + tr('هضر معاه') + '</a>' : '') + AGAIN() + '</div>' +
+      '<div class="acts">' + (p.status === 'created' ? '<button class="btn main" data-label="print">' + tr('طبع التيكيت') + '</button><button class="btn again" data-label="save">' + tr('حمل التيكيت') + '</button>' : '') + (ROAD.indexOf(p.status) > -1 ? '<button class="btn again" data-got="yes">✓ ' + tr('أكد بلي وصل للكليان') + '</button>' : '') + (active ? '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(wa) + '">' + tr('صيفط ليه التتبع') + '</a><a class="btn" href="tel:' + esc(tel) + '">' + tr('عيط ليه') + '</a>' : p.phone ? '<a class="btn wa again" target="_blank" rel="noopener" href="' + esc(talk) + '">' + tr('هضر معاه') + '</a>' : '') + AGAIN() + '</div>' +
       '<div class="links"><a target="_blank" rel="noopener" href="' + esc(clientPage(p)) + '">' + tr('صفحة الكليان') + '</a><button data-copy-page>' + tr('كوبي الرابط') + '</button>' + '</div></article>';
   }
 
@@ -2839,6 +2848,22 @@
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
     } catch (x) { toast(x.message); }
     b.disabled = false;
+  });
+
+  // Le client a le colis mais le transporteur ne l'a pas déclaré : c'est le marchand qui le dit
+  $('t-list').addEventListener('click', async function (e) {
+    var b = e.target.closest('[data-got]'); if (!b) return;
+    var ref = b.closest('[data-ref]').dataset.ref, p = track.parcels.find(function (x) { return x.ref === ref; }), yes = b.dataset.got === 'yes';
+    if (!confirm(yes ? tr('واش متأكد بلي الطرد وصل لـ') + ' ' + p.name + tr('؟ غيدخل فـ "توصلو" وفالربح.') : tr('نرجعو الطرد كيف كاين عند شركة التوصيل؟'))) return;
+    b.disabled = true;
+    try {
+      await api('shipments/' + ref + '/received', 'PUT', { received: yes });
+      // Son propre geste n'est pas une nouveauté
+      var seen = readSeen() || {}; seen[ref] = yes ? 'delivered|' : 'road'; localStorage.setItem('admin_seen', JSON.stringify(seen));
+      delete hot[ref];
+      await loadTrack(); load();
+      toast(tr(yes ? 'تأكد. الطرد ولى فـ "توصلو".' : 'الطرد رجع كيف كان.'));
+    } catch (x) { toast(x.message); b.disabled = false; }
   });
 
   function shipLine(o) {

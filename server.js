@@ -405,6 +405,13 @@ async function initTables() {
         cost REAL
       );
   `);
+  // Parcels the customer has, though the carrier never said so: the merchant's own word
+  await dbExec(`
+      CREATE TABLE IF NOT EXISTS parcels_received (
+        ref TEXT PRIMARY KEY,
+        at TEXT NOT NULL
+      );
+  `);
   // Sold by hand, without delivery: only the merchant knows about them. amount = the whole sale
   await dbExec(`
       CREATE TABLE IF NOT EXISTS offline_sales (
@@ -902,7 +909,25 @@ async function liveOrCopy(kind, read) {
 
 const readNotified = () => dbQuery('SELECT id, at FROM client_messages WHERE at > ? ORDER BY at DESC', [new Date(Date.now() - 15 * 864e5).toISOString()]);
 
-async function applyTracking(tracking) {
+// The merchant says the customer has the parcel. It only counts while the carrier still says "on its way":
+// any final answer of the carrier (delivered, coming back, lost) wins. The saved copy keeps the carrier's words.
+const CAN_CONFIRM = ['picked_up', 'carrier_received', 'in_transit', 'at_handoff', 'out_for_delivery', 'attempt_failed'];
+async function withReceived(tracking) {
+  const at = new Map((await dbQuery('SELECT ref, at FROM parcels_received')).map(r => [r.ref, r.at]));
+  const mine = new Set(tracking.parcels.filter(p => at.has(p.ref) && CAN_CONFIRM.includes(p.status)).map(p => p.ref));
+  if (!mine.size) return tracking;
+  return {
+    ...tracking,
+    parcels: tracking.parcels.map(p => !mine.has(p.ref) ? p : {
+      ...p, status: 'delivered', by_hand: p.status, needs_action: '', updated_at: at.get(p.ref),
+      events: p.events.concat({ status: 'delivered', at: at.get(p.ref), location: '' })
+    }),
+    failed: tracking.failed && tracking.failed.filter(c => !(mine.has(c.ref) && (c.status === 'open' || c.status === 'action_taken')))
+  };
+}
+
+async function applyTracking(live) {
+  const tracking = await withReceived(live);
   // A modified parcel is a new one with the same order: keep the live one, else the newest
   const current = new Map();
   for (const p of tracking.parcels) {
@@ -920,10 +945,10 @@ async function applyTracking(tracking) {
     await dbRun('UPDATE orders SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = ?', [next, o.id, o.status]);
     moved++;
   }
-  await push.parcels(tracking.parcels);
-  const kept = { ...tracking, by_order: Object.fromEntries([...current].map(([id, p]) => [id, p.ref])) };
-  await saveCopy('tracking', kept);
-  return { moved, tracking: { ...kept, notified: await readNotified() } };
+  await push.parcels(live.parcels);
+  const by_order = Object.fromEntries([...current].map(([id, p]) => [id, p.ref]));
+  await saveCopy('tracking', { ...live, by_order });
+  return { moved, tracking: { ...tracking, by_order, notified: await readNotified() } };
 }
 
 app.get('/api/track/:ref', async (req, res) => {
@@ -947,11 +972,33 @@ app.get('/api/admin/tracking', authenticateAdmin, async (req, res) => {
     return res.status(502).json({ success: false, message: error.message });
   }
   try {
-    if (found.copy) return res.json({ success: true, moved: 0, saved_at: found.copy.at, tracking: { ...found.copy.data, notified: await readNotified() } });
+    if (found.copy) return res.json({ success: true, moved: 0, saved_at: found.copy.at, tracking: { ...await withReceived(found.copy.data), notified: await readNotified() } });
     res.json({ success: true, ...await applyTracking(found.live) });
   } catch (error) {
     console.error('Error updating orders from tracking:', error);
     res.status(500).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
+  }
+});
+
+// The customer has the parcel and the carrier never said so, or the merchant takes it back
+app.put('/api/admin/shipments/:ref/received', authenticateAdmin, async (req, res) => {
+  const ref = req.params.ref, received = req.body && req.body.received;
+  if (!shiplayer.enabled || !/^SHP[A-Z0-9]{1,40}$/.test(ref) || typeof received !== 'boolean') return res.status(400).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
+  try {
+    const { live, copy } = await liveOrCopy('tracking', () => shiplayer.tracking());
+    const parcel = (live || copy.data).parcels.find(p => p.ref === ref);
+    if (!parcel) return res.status(404).json({ success: false, message: 'الطرد ما كاينش.' });
+    if (received && !CAN_CONFIRM.includes(parcel.status)) return res.status(409).json({ success: false, message: 'الحالة ديال هاد الطرد تبدلات. عاود شوفو.' });
+    if (received) await dbRun('INSERT INTO parcels_received (ref, at) VALUES (?, ?) ON CONFLICT (ref) DO NOTHING', [ref, new Date().toISOString()]);
+    else await dbRun('DELETE FROM parcels_received WHERE ref = ?', [ref]);
+    if (parcel.order_id && CAN_CONFIRM.includes(parcel.status)) {
+      const [next, from] = received ? ['تم التسليم', [CONFIRMED, 'تم الشحن']] : ['تم الشحن', ['تم التسليم', 'تم التسليم']];
+      await dbRun('UPDATE orders SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status IN (?, ?)', [next, parcel.order_id, ...from]);
+    }
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error confirming a parcel by hand:', error.message);
+    res.status(502).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
   }
 });
 
@@ -1151,12 +1198,12 @@ app.get('/api/admin/costs', authenticateAdmin, async (req, res) => {
 
 // Everything the shop needs to start again, for the file the merchant keeps. No password, key or device in it.
 async function makeBackup() {
-    const [orders, packs, stock, options, delivery, units, expenses, offline, sources, coupons, tracking, money] = await Promise.all([
+    const [orders, packs, stock, options, delivery, units, expenses, offline, sources, coupons, received, tracking, money] = await Promise.all([
       dbQuery('SELECT * FROM orders ORDER BY id DESC'), dbQuery('SELECT * FROM packs'), dbQuery('SELECT * FROM stock'),
       dbQuery('SELECT * FROM order_parcel_options'), dbQuery('SELECT * FROM order_delivery'),
-      readUnits(), readExpenses(), readOffline(), readSources(), readCoupons(), readCopy('tracking'), readCopy('money')
+      readUnits(), readExpenses(), readOffline(), readSources(), readCoupons(), dbQuery('SELECT * FROM parcels_received'), readCopy('tracking'), readCopy('money')
     ]);
-    return { made_at: new Date().toISOString(), orders, packs, stock, order_parcel_options: options, order_delivery: delivery, units, expenses, offline, sources, coupons, tracking, money };
+    return { made_at: new Date().toISOString(), orders, packs, stock, order_parcel_options: options, order_delivery: delivery, units, expenses, offline, sources, coupons, parcels_received: received, tracking, money };
 }
 
 const readSetting = async key => { const row = await dbGet('SELECT value FROM settings WHERE key = ?', [key]); return row ? row.value : ''; };
