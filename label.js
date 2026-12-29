@@ -5,7 +5,6 @@ const ART = require('./label-art');
 
 const W = 283.46, H = 425.2; // 100 × 150 mm
 const HEAD = 380.5;          // au-dessus : logo Shiplayer à gauche, code de zone à droite
-const COD_TOP = 221;         // haut du cadre « à encaisser »
 
 function textOf(page) {
   const contents = page.node.Contents();
@@ -17,10 +16,12 @@ function textOf(page) {
 function known(page, text) {
   const { width, height } = page.getSize();
   const at = [...text.matchAll(/1 0 0 1 ([\d.]+) ([\d.]+) Tm/g)].map(m => ({ x: Number(m[1]), y: Number(m[2]) }));
+  // Le cadre du paiement : grand pour « à encaisser », plus bas pour un colis déjà payé
+  const pay = /11\.33858 ([\d.]+) 260\.7874 ([\d.]+) re S/.exec(text), payTop = pay ? Number(pay[1]) + Number(pay[2]) + 1.8 : 0;
   const zone = at.filter(p => p.y > HEAD && p.x > 190);
   const ok = Math.abs(width - W) < 1 && Math.abs(height - H) < 1 && text.includes('11.33858 376.4409 260.7874 3.401575 re') &&
-    text.includes('11.33858 168.0945 260.7874 51.02362 re') && zone.length === 1;
-  return ok ? { zoneX: zone[0].x, low: Math.min(...at.filter(p => p.y > COD_TOP && p.y < HEAD).map(p => p.y)) } : null;
+    payTop > 160 && payTop < 230 && zone.length === 1;
+  return ok ? { zoneX: zone[0].x, low: Math.min(...at.filter(p => p.y > payTop && p.y < HEAD).map(p => p.y)), payTop } : null;
 }
 
 async function brand(original, { fragile } = {}) {
@@ -42,10 +43,10 @@ async function brand(original, { fragile } = {}) {
   await art('logo', 185, 384, 87, 26);
 
   // Le bandeau prend la place libre sous le contenu, qui dépend de la longueur de l'adresse
-  const room = found.low - 5 - (COD_TOP + 4), scale = Math.min(1, room / 28), wide = fragile && scale >= .6;
+  const room = found.low - 5 - (found.payTop + 4), scale = Math.min(1, room / 28), wide = fragile && scale >= .6;
   if (wide) {
     const h = 28 * scale, w = 260 * scale;
-    await art('fragile', (W - w) / 2, COD_TOP + 4 + (room - h) / 2, w, h);
+    await art('fragile', (W - w) / 2, found.payTop + 4 + (room - h) / 2, w, h);
   }
   // Sans place au milieu, « fragile » prend celle du remerciement, en bas
   await art(fragile && !wide ? 'small' : 'thanks', 206, 9.5, 66, 36);
