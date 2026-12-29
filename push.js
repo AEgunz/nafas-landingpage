@@ -1,7 +1,7 @@
 // Notifications de l'admin (Web Push) : elles arrivent même quand l'application est fermée.
 // Les clés sont créées une fois et gardées dans la table settings, jamais dans le code.
 const crypto = require('crypto');
-const { PRODUCTS, productOf } = require('./products');
+const { PRODUCTS, productOf, KEYCHAINS } = require('./products');
 // Un problème ici ne doit couper que les notifications, jamais la boutique
 let webpush = null;
 try {
@@ -95,8 +95,19 @@ module.exports = function createPush({ dbGet, dbQuery, dbRun }) {
 
   const welcome = endpoint => send(t => ({ title: t.welcome, body: t.welcomeBody, tag: 'welcome', view: 'orders' }), endpoint);
 
+  // « 1 كاس + 1 بورت كلي القلب » : les porte-clés pris avec le mug sont écrits dans les notes
+  const MODEL = { ar: { heart: 'بورت كلي قلب', round: 'بورت كلي دائري' }, en: { heart: 'heart keychain', round: 'round keychain' } };
+  function whatOf(o, lang) {
+    const main = `${o.quantity} ${PRODUCTS[productOf(o)].unit[lang]}`, line = /بورت كلي: ([^"\\\n]*)/.exec(String(o.notes || ''));
+    if (!line || productOf(o) === 'belt') return main;
+    const keys = Object.keys(KEYCHAINS).flatMap(k => {
+      const n = new RegExp(`${KEYCHAINS[k]} × (\\d+)`).exec(line[1]);
+      return n ? [`${n[1]} ${MODEL[lang][k]}`] : [];
+    });
+    return (productOf(o) === 'key' && keys.length ? keys : [main, ...keys]).join(' + ');
+  }
   const newOrder = o => send((t, lang) => ({
-    title: t.order, body: `${o.name}${t.comma}${o.city}\n${o.quantity} ${PRODUCTS[productOf(o)].unit[lang]}${t.comma}${o.price} ${t.currency}`,
+    title: t.order, body: `${o.name}${t.comma}${o.city}\n${whatOf(o, lang)}${t.comma}${o.price} ${t.currency}`,
     tag: `order-${o.id}`, view: 'orders'
   }));
 

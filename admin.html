@@ -99,6 +99,10 @@
     .tel svg { flex: none; width: 20px; height: 20px; fill: currentColor; }
     .sum { text-align: end; white-space: nowrap; font-size: 15px; color: var(--soft); }
     .sum b { display: block; font: 800 23px/1.25 var(--display); color: var(--ink); }
+    .what { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 0; list-style: none; font-weight: 600; }
+    .what li { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 4px 12px; border-radius: 12px; background: var(--sun-pale); }
+    .what li + li::before { content: "+"; margin-inline-end: 2px; font-weight: 800; }
+    .what svg { flex: none; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .note { padding: 8px 12px; border-radius: 12px; background: var(--bg); white-space: pre-line; }
     .ship { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--mint); font-size: 15px; overflow-wrap: anywhere; }
     .ship.bad { background: var(--rose); color: var(--red); }
@@ -1065,6 +1069,10 @@
     "الثمن ما شي هو هاداك.": "That price is not valid.",
     "عمّر الثمن والنهار ديال المصروف.": "Enter the amount and the day.",
     "بورت كلي": "Keychains",
+    "بورت كلي قلب": "Heart keychain",
+    "بورت كلي دائري": "Round keychain",
+    "بورت كلي، الموديل ما مكتوبش": "Keychain, model not written",
+    "شنو طلب": "What was ordered",
     "بورت كلي بلا كاس": "Keychains without a mug",
     "بورت كلي،": "keychains,",
     "حزام،": "belts,",
@@ -1423,9 +1431,26 @@
     var raw = n.slice(TAGS[productOf(o)].length).trim();
     try { return JSON.parse(raw).instructions || ''; } catch (e) { return raw; }
   }
+  // Tout ce que le client a commandé : [{ kind, n, t }]
+  var KEY_LINE = /^بورت كلي: (.*)$/m, MODELS = [['القلب', 'بورت كلي قلب'], ['الدائري', 'بورت كلي دائري']];
+  function contentOf(o) {
+    var kind = productOf(o), n = Number(o.quantity) || 0, line = kind !== 'belt' && KEY_LINE.exec(noteText(o));
+    var keys = line ? MODELS.map(function (m) { var x = new RegExp(m[0] + ' × (\\d+)').exec(line[1]); return { kind: 'key', n: x ? Number(x[1]) : 0, t: m[1] }; }).filter(function (x) { return x.n; }) : [];
+    if (kind === 'key') {
+      // Quantité changée à la main : le détail par modèle n'est plus sûr
+      var sum = keys.reduce(function (a, x) { return a + x.n; }, 0);
+      return sum === n ? keys : [{ kind: 'key', n: n, t: 'بورت كلي، الموديل ما مكتوبش' }];
+    }
+    return [{ kind: kind, n: n, t: kind === 'belt' ? 'حزام' : 'كاس' }].concat(keys);
+  }
+  function whatLine(o) {
+    return '<ul class="what" aria-label="' + tr('شنو طلب') + '">' + contentOf(o).map(function (x) {
+      return '<li><svg viewBox="0 0 24 24" aria-hidden="true">' + PRODUCT_ICONS[x.kind] + '</svg><span>' + x.n + (lang === 'en' ? ' × ' : ' ') + tr(x.t) + '</span></li>';
+    }).join('') + '</ul>';
+  }
   function waLink(o) {
     var p = String(o.phone).replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '212');
-    var what = isMug(o) ? 'الطلب ديالك ديال ' + o.quantity + ' كاس' : isKey(o) ? 'الطلب ديالك ديال ' + o.quantity + ' بورت كلي' : isBelt(o) ? 'الطلب ديالك ديال حزام التدفئة (الكمية: ' + o.quantity + ')' : 'الطلب ديالك (الكمية: ' + o.quantity + ')';
+    var what = isMug(o) ? 'الطلب ديالك ديال ' + contentOf(o).map(function (x) { return x.n + ' ' + x.t; }).join(' و') : isKey(o) ? 'الطلب ديالك ديال ' + o.quantity + ' بورت كلي' : isBelt(o) ? 'الطلب ديالك ديال حزام التدفئة (الكمية: ' + o.quantity + ')' : 'الطلب ديالك (الكمية: ' + o.quantity + ')';
     var info = what + ' بـ ' + o.price + ' درهم';
     var text = [
       'بخصوص ' + info + '، لمدينة ' + o.city + '. واش نأكدوه؟' + (isMug(o) || isKey(o) ? ' إلا مازال ما صيفطتي التصويرة، صيفطها لينا هنا.' : ''),
@@ -1474,11 +1499,11 @@
   }
   function AGAIN() { return '<button class="btn again" data-again>' + tr('طلب آخر لنفس الكليان') + '</button>'; }
   function card(o) {
-    var i = stateOf(o.status), s = STATES[i], note = noteText(o);
+    var i = stateOf(o.status), s = STATES[i], known = isMug(o) || isKey(o) || isBelt(o), note = known ? noteText(o).replace(KEY_LINE, '').trim() : noteText(o);
     return '<article class="order' + (fresh[o.id] ? ' fresh' : '') + '" data-id="' + o.id + '">' +
       '<div class="top"><span class="state s' + i + '">' + tr(s.label) + '</span>' + (product ? '' : '<span class="kind ' + productOf(o) + '">' + tr(isBelt(o) ? 'الحزام' : isKey(o) ? 'بورت كلي' : 'الكيسان') + '</span>') + '<span>#' + o.id + ' · ' + when(o.created_at) + '</span></div>' +
       '<div class="who"><div><h2>' + esc(o.name) + '</h2><p>' + esc(o.city) + (o.address ? tr('،') + ' ' + esc(o.address) : '') + '</p>' + telLink(o.phone, waLink(o)) + '</div>' +
-      '<div class="sum"><b>' + esc(o.price) + ' ' + tr('درهم') + '</b>' + (isMug(o) ? tr('عدد الكيسان:') + ' ' : tr('الكمية:') + ' ') + esc(o.quantity) + '</div></div>' +
+      '<div class="sum"><b>' + esc(o.price) + ' ' + tr('درهم') + '</b>' + (known ? '' : tr('الكمية:') + ' ' + esc(o.quantity)) + '</div></div>' + (known ? whatLine(o) : '') +
       (note ? '<p class="note">' + esc(note) + '</p>' : '') + optionLine(o) + shipLine(o) +
       '<div class="acts">' + (s.next ? '<button class="btn main" data-act="next">' + tr(s.next) + '</button>' : '') +
       '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(waLink(o)) + '">' + tr('واتساب') + '</a>' +
@@ -1991,6 +2016,12 @@
     setTimeout(function () { tell(id, !back); if (!back) toast(tr('تحيد من الليستة. إلا ما صيفطتيش الرسالة، رجعو من لتحت.')); }, 0);
   });
 
+  // Colis d'une commande du site : le détail de la commande ; sinon ce qui est écrit chez Shiplayer
+  function parcelWhat(p) {
+    var o = orders.find(function (x) { return x.id === p.order_id; });
+    if (o && (isMug(o) || isKey(o) || isBelt(o))) return whatLine(o);
+    return p.contents ? '<ul class="what"><li><bdi>' + esc(p.contents) + '</bdi></li></ul>' : '';
+  }
   function parcelCard(p) {
     var g = groupOf(p), tel = p.phone.replace(/[^\d+]/g, '');
     var wa = waTo(p.phone, p.name, 'تقدر تتبع الطلب ديالك من هنا: ' + clientPage(p)), talk = waTo(p.phone, p.name, ASK[p.status] || (g === 'road' ? ASK.road : ASK.other));
@@ -1998,7 +2029,7 @@
     return '<article class="order parcel' + (hot[p.ref] ? ' fresh' : '') + '" data-ref="' + esc(p.ref) + '">' +
       '<div class="top"><span><bdi dir="ltr">' + esc(p.order_ref) + '</bdi></span><span>' + esc(CARRIERS[p.carrier] || p.carrier) + '</span></div>' +
       '<div class="who"><div><h2>' + esc(p.name) + '</h2><p>' + esc(p.city) + '</p>' + telLink(p.phone, talk) + '</div>' +
-      '<div class="sum"><b>' + esc(Number(p.cod || 0)) + ' ' + tr('درهم') + '</b>' + tr('التوصيل:') + ' ' + esc(Number(p.fee || 0)) + '</div></div>' +
+      '<div class="sum"><b>' + esc(Number(p.cod || 0)) + ' ' + tr('درهم') + '</b>' + tr('التوصيل:') + ' ' + esc(Number(p.fee || 0)) + '</div></div>' + parcelWhat(p) +
       '<div class="ship ' + TONE[g] + '"><span>' + tr(step(p.status).t) + (p.needs_action ? '. ' + tr('خاصك تجاوب عند') + ' Shiplayer: ' + esc(p.needs_action) : '') + '</span><span>' + when(p.updated_at) + '</span></div>' +
       lateLine(p) + reportLine(p) +
       '<details' + (openSteps[p.ref] ? ' open' : '') + '><summary>' + tr('المراحل ديالو') + '</summary><ol class="steps">' + p.events.slice().reverse().map(function (e) {
@@ -2225,7 +2256,7 @@
   function dayKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   // Porte-clés vendus avec un mug : écrits dans les instructions, « بورت كلي: القلب × 1، الدائري × 1 »
   function keysWith(o) {
-    var line = isMug(o) && /^بورت كلي: (.*)$/m.exec(noteText(o));
+    var line = isMug(o) && KEY_LINE.exec(noteText(o));
     return line ? (line[1].match(/× (\d+)/g) || []).reduce(function (n, x) { return n + Number(x.slice(2)); }, 0) : 0;
   }
   /* Une ligne par vente : { at, price, city, stage, items, guess, fee, parcel, site } */
