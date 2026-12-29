@@ -981,6 +981,14 @@ app.get('/api/admin/shipments/:ref/label', authenticateAdmin, async (req, res) =
   }
 });
 
+// Is this city known to Shiplayer? Asked while the merchant types it
+app.get('/api/admin/city', authenticateAdmin, async (req, res) => {
+  const q = String(req.query.q || '').trim();
+  if (!shiplayer.enabled || !q) return res.json({ success: true, resolved: '', near: [], off: true });
+  try { res.json({ success: true, ...await shiplayer.city(q) }); }
+  catch (error) { res.status(502).json({ success: false, message: error.message }); }
+});
+
 // Complaint about one parcel, sent to Shiplayer's support
 app.post('/api/admin/overdue/claim', authenticateAdmin, async (req, res) => {
   const text = req.body && req.body.text;

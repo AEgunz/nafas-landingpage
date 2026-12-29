@@ -51,6 +51,13 @@ function explain({ status, data }) {
   return `Shiplayer رفض الطلب: ${text || status}`;
 }
 
+// Ce que Shiplayer comprend d'une ville tapée : la ville reconnue, sinon les plus proches
+async function city(q) {
+  const res = await call('/cities/suggest?n=6&q=' + encodeURIComponent(String(q).slice(0, 80)));
+  if (!res.ok || !res.data) throw new Error(explain(res));
+  return { resolved: res.data.resolved ? res.data.resolved.name : '', near: (res.data.suggestions || []).filter(c => c.score >= 0.5 && c.carriers).map(c => c.name) };
+}
+
 // options : { fragile, allow_open, insured }. L'assurance est payante, elle est refacturée par Shiplayer.
 async function create(order, remoteId, options) {
   const [me, city] = await Promise.all([
@@ -351,4 +358,4 @@ async function label(ref) {
   return Buffer.from(await res.arrayBuffer());
 }
 
-module.exports = { enabled: Boolean(KEY), create, fileRow, remove, tracking, follow, label, claim, claimPhoto, claimMoney, decide, money, requestPayout };
+module.exports = { enabled: Boolean(KEY), city, create, fileRow, remove, tracking, follow, label, claim, claimPhoto, claimMoney, decide, money, requestPayout };

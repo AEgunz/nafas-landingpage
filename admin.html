@@ -136,6 +136,13 @@
     #shot-list div { position: relative; }
     #shot-list img { display: block; width: 72px; height: 72px; border-radius: 12px; object-fit: cover; }
     #shot-list button { position: absolute; top: -8px; inset-inline-end: -8px; width: 32px; height: 32px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: var(--red); color: #fff; font-size: 18px; line-height: 1; }
+    #d-order form, #d-ndr form { position: relative; }
+    .cities { position: absolute; z-index: 5; inset-inline: 0; max-height: 268px; overflow-y: auto; padding: 6px; border: 2px solid var(--blue); border-radius: 13px; background: #fff; box-shadow: 0 10px 30px rgba(11,42,74,.25); }
+    .cities button { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 6px 10px; border: 0; border-radius: 9px; background: none; color: var(--ink); font: inherit; text-align: start; }
+    .cities button[aria-selected="true"], .cities button:hover { background: var(--sky); }
+    .cities small { color: var(--soft); font-size: 14px; text-align: end; }
+    .city-ok { margin-top: -8px; font-size: 14px; color: var(--soft); }
+    .city-ok.bad { color: var(--red); font-weight: 600; }
     .steps { list-style: none; padding: 0; display: grid; gap: 10px; margin-top: 10px; }
     .steps li { position: relative; padding-inline-start: 22px; font-size: 15px; }
     .steps li::before { content: ""; position: absolute; inset-inline-start: 2px; top: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
@@ -456,7 +463,7 @@
     <label>السمية <input name="name" required></label>
     <label>النمرة <input name="phone" type="tel" dir="ltr" required></label>
     <div class="two">
-      <label>المدينة <input name="city" required></label>
+      <label>المدينة <input name="city" autocomplete="off" required></label>
       <label>الحالة <select name="status"></select></label>
     </div>
     <label>العنوان <input name="address"></label>
@@ -646,7 +653,7 @@
     <p id="ndr-info"></p>
     <label data-for="reschedule">النهار اللي تفاهمتو عليه <input name="reschedule_on" type="date"></label>
     <label data-for="new_address">العنوان الجديد <input name="new_address" maxlength="300"></label>
-    <label data-for="new_address">المدينة، إلا تبدلات <input name="new_city" maxlength="80"></label>
+    <label data-for="new_address">المدينة، إلا تبدلات <input name="new_city" autocomplete="off" maxlength="80"></label>
     <label data-for="new_phone">النمرة الجديدة <input name="new_phone" type="tel" dir="ltr" maxlength="20"></label>
     <p class="err" role="alert"></p>
     <div class="foot"><button class="btn main">صيفط القرار</button><button type="button" class="btn" data-close>رجع</button></div>
@@ -828,6 +835,8 @@
     "الكمية:": "Quantity:",
     "المجموع": "Total",
     "المدينة": "City",
+    "كاينة عند Shiplayer.": "Shiplayer knows this city.",
+    "Shiplayer ما عرفش هاد المدينة. ختارها من اللائحة.": "Shiplayer does not know this city. Pick it from the list.",
     "المراحل ديالو": "Parcel history",
     "النمرة": "Phone",
     "اليوم": "Today",
@@ -2834,6 +2843,88 @@
     try { var d = (await api('orders/' + editing.id, 'DELETE')).delivery; $('d-order').close(); toast(d && d.error ? tr('تمسح من هنا، ولكن:') + ' ' + trError(d.error) : tr('تمسح الطلب.')); await load(); }
     catch (e) { of.querySelector('.err').textContent = e.message; }
   });
+
+  /* ---------- Villes de Shiplayer ---------- */
+  var CITIES = null, citiesAsked = null; // [nom, nom arabe, région, transporteurs]
+  var CASA = 'كازابلانكا'; // le nom courant, alors que Shiplayer a « الدار البيضاء »
+  function loadCities() {
+    return citiesAsked = citiesAsked || fetch('/assets/shiplayer-cities-1.json').then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (l) { CITIES = l.map(function (c) { return { name: c[0], ar: c[1], region: c[2], n: c[3], a: cityText(c[0]), b: cityText(c[1]), k: citySound(c[0]) }; }); })
+      .catch(function () { citiesAsked = null; });
+  }
+  function cityText(v) {
+    return plain(v).replace(/[\u064b-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[قگڭ]/g, 'ك').replace(/[-'’.]/g, ' ').replace(/\s+/g, ' ');
+  }
+  // Les consonnes seules, pareil en arabe et en français : خريبقة et Khouribga donnent « xrbk »
+  var SOUND = { 'ب': 'b', 'ت': 't', 'ط': 't', 'ث': 't', 'ج': 'j', 'خ': 'x', 'د': 'd', 'ض': 'd', 'ذ': 'd', 'ظ': 'd', 'ر': 'r', 'ز': 'z', 'س': 's', 'ص': 's', 'ش': 'S', 'غ': 'k', 'ف': 'f', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n' };
+  function citySound(v) {
+    return cityText(v).split(' ').map(function (w) {
+      if (/^(el|al|l)$/.test(w)) return '';
+      return w.replace(/^ال(?=..)/, '').replace(/[\u0600-\u06ff]/g, function (c) { return SOUND[c] || ''; })
+        .replace(/kh/g, 'x').replace(/ch|sh/g, 'S').replace(/c(?=[eiy])/g, 's').replace(/[cqg]/g, 'k').replace(/[aeiouywh]/g, '').replace(/v/g, 'f').replace(/p/g, 'b');
+    }).join('').replace(/(.)\1+/g, '$1');
+  }
+  function findCities(q) {
+    var t = cityText(q), k = citySound(q), kg = k.replace(/j/g, 'k'), out = []; // ج se lit aussi « g » : بن جرير, Ben Guerir
+    if (!t) return out;
+    CITIES.forEach(function (c) {
+      var word = function (s) { return s && (' ' + s).indexOf(' ' + t) >= 0; };
+      var r = c.a === t || c.b === t || c.b === 'ال' + t || t.length > 2 && c.name === 'Casablanca' && CASA.indexOf(t) === 0 ? 0 : c.a.indexOf(t) === 0 || c.b && c.b.indexOf(t) === 0 ? 1 : k.length > 1 && (c.k === k || c.k === kg) ? 2 : word(c.a) || word(c.b) ? 3 : k.length > 1 && c.k.indexOf(k) === 0 ? 4 : t.length > 2 && (c.a.indexOf(t) > 0 || c.b.indexOf(t) > 0) ? 5 : 9;
+      if (r < 9) out.push({ c: c, r: r });
+    });
+    // À ressemblance égale, la ville que le plus de transporteurs desservent
+    return out.sort(function (x, y) { return x.r - y.r || y.c.n - x.c.n || x.c.name.length - y.c.name.length; }).slice(0, 8).map(function (x) { return x.c; });
+  }
+  function cityField(input) {
+    var form = input.form, box = document.createElement('div'), note = document.createElement('p'), id = 'cities-' + input.name, on = -1, shown = [], timer, turn = 0, wrong = false;
+    box.className = 'cities'; box.id = id; box.hidden = true; box.setAttribute('role', 'listbox'); form.append(box);
+    note.className = 'city-ok'; note.hidden = true; note.setAttribute('role', 'status');
+    (input.closest('.two') || input.closest('label')).after(note);
+    [['role', 'combobox'], ['aria-autocomplete', 'list'], ['aria-controls', id], ['aria-expanded', 'false']].forEach(function (a) { input.setAttribute(a[0], a[1]); });
+    function say(text, bad) { wrong = false; note.hidden = !text; note.textContent = text; note.classList.toggle('bad', Boolean(bad)); }
+    function warn() { say(tr('Shiplayer ما عرفش هاد المدينة. ختارها من اللائحة.'), true); }
+    function close() { box.hidden = true; on = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
+    function draw(list) {
+      shown = list; on = -1; input.removeAttribute('aria-activedescendant');
+      if (!list.length || document.activeElement !== input) return close();
+      box.innerHTML = list.map(function (c, i) { return '<button type="button" role="option" tabindex="-1" id="' + id + '-' + i + '" data-i="' + i + '" aria-selected="false"><bdi>' + esc(c.name) + '</bdi><small>' + esc(c.ar || c.region || '') + '</small></button>'; }).join('');
+      box.hidden = false; box.scrollTop = 0; input.setAttribute('aria-expanded', 'true');
+      box.style.top = input.getBoundingClientRect().bottom - form.getBoundingClientRect().top + 4 + 'px';
+    }
+    function choose(c) { clearTimeout(timer); turn++; input.value = c.name; close(); say('✓ ' + tr('كاينة عند Shiplayer.')); }
+    async function look() {
+      var q = input.value.trim(), mine = ++turn; clearTimeout(timer); say('');
+      if (!q) return draw([]);
+      await loadCities(); if (mine !== turn) return;
+      var list = CITIES ? findCities(q) : []; draw(list);
+      timer = setTimeout(async function () {
+        try { var d = await api('city?q=' + encodeURIComponent(q)); } catch (e) { return; }
+        if (mine !== turn || d.off) return;
+        // Villes ajoutées chez Shiplayer depuis, et celles que notre liste n'a pas trouvées
+        var more = [d.resolved].concat(d.near).filter(function (n, i, a) { return n && a.indexOf(n) === i && !list.some(function (c) { return c.name === n; }); });
+        if (more.length && list.length < 8 && document.activeElement === input) draw(list.concat(more.map(function (n) { return { name: n }; })).slice(0, 8));
+        if (d.resolved) say('✓ ' + tr('كاينة عند Shiplayer.') + (plain(d.resolved) === plain(q) ? '' : ' ' + d.resolved)); else if (document.activeElement === input) wrong = true; else warn();
+      }, 350);
+    }
+    function move(step) {
+      if (box.hidden) return;
+      on = (on + step + shown.length) % shown.length;
+      box.querySelectorAll('button').forEach(function (b, i) { b.setAttribute('aria-selected', i === on); if (i === on) { b.scrollIntoView({ block: 'nearest' }); input.setAttribute('aria-activedescendant', b.id); } });
+    }
+    input.addEventListener('input', look);
+    input.addEventListener('focus', loadCities);
+    input.addEventListener('blur', function () { close(); if (wrong) warn(); }); // pas de reproche pendant qu'on tape
+    input.addEventListener('keydown', function (e) {
+      if (box.hidden) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); move(e.key === 'ArrowDown' ? 1 : on < 0 ? 0 : -1); }
+      else if (e.key === 'Enter') { e.preventDefault(); choose(shown[Math.max(on, 0)]); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    });
+    box.addEventListener('mousedown', function (e) { e.preventDefault(); }); // garder le clavier ouvert et le champ actif
+    box.addEventListener('click', function (e) { var b = e.target.closest('[data-i]'); if (b) choose(shown[b.dataset.i]); });
+    form.closest('dialog').addEventListener('close', function () { clearTimeout(timer); turn++; close(); say(''); });
+  }
+  cityField(f.city); cityField(nf.elements.new_city);
 
   /* ---------- Stock, offres, mot de passe ---------- */
   var sf = $('d-stock').querySelector('form');
