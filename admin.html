@@ -44,6 +44,7 @@
     header { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); }
     header .wrap { display: flex; align-items: center; gap: 10px; height: 68px; }
     header img { height: 48px; margin-inline-end: auto; }
+    #coupon-list .pack { flex-wrap: wrap; } #coupon-list .pack > span { flex: 1 0 100%; } #coupon-list .pack .btn { flex: 1; }
     .menu { position: relative; }
     .menu summary { list-style: none; cursor: pointer; }
     .menu summary::-webkit-details-marker { display: none; }
@@ -346,6 +347,7 @@
           <button data-do="costs">التكلفة والمصاريف</button>
           <button data-do="stock">الستوك</button>
           <button data-do="packs">العروض</button>
+          <button data-do="coupons">الكود كوبون</button>
           <button data-do="backup">النسخة الاحتياطية</button>
           <button data-do="csv">تيليشارجي الطلبات (CSV)</button>
           <button data-do="pass">بدل كلمة السر</button>
@@ -587,6 +589,21 @@
     </div>
     <p class="err" role="alert"></p>
     <div class="foot"><button class="btn main">سجل العرض</button><button type="button" class="btn" data-close>رجع</button></div>
+  </form>
+</dialog>
+
+<dialog id="d-coupons">
+  <h2>الكود كوبون</h2>
+  <p class="hint">الكليان كيكتب الكود فصفحة الطلب، والثمن كينقص بوحدو. ولا صيفط ليه الرابط، كيلقى الكود مكتوب.</p>
+  <div id="coupon-list"></div>
+  <form style="margin-top:18px">
+    <div class="two">
+      <label>الكود <input name="code" dir="ltr" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="SHRI10" style="text-transform:uppercase" required></label>
+      <label>شحال ينقص، بالدرهم <input name="amount" type="number" min="1" max="70" step="1" value="10" inputmode="numeric" required></label>
+    </div>
+    <label>على شنو كيخدم <select name="pack_only"><option value="1">غير الباك: الكاس مع البورت كلي</option><option value="">كل طلب فيه كاس ولا بورت كلي</option></select></label>
+    <p class="err" role="alert"></p>
+    <div class="foot"><button class="btn main">زيد الكود</button><button type="button" class="btn" data-close>رجع</button></div>
   </form>
 </dialog>
 
@@ -837,6 +854,24 @@
     "الطلبات": "Orders",
     "الطلبات ديال الكيسان اللي كيجيو من الموقع ما كينقصوش من الستوك. كينقصو غير اللي كتزيد بيدك.": "Mug orders from the website do not reduce the stock. Only orders you add by hand do.",
     "العروض": "Offers",
+    "الكود كوبون": "Coupon codes",
+    "الكليان كيكتب الكود فصفحة الطلب، والثمن كينقص بوحدو. ولا صيفط ليه الرابط، كيلقى الكود مكتوب.": "The customer types the code on the order page and the price drops by itself. Or send the link: the code is already filled in.",
+    "الكود": "Code",
+    "شحال ينقص، بالدرهم": "Discount in DH",
+    "على شنو كيخدم": "Works on",
+    "غير الباك: الكاس مع البورت كلي": "Pack only: mug with a keychain",
+    "كل طلب فيه كاس ولا بورت كلي": "Any mug or keychain order",
+    "زيد الكود": "Add code",
+    "ناقص": "Minus",
+    "غير الباك": "Pack only",
+    "كل طلب": "Any order",
+    "تستعمل": "Used",
+    "تكوبا": "Copied",
+    "واقف": "Stopped",
+    "ما كاين حتى كود.": "No codes yet.",
+    "الكود خاصو بين 3 و20 حرف ولا رقم.": "The code must be 3 to 20 letters or digits.",
+    "النقص خاصو يكون بين 1 و70 درهم.": "The discount must be between 1 and 70 DH.",
+    "هاد الكود كاين من قبل.": "This code already exists.",
     "العنوان": "Address",
     "الكمية:": "Quantity:",
     "المجموع": "Total",
@@ -1070,6 +1105,7 @@
     "نمسحو هاد المصروف؟": "Delete this expense?",
     "الثمن ما شي هو هاداك.": "That price is not valid.",
     "عمّر الثمن والنهار ديال المصروف.": "Enter the amount and the day.",
+    "حمل التيكيت": "Download label",
     "طبع التيكيت": "Print label",
     "التيكيت تحملات. حلها وطبعها.": "Label downloaded. Open it to print.",
     "الجداد": "New",
@@ -2064,8 +2100,8 @@
       '<details' + (openSteps[p.ref] ? ' open' : '') + '><summary>' + tr('المراحل ديالو') + '</summary><ol class="steps">' + p.events.slice().reverse().map(function (e) {
         return '<li>' + tr(step(e.status).t) + '<small>' + when(e.at) + (e.location ? tr('،') + ' ' + esc(e.location) : '') + '</small></li>';
       }).join('') + '</ol></details>' +
-      '<div class="acts">' + (p.status === 'created' ? '<button class="btn main" data-label="print">' + tr('طبع التيكيت') + '</button>' : '') + (active ? '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(wa) + '">' + tr('صيفط ليه التتبع') + '</a><a class="btn" href="tel:' + esc(tel) + '">' + tr('عيط ليه') + '</a>' : p.phone ? '<a class="btn wa again" target="_blank" rel="noopener" href="' + esc(talk) + '">' + tr('هضر معاه') + '</a>' : '') + AGAIN() + '</div>' +
-      '<div class="links"><a target="_blank" rel="noopener" href="' + esc(clientPage(p)) + '">' + tr('صفحة الكليان') + '</a><button data-copy-page>' + tr('كوبي الرابط') + '</button>' + (p.status === 'created' ? '<button data-label>' + tr('التيكيت (PDF)') + '</button>' : '') + '</div></article>';
+      '<div class="acts">' + (p.status === 'created' ? '<button class="btn main" data-label="print">' + tr('طبع التيكيت') + '</button><button class="btn again" data-label="save">' + tr('حمل التيكيت') + '</button>' : '') + (active ? '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(wa) + '">' + tr('صيفط ليه التتبع') + '</a><a class="btn" href="tel:' + esc(tel) + '">' + tr('عيط ليه') + '</a>' : p.phone ? '<a class="btn wa again" target="_blank" rel="noopener" href="' + esc(talk) + '">' + tr('هضر معاه') + '</a>' : '') + AGAIN() + '</div>' +
+      '<div class="links"><a target="_blank" rel="noopener" href="' + esc(clientPage(p)) + '">' + tr('صفحة الكليان') + '</a><button data-copy-page>' + tr('كوبي الرابط') + '</button>' + '</div></article>';
   }
 
   /* ---------- Livraisons ratées ---------- */
@@ -2295,7 +2331,7 @@
   function itemsOfOrder(o) { var it = {}; it[productOf(o)] = Number(o.quantity) || 0; if (keysWith(o)) it.key = (it.key || 0) + keysWith(o); return it; }
   // Colis créé directement chez Shiplayer : d'abord son contenu écrit, sinon son prix (tarifs de la boutique). null = inconnu.
   var KIND_WORDS = [['key', /porte.?cl|key ?chain|بورت|مفاتيح/], ['belt', /ceinture|belt|حزام/], ['mug', /mug|tasse|cup|كاس|كؤوس|كيسان|موغ|موك/]];
-  var BY_PRICE = { 80: { mug: 1 }, 85: { mug: 1 }, 150: { mug: 2 }, 200: { mug: 3 }, 130: { mug: 1, key: 1 }, 129: { belt: 1 }, 149: { belt: 1 }, 249: { belt: 2 } };
+  var BY_PRICE = { 80: { mug: 1 }, 85: { mug: 1 }, 150: { mug: 2 }, 200: { mug: 3 }, 130: { mug: 1, key: 1 }, 140: { mug: 1, key: 1 }, 129: { belt: 1 }, 149: { belt: 1 }, 249: { belt: 2 } };
   function itemsOfParcel(p, price) {
     var it = {}, found = 0, guess = false, known = BY_PRICE[price];
     plain(p.contents).replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 1632; }).split(/[+,،;\n]| et | و ?(?=\d|ال|بورت|كاس|حزام)/).forEach(function (part) {
@@ -2798,7 +2834,7 @@
       var file = new Blob([await res.arrayBuffer()], { type: 'application/pdf' });
       if (b.dataset.label === 'print' && navigator.pdfViewerEnabled && !/Android|iPhone|iPad/.test(navigator.userAgent)) { printFile(file); b.disabled = false; return; }
       var a = document.createElement('a');
-      a.href = URL.createObjectURL(file); a.download = ref + '.pdf'; a.click();
+      a.href = URL.createObjectURL(file); a.download = (p ? p.order_ref + ' ' + p.city : ref).replace(/[\\/:*?"<>|]/g, '-') + '.pdf'; a.click();
       if (b.dataset.label === 'print') toast(tr('التيكيت تحملات. حلها وطبعها.'));
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
     } catch (x) { toast(x.message); }
@@ -3040,6 +3076,40 @@
     resetPack(); await loadPacks();
   });
 
+  /* ---------- Codes promo ---------- */
+  var kf = $('d-coupons').querySelector('form'), coupons = [];
+  function drawCoupons(list) {
+    coupons = list;
+    $('coupon-list').innerHTML = list.map(function (c) {
+      return '<div class="pack' + (c.active ? '' : ' offp') + '" data-id="' + c.id + '"><span><b><bdi>' + esc(c.code) + '</bdi></b><br>' + tr('ناقص') + ' ' + c.amount + ' ' + tr('درهم') + ' · ' + tr(c.pack_only ? 'غير الباك' : 'كل طلب') +
+        '<br>' + tr('تستعمل') + ': ' + c.uses + (c.active ? '' : ' · ' + tr('واقف')) + '</span>' +
+        (c.active ? '<button class="btn" data-coupon="link">' + tr('كوبي الرابط') + '</button>' : '') +
+        '<button class="btn" data-coupon="toggle">' + (c.active ? tr('وقف') : tr('شعل')) + '</button><button class="btn danger" data-coupon="del">' + tr('مسح') + '</button></div>';
+    }).join('') || '<p class="hint">' + tr('ما كاين حتى كود.') + '</p>';
+  }
+  async function openCoupons() {
+    kf.reset(); kf.querySelector('.err').textContent = ''; $('coupon-list').innerHTML = ''; $('d-coupons').showModal();
+    try { drawCoupons((await api('coupons')).coupons); } catch (x) { kf.querySelector('.err').textContent = x.message; }
+  }
+  $('coupon-list').addEventListener('click', async function (e) {
+    var b = e.target.closest('[data-coupon]'); if (!b) return;
+    var id = Number(b.closest('.pack').dataset.id), c = coupons.find(function (x) { return x.id === id; }), err = kf.querySelector('.err'), act = b.dataset.coupon;
+    err.textContent = '';
+    if (act === 'link') {
+      var url = 'https://www.shrishop.online/?code=' + encodeURIComponent(c.code);
+      try { await navigator.clipboard.writeText(url); b.textContent = tr('تكوبا'); setTimeout(function () { b.textContent = tr('كوبي الرابط'); }, 2000); } catch (x) { prompt(tr('كوبي الرابط'), url); }
+      return;
+    }
+    if (act === 'del' && !confirm(tr('واش متأكد بغيتي تمسح') + ' "' + c.code + '"' + tr('؟'))) return;
+    b.disabled = true;
+    try { drawCoupons((await (act === 'del' ? api('coupons/' + id, 'DELETE') : api('coupons/' + id, 'PATCH', { active: !c.active }))).coupons); } catch (x) { err.textContent = x.message; b.disabled = false; }
+  });
+  handleForm(kf, async function () {
+    var x = kf.elements;
+    drawCoupons((await api('coupons', 'POST', { code: x.code.value, amount: Number(x.amount.value), pack_only: x.pack_only.value === '1' })).coupons);
+    kf.reset();
+  });
+
   var wf = $('d-pass').querySelector('form');
   handleForm(wf, async function () {
     await api('change-password', 'POST', { currentPassword: wf.elements.currentPassword.value, newPassword: wf.elements.newPassword.value });
@@ -3210,6 +3280,7 @@
         $('d-stock').showModal();
       } catch (e) { toast(e.message); }
     },
+    coupons: openCoupons,
     packs: function () { resetPack(); loadPacks(); $('d-packs').showModal(); },
     file: function () { xf.querySelector('.err').textContent = ''; $('file-done').hidden = true; drawFile(); $('d-file').showModal(); },
     csv: async function () {

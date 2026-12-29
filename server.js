@@ -418,6 +418,18 @@ async function initTables() {
     }
   }
 
+  // Discount codes, managed in the admin. amount = DH off the whole order; pack_only = needs a mug with a keychain
+  await dbExec(`
+      CREATE TABLE IF NOT EXISTS coupons (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        code TEXT NOT NULL UNIQUE,
+        amount INTEGER NOT NULL,
+        pack_only INTEGER NOT NULL DEFAULT 0,
+        active INTEGER NOT NULL DEFAULT 1,
+        uses INTEGER NOT NULL DEFAULT 0
+      );
+  `);
+
   await initAdminPassword();
 
   // Pre-populate default packs only when the table is empty, so admin edits survive restarts
@@ -554,6 +566,25 @@ app.get('/api/packs', async (req, res) => {
   }
 });
 
+// Same code whatever the case, the spaces or the kind of digits typed. '' = cannot be a code
+function couponCode(v) {
+  const code = String(v ?? '').replace(/\s+/g, '').replace(/[٠-٩]/g, c => c.charCodeAt(0) - 1632).toUpperCase();
+  return /^[\p{L}\p{N}_-]{3,20}$/u.test(code) ? code : '';
+}
+const findCoupon = async v => { const code = couponCode(v); return code ? dbGet('SELECT * FROM coupons WHERE code = ? AND active = 1', [code]) : null; };
+
+app.get('/api/coupon/:code', async (req, res) => {
+  try {
+    const found = await findCoupon(req.params.code);
+    res.set('Cache-Control', 'no-store');
+    if (!found) return res.status(404).json({ success: false, message: 'هاد الكود ما خدامش.' });
+    res.json({ success: true, coupon: { code: found.code, amount: Number(found.amount), pack_only: Boolean(found.pack_only) } });
+  } catch (error) {
+    console.error('Error reading coupon:', error);
+    res.status(500).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
+  }
+});
+
 // Submit a new order
 app.post('/api/orders', async (req, res) => {
   try {
@@ -574,6 +605,7 @@ app.post('/api/orders', async (req, res) => {
 
     let price = 0;
     let orderNotes = '';
+    let coupon = null;
     const keysOnly = req.body.productType === 'custom_keychain'; // keychains without a mug
     const isCustom = keysOnly || req.body.productType === 'custom_mug';
     if (isCustom) {
@@ -595,11 +627,19 @@ app.post('/api/orders', async (req, res) => {
         return res.status(400).json({ success: false, message: 'عدد البورت كلي غير صالح.' });
       }
       price = keysOnly ? keychainAlone(keychainCount) : mugsTotal(requestedQuantity) + keychainTotal(keychainCount, requestedQuantity);
+      if (req.body.coupon) {
+        coupon = await findCoupon(req.body.coupon);
+        // Stopped while the page was open: the customer must see the real price before ordering
+        if (!coupon || (coupon.pack_only && (keysOnly || !keychainCount))) {
+          return res.status(409).json({ success: false, coupon: false, message: 'هاد الكود ما خدامش.' });
+        }
+        price -= Number(coupon.amount);
+      }
       const keychainText = counts.filter(([, n]) => n).map(([k, n]) => `${KEYCHAINS[k]} × ${n}`).join('، ');
 
       orderQty = keysOnly ? keychainCount : requestedQuantity;
       orderNotes = `${PRODUCTS[keysOnly ? 'key' : 'mug'].tag}\n${JSON.stringify({
-        instructions: [keychainText && `بورت كلي: ${keychainText}`, instructions].filter(Boolean).join('\n')
+        instructions: [keychainText && `بورت كلي: ${keychainText}`, coupon && `كود: ${coupon.code} (ناقص ${coupon.amount} درهم)`, instructions].filter(Boolean).join('\n')
       })}`;
     }
 
@@ -631,6 +671,8 @@ app.post('/api/orders', async (req, res) => {
       INSERT INTO orders (name, phone, city, quantity, address, price, status, notes)
       VALUES (?, ?, ?, ?, ?, ?, 'جديد', ?)
     `, [clientName, clientPhone, clientCity, orderQty, clientAddress, price, orderNotes]);
+    // The order is already saved: a failed count must not show the customer an error
+    if (coupon) await dbRun('UPDATE coupons SET uses = uses + 1 WHERE id = ?', [coupon.id]).catch(error => console.error('Coupon count failed:', error.message));
     // Auto decrement stock
     const stockRow = await dbGet('SELECT * FROM stock WHERE id = 1');
     if (!isBelt && !isCustom && stockRow && stockRow.auto_decrement) {
@@ -1090,12 +1132,12 @@ app.get('/api/admin/costs', authenticateAdmin, async (req, res) => {
 
 // Everything the shop needs to start again, for the file the merchant keeps. No password, key or device in it.
 async function makeBackup() {
-    const [orders, packs, stock, options, delivery, units, expenses, offline, sources, tracking, money] = await Promise.all([
+    const [orders, packs, stock, options, delivery, units, expenses, offline, sources, coupons, tracking, money] = await Promise.all([
       dbQuery('SELECT * FROM orders ORDER BY id DESC'), dbQuery('SELECT * FROM packs'), dbQuery('SELECT * FROM stock'),
       dbQuery('SELECT * FROM order_parcel_options'), dbQuery('SELECT * FROM order_delivery'),
-      readUnits(), readExpenses(), readOffline(), readSources(), readCopy('tracking'), readCopy('money')
+      readUnits(), readExpenses(), readOffline(), readSources(), readCoupons(), readCopy('tracking'), readCopy('money')
     ]);
-    return { made_at: new Date().toISOString(), orders, packs, stock, order_parcel_options: options, order_delivery: delivery, units, expenses, offline, sources, tracking, money };
+    return { made_at: new Date().toISOString(), orders, packs, stock, order_parcel_options: options, order_delivery: delivery, units, expenses, offline, sources, coupons, tracking, money };
 }
 
 const readSetting = async key => { const row = await dbGet('SELECT value FROM settings WHERE key = ?', [key]); return row ? row.value : ''; };
@@ -1228,6 +1270,39 @@ app.delete('/api/admin/offline/:id', authenticateAdmin, async (req, res) => {
   try {
     await dbRun('DELETE FROM offline_sales WHERE id = ?', [Number(req.params.id)]);
     res.json({ success: true, offline: await readOffline() });
+  } catch (error) { costsFailed(res, error); }
+});
+
+async function readCoupons() {
+  const rows = await dbQuery('SELECT * FROM coupons ORDER BY id DESC');
+  return rows.map(c => ({ id: Number(c.id), code: c.code, amount: Number(c.amount), pack_only: Boolean(c.pack_only), active: Boolean(c.active), uses: Number(c.uses) }));
+}
+app.get('/api/admin/coupons', authenticateAdmin, async (req, res) => {
+  try { res.json({ success: true, coupons: await readCoupons() }); } catch (error) { costsFailed(res, error); }
+});
+app.post('/api/admin/coupons', authenticateAdmin, async (req, res) => {
+  const { code, amount, pack_only } = req.body || {}, clean = couponCode(code);
+  if (!clean) return res.status(400).json({ success: false, message: 'الكود خاصو بين 3 و20 حرف ولا رقم.' });
+  // The cheapest order is 80 DH
+  if (!Number.isInteger(amount) || amount < 1 || amount > 70) return res.status(400).json({ success: false, message: 'النقص خاصو يكون بين 1 و70 درهم.' });
+  try {
+    if (await dbGet('SELECT id FROM coupons WHERE code = ?', [clean])) return res.status(409).json({ success: false, message: 'هاد الكود كاين من قبل.' });
+    await dbRun('INSERT INTO coupons (code, amount, pack_only) VALUES (?, ?, ?)', [clean, amount, pack_only === true ? 1 : 0]);
+    res.json({ success: true, coupons: await readCoupons() });
+  } catch (error) { costsFailed(res, error); }
+});
+app.patch('/api/admin/coupons/:id', authenticateAdmin, async (req, res) => {
+  if (!/^\d{1,9}$/.test(req.params.id)) return res.status(404).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
+  try {
+    await dbRun('UPDATE coupons SET active = ? WHERE id = ?', [req.body && req.body.active === true ? 1 : 0, Number(req.params.id)]);
+    res.json({ success: true, coupons: await readCoupons() });
+  } catch (error) { costsFailed(res, error); }
+});
+app.delete('/api/admin/coupons/:id', authenticateAdmin, async (req, res) => {
+  if (!/^\d{1,9}$/.test(req.params.id)) return res.status(404).json({ success: false, message: 'وقع مشكل. عاود جرب.' });
+  try {
+    await dbRun('DELETE FROM coupons WHERE id = ?', [Number(req.params.id)]);
+    res.json({ success: true, coupons: await readCoupons() });
   } catch (error) { costsFailed(res, error); }
 });
 
