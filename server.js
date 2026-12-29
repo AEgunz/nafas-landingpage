@@ -573,6 +573,17 @@ function couponCode(v) {
 }
 const findCoupon = async v => { const code = couponCode(v); return code ? dbGet('SELECT * FROM coupons WHERE code = ? AND active = 1', [code]) : null; };
 
+// Tells the page whether to show the code box, never which codes exist
+app.get('/api/coupon', async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, any: Boolean(await dbGet('SELECT id FROM coupons WHERE active = 1 LIMIT 1')) });
+  } catch (error) {
+    console.error('Error reading coupons:', error);
+    res.status(500).json({ success: false, any: false });
+  }
+});
+
 app.get('/api/coupon/:code', async (req, res) => {
   try {
     const found = await findCoupon(req.params.code);

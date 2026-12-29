@@ -199,14 +199,14 @@
     label.f input:focus { outline: none; border-color: var(--blue); }
     label.f input::placeholder { color: #6B8096; }
     label.f input[aria-invalid="true"] { border-color: #C32222; }
-    details.code { min-width: 0; padding: 0; border: 0; }
-    .code summary { display: block; width: fit-content; margin: 0 auto; padding: 8px 12px; font: 600 16px/1.5 var(--body, inherit); color: var(--blue); cursor: pointer; list-style: none; }
-    .code summary::-webkit-details-marker, .code summary::after { display: none; }
-    .code div { display: flex; gap: 8px; margin-top: 6px; }
+    .code { min-width: 0; padding: 16px 14px; border: 3px dashed var(--sun); border-radius: 18px; background: var(--sun-pale); scroll-margin: 120px; }
+    .code label { display: block; text-align: center; font: 800 20px/1.4 var(--display); }
+    .code div { display: flex; gap: 8px; margin-top: 8px; }
     .code input { flex: 1 1 0; width: 0; min-width: 0; height: 50px; padding: 0 16px; border: 2px solid var(--line); border-radius: 14px; background: #fff; text-transform: uppercase; }
     .code input:focus { outline: none; border-color: var(--blue); }
-    .code button { padding: 0 20px; border: 2px solid var(--line); border-radius: 14px; background: #fff; font-weight: 700; color: var(--blue); cursor: pointer; }
+    .code button { padding: 0 22px; border: 0; border-radius: 14px; background: var(--ink); font-weight: 700; color: #fff; cursor: pointer; }
     .code p { margin-top: 8px; text-align: center; font-weight: 600; font-size: 15px; color: #B01919; }
+    .code input::placeholder { text-transform: none; color: #6B8096; }
     .code p.ok { color: var(--wa); } .code p:empty { display: none; }
     .err { color: #B01919; font-weight: 600; font-size: 15px; }
     .err:empty { display: none; }
@@ -507,11 +507,11 @@
             <input id="address" autocomplete="street-address" placeholder="الحي، الزنقة، رقم الدار" data-fr-placeholder="Quartier, rue, numéro"></label>
         </div>
 
-        <details class="code" id="code-box">
-          <summary data-fr="Vous avez un code promo ?">عندك كود ديال التخفيض؟</summary>
-          <div><input id="code" dir="ltr" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="الكود" data-fr-label="Code promo"><button type="button" id="code-ok" data-fr="Appliquer">طبق</button></div>
+        <div class="code" id="code-box" hidden>
+          <label for="code" data-fr="Vous avez un code promo ?">عندك كود ديال التخفيض؟</label>
+          <div><input id="code" dir="ltr" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="كتب الكود هنا" data-fr-placeholder="Votre code"><button type="button" id="code-ok" data-fr="Appliquer">طبق</button></div>
           <p id="code-msg" role="status"></p>
-        </details>
+        </div>
         <p class="err" id="err" role="alert"></p>
         <p class="ship"><svg aria-hidden="true"><use href="#truck"/></svg><span data-fr="Livraison partout au Maroc">التوصيل لجميع المدن</span><b data-fr="Gratuite">بالمجان</b></p>
         <button class="btn" id="submit" type="submit"></button>
@@ -553,6 +553,13 @@
   <a class="btn" href="#order" data-fr="Commander · 80 DH">طلب دابا · 80 درهم</a>
   <a class="btn wa wa-link" target="_blank" rel="noopener" href="https://wa.me/212693360625" aria-label="WhatsApp"><svg aria-hidden="true"><use href="#wa"/></svg></a>
 </div>
+
+<dialog id="ask" aria-labelledby="ask-title">
+  <h2 id="ask-title" data-fr="Vous avez un code promo ?">عندك كود ديال التخفيض؟</h2>
+  <p data-fr="Écrivez-le avant de confirmer, le prix baisse tout de suite.">كتبو قبل ما تأكد الطلب، والثمن كينقص ليك.</p>
+  <button type="button" class="btn" id="ask-no" style="width:100%" data-fr="Non, confirmer la commande">لا، أكد الطلب</button>
+  <button type="button" class="btn gros" id="ask-yes" style="width:100%;margin-top:10px" data-fr="Oui, j'ai un code">إيه، عندي كود</button>
+</dialog>
 
 <dialog id="done" aria-labelledby="done-title">
   <svg class="big" id="done-mug" viewBox="0 0 130 112" aria-hidden="true"><use href="#mug"/></svg>
@@ -608,7 +615,7 @@
   };
   var $ = function (id) { return document.getElementById(id); };
   var all = function (s) { return [].slice.call(document.querySelectorAll(s)); };
-  var lang, qty = 1, keys = { heart: 0, round: 0 }, busy = false, lastOrder = null, errorKey = null, coupon = null, codeState = '';
+  var lang, qty = 1, keys = { heart: 0, round: 0 }, busy = false, lastOrder = null, errorKey = null, coupon = null, codeState = '', asked = false;
 
   // Mêmes prix que server.js (/api/orders)
   function price(n) { var p = fullPrice(n); return p && couponWorks() ? p - coupon.amount : p; }
@@ -731,6 +738,9 @@
   $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); checkCode(); } });
   $('code').addEventListener('input', function () { if (coupon || codeState) { coupon = null; codeState = ''; drawQty(); } });
 
+  $('ask-no').addEventListener('click', function () { asked = true; $('ask').close(); $('form').requestSubmit(); });
+  $('ask-yes').addEventListener('click', function () { asked = true; $('ask').close(); $('code-box').scrollIntoView({ block: 'center' }); $('code').focus({ preventScroll: true }); });
+
   /* ---------- Diaporama ---------- */
   (function () {
     var box = $('slides'), slides = all('.slide'), offers = all('.offers button'), now = 0, timer, x0 = null;
@@ -781,6 +791,8 @@
     }
     if (!o.total) { showError('keyPick'); $('key-title').scrollIntoView({ block: 'center' }); return; }
     showError(null);
+    // Une seule fois, juste avant d'envoyer : le client a peut-être oublié son code
+    if (!asked && !$('code-box').hidden && !$('code').value.trim()) { $('ask').showModal(); return; }
     busy = true; $('submit').disabled = true; drawQty();
     try {
       var res = await fetch('/api/orders', {
@@ -789,7 +801,7 @@
         body: JSON.stringify({ productType: o.quantity ? 'custom_mug' : 'custom_keychain', name: o.name, phone: o.phone, city: o.city, address: o.address, quantity: o.quantity, keychains: o.keys, coupon: o.coupon })
       });
       var data = await res.json();
-      if (data.coupon === false) { coupon = null; codeState = 'codeBad'; $('code-box').open = true; showError('codeGone'); return; }
+      if (data.coupon === false) { coupon = null; codeState = 'codeBad'; $('code-box').hidden = false; showError('codeGone'); return; }
       if (!res.ok) throw new Error('HTTP ' + res.status);
       o.id = data.orderId;
       lastOrder = o;
@@ -797,7 +809,7 @@
       fbq('track', 'Lead');
       fillDone();
       $('done').showModal();
-      $('form').reset(); qty = 1; keys = { heart: 0, round: 0 }; coupon = null; codeState = '';
+      $('form').reset(); qty = 1; keys = { heart: 0, round: 0 }; coupon = null; codeState = ''; asked = false;
     } catch (err) {
       console.error('Order failed:', err);
       showError('fail');
@@ -840,7 +852,9 @@
   setLang(window.pageLang);
   // Lien avec le code dedans : shrishop.online/?code=...
   var linkCode = new URLSearchParams(location.search).get('code');
-  if (linkCode) { $('code').value = linkCode.slice(0, 24); $('code-box').open = true; checkCode(); }
+  if (linkCode) { $('code').value = linkCode.slice(0, 24); $('code-box').hidden = false; checkCode(); }
+  // La case ne s'affiche que s'il existe au moins un code en service
+  fetch('/api/coupon').then(function (r) { return r.json(); }).then(function (d) { if (d.any) $('code-box').hidden = false; }).catch(function () {});
 })();
 </script>
 <script src="/assets/recent-orders-2.js" defer></script>
