@@ -190,7 +190,7 @@ async function tracking(fresh) {
       contents: s.contents || '', kind: s.kind || 'delivery',
       cod: s.cod_amount_mad, fee: s.total_price_mad, created_at: utc(s.created_at),
       updated_at: utc(s.events.reduce((m, e) => e.at > m ? e.at : m, s.created_at)),
-      needs_action: reasons.get(s.shiplayer_ref) || '', events,
+      needs_action: reasons.get(s.shiplayer_ref) || '', events, cancellable: Boolean(s.cancellable),
       claim: open.has(s.shiplayer_ref) ? { unread: Boolean(open.get(s.shiplayer_ref).unread) } : null,
       url: `${BASE}/t/${encodeURIComponent(s.shiplayer_ref)}`
     };
@@ -358,4 +358,11 @@ async function label(ref) {
   return Buffer.from(await res.arrayBuffer());
 }
 
-module.exports = { enabled: Boolean(KEY), city, create, fileRow, remove, tracking, follow, label, claim, claimPhoto, claimMoney, decide, money, requestPayout };
+// Annule un colis avant le ramassage, chez le transporteur puis chez Shiplayer. Après, ils refusent et rien ne change.
+async function cancel(ref) {
+  const res = await call(`/shipments/${encodeURIComponent(ref)}/cancel`, 'POST');
+  cache = null;
+  if (!res.ok) throw new Error(explain(res));
+}
+
+module.exports = { enabled: Boolean(KEY), city, create, fileRow, remove, tracking, follow, cancel, label, claim, claimPhoto, claimMoney, decide, money, requestPayout };

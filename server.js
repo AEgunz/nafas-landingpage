@@ -980,6 +980,28 @@ app.get('/api/admin/tracking', authenticateAdmin, async (req, res) => {
   }
 });
 
+// Cancels a parcel that has not been picked up yet, and the order it came from
+app.post('/api/admin/shipments/:ref/cancel', authenticateAdmin, async (req, res) => {
+  const ref = req.params.ref;
+  if (!shiplayer.enabled || !/^SHP[A-Z0-9]{1,40}$/.test(ref)) return res.status(404).json({ success: false, message: 'الطرد ما كاينش.' });
+  try {
+    const { parcels } = await shiplayer.tracking(true), parcel = parcels.find(p => p.ref === ref);
+    if (!parcel) return res.status(404).json({ success: false, message: 'الطرد ما كاينش.' });
+    if (!parcel.cancellable) return res.status(409).json({ success: false, message: 'هاد الطرد ما بقاش يمكن يتلغى. عاود شوفو.' });
+    await shiplayer.cancel(ref);
+    // Another live parcel of the same order (a corrected one) keeps the order going
+    if (parcel.order_id && !parcels.some(p => p.ref !== ref && p.order_id === parcel.order_id && p.status !== 'cancelled')) {
+      try {
+        await dbRun("UPDATE orders SET status = 'ملغى', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status IN (?, ?)", [parcel.order_id, CONFIRMED, 'تم الشحن']);
+      } catch (error) { console.error('Parcel cancelled, order not updated:', error.message); }
+    }
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Shiplayer cancel failed:', error.message);
+    res.status(502).json({ success: false, message: error.message });
+  }
+});
+
 // The customer has the parcel and the carrier never said so, or the merchant takes it back
 app.put('/api/admin/shipments/:ref/received', authenticateAdmin, async (req, res) => {
   const ref = req.params.ref, received = req.body && req.body.received;

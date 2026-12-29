@@ -650,7 +650,7 @@
 </dialog>
 
 <dialog id="d-report">
-  <h2><span data-about="parcel">شكاية على الطرد</span><span data-about="money">شكاية على الفلوس المعطلة</span><span data-about="payout">مطالبة بالفلوس اللي باقيين</span></h2>
+  <h2><span data-about="parcel" id="report-title">شكاية على الطرد</span><span data-about="money">شكاية على الفلوس المعطلة</span><span data-about="payout">مطالبة بالفلوس اللي باقيين</span></h2>
   <form>
     <div class="claim" role="group" aria-labelledby="report-lang">
       <span id="report-lang"><span data-about="parcel money">لغة الشكاية:</span><span data-about="payout">لغة الطلب:</span></span>
@@ -659,6 +659,8 @@
       <button type="button" class="btn" data-report-lang="en" lang="en">English</button>
     </div>
     <label data-about="parcel">شنو المشكل؟ <select name="why" required></select></label>
+    <label id="later" hidden>نهار التوصيل الجديد <input name="later_on" type="date"></label>
+    <p class="hint" id="report-taken" hidden>عندك شكاية محلولة على هاد الطرد، وShiplayer كيقبل غير وحدة. كوبي الرسالة وصيفطها ليهم فيها.</p>
     <label>الرسالة <textarea name="text" rows="11" minlength="10" maxlength="4000" required></textarea><span class="hint">تقدر تبدل فيها قبل ما تصيفطها. كتمشي ديريكت لـ Shiplayer.</span></label>
     <div id="shots" data-about="parcel">
       <div id="shot-list"></div>
@@ -666,7 +668,7 @@
       <span class="hint">حتى لـ 5 ديال التصاور. كيمشيو مع الشكاية كبروف.</span>
     </div>
     <p class="err" role="alert"></p>
-    <div class="foot"><button class="btn main"><span data-about="parcel money">صيفط الشكاية</span><span data-about="payout">صيفط الطلب</span></button><button type="button" class="btn" data-close>رجع</button></div>
+    <div class="foot"><button class="btn main"><span data-about="parcel money">صيفط الشكاية</span><span data-about="payout">صيفط الطلب</span></button><button type="button" class="btn" id="report-copy">كوبي الرسالة</button><button type="button" class="btn" data-close>رجع</button></div>
   </form>
 </dialog>
 
@@ -681,6 +683,13 @@
     <p class="err" role="alert"></p>
     <div class="foot"><button class="btn main">صيفط القرار</button><button type="button" class="btn" data-close>رجع</button></div>
   </form>
+</dialog>
+
+<dialog id="d-cancel">
+  <h2></h2>
+  <p id="cancel-info"></p>
+  <p class="err" role="alert"></p>
+  <div class="foot"><button type="button" class="btn main" data-close>لا، خليه</button><button type="button" class="btn danger" id="cancel-yes"></button></div>
 </dialog>
 
 <dialog id="d-pass">
@@ -1214,6 +1223,25 @@
     "الليفرور ما جاش ياخدو": "The driver did not pick it up",
     "بغيت نعرف فين وصل": "I want to know where it is",
     "الكليان كيقول ما عيط ليه حد": "The customer says nobody called",
+    "إلغاء الطلب": "Cancel order",
+    "لا، خليه": "No, keep it",
+    "إيه، لغيه": "Yes, cancel it",
+    "إيه، رجعوه ليا": "Yes, send it back to me",
+    "إيه، وجد الرسالة": "Yes, prepare the message",
+    "واش بغيتي تلغي الطلب ديال": "Cancel the order of",
+    "الطرد غيتلغى عند شركة التوصيل وما غيخرجش للكليان. ما يمكنش ترجعو من بعد.": "The parcel will be cancelled with the carrier and will not go to the customer. This cannot be undone.",
+    "الليفرور خدا الطرد وما قدرش يوصلو. نقدرو نقولو لشركة التوصيل ترجعو ليك.": "The courier has the parcel and could not deliver it. We can tell the carrier to bring it back to you.",
+    "هاد الطرد ما بقاش يمكن يتلغى نيشان. نوجدو ليك رسالة لـ Shiplayer باش يوقفوه ويرجعوه ليك، وتشوفها قبل ما تتصيفط.": "This parcel can no longer be cancelled directly. We can prepare a message asking Shiplayer to stop it and send it back. You read it before it is sent.",
+    "تأجيل التوصيل": "Postpone delivery",
+    "نهار التوصيل الجديد": "New delivery day",
+    "الليفرور دار مع الكليان نهار آخر": "The driver agreed another day with the customer",
+    "الكليان بغا يأجل التوصيل": "The customer wants to postpone",
+    "كوبي الرسالة": "Copy message",
+    "ما تكوباتش. الرسالة معلمة، كوبيها بيدك.": "Not copied. The message is selected, copy it yourself.",
+    "عندك شكاية محلولة على هاد الطرد، وShiplayer كيقبل غير وحدة. كوبي الرسالة وصيفطها ليهم فيها.": "You already have an open complaint about this parcel, and Shiplayer accepts only one. Copy the message and send it to them there.",
+    "الطلب تلغى.": "Order cancelled.",
+    "هاد الطرد ما بقاش يمكن يتلغى. عاود شوفو.": "This parcel can no longer be cancelled. Check it again.",
+    "بغيت نلغيه ويرجع ليا": "I want to cancel it and get it back",
     "نتا اللي أكدتي. عند شركة التوصيل باقي:": "You confirmed it. The carrier still says:",
     "أكد بلي وصل للكليان": "Confirm the customer got it",
     "واش متأكد بلي الطرد وصل لـ": "Are you sure the parcel reached",
@@ -1620,26 +1648,28 @@
     ar: {
       hello: 'السلام عليكم،', thanks: 'شكرا،', parcel: 'الطرد {ref} ({order}) مع {carrier} إلى {city}',
       late: ' متأخر: عدد الأيام {n}، منذ {date}.', out: ' خرج للتوصيل يوم {date} (قبل {n} ساعة) ولم يصل بعد.', problem: ' فيه مشكل.', last: 'آخر حالة: {status} ({date}).', reason: 'السبب المذكور: ',
-      ask: 'المرجو التواصل مع شركة التوصيل وإخباري بما وقع ومتى سيتم الحل.',
+      ask: 'المرجو التواصل مع شركة التوصيل وإخباري بما وقع ومتى سيتم الحل.', confirm: 'المرجو إبلاغ شركة التوصيل بهذا وتأكيد ذلك لي.',
       goods: 'محتوى الطرد: {what}. ثمنه: {price} درهم.', pay: 'تكسرت السلعة أثناء التوصيل. أطلب منكم فتح شكاية لدى شركة التوصيل وتعويضي عن السلعة المكسورة، وإخباري بالجواب ومتى سيتم التعويض.', shots: 'تجدون صور السلعة المكسورة مع هذه الشكاية.',
       st: { created: 'لم تأخذه شركة التوصيل بعد', picked_up: 'تم أخذه', carrier_received: 'وصل إلى شركة التوصيل', in_transit: 'في الطريق', at_handoff: 'ينتقل إلى شركة أخرى', out_for_delivery: 'خرج للتوصيل', attempt_failed: 'فشلت محاولة التوصيل', returning: 'في طريق الرجوع', lost: 'ضائع', delivered: 'تم التوصيل', returned: 'تم الإرجاع', cancelled: 'ملغى' },
-      why: { pickup: ' لم تأخذه شركة التوصيل بعد.', where: ': أريد معرفة مكانه الآن ومتى سيصل إلى الزبون.', nocall: ': الزبون يقول إن الموزع لم يتصل به.', missing: ' مسجل عندكم أنه وصل، لكن الزبون يقول إنه لم يتوصل به.', broken: ' وصل إلى الزبون مكسورا.', price: ': الموزع طلب من الزبون مبلغا مختلفا عن المبلغ المحدد.', noreturn: ' مسجل عندكم أنه رجع، لكنني لم أتوصل به.', backbroken: ' رجع إلي مكسورا.', other: ':' }
+      why: { pickup: ' لم تأخذه شركة التوصيل بعد.', where: ': أريد معرفة مكانه الآن ومتى سيصل إلى الزبون.', nocall: ': الزبون يقول إن الموزع لم يتصل به.', missing: ' مسجل عندكم أنه وصل، لكن الزبون يقول إنه لم يتوصل به.', broken: ' وصل إلى الزبون مكسورا.', price: ': الموزع طلب من الزبون مبلغا مختلفا عن المبلغ المحدد.', agreed: ' لم يتم تسليمه بعد. الموزع تحدث مع الزبون واتفقا على التوصيل يوم {day}. المرجو التأكد من توصيله في هذا اليوم وعدم إرجاع الطرد.', later: ': الزبون يطلب تأجيل التوصيل إلى يوم {day}. المرجو توصيله في هذا اليوم وعدم إرجاع الطرد.', cancel: ': أريد إلغاءه. المرجو إيقافه وإرجاعه إلي دون تسليمه إلى الزبون.', noreturn: ' مسجل عندكم أنه رجع، لكنني لم أتوصل به.', backbroken: ' رجع إلي مكسورا.', other: ':' }
     },
     fr: {
       hello: 'Bonjour,', thanks: 'Merci,', parcel: 'Le colis {ref} ({order}) avec {carrier} pour {city}',
       late: ' est en retard : {n} jours depuis le {date}.', out: ' est sorti pour livraison le {date} (il y a {n} heures) et n\'est toujours pas livré.', problem: ' a un problème.', last: 'Dernier statut : {status} ({date}).', reason: 'Motif indiqué : ',
       goods: 'Contenu du colis : {what}. Prix : {price} DH.', pay: 'La marchandise a été cassée pendant la livraison. Je vous demande d\'ouvrir une réclamation auprès du transporteur et de m\'indemniser pour la marchandise cassée. Merci de me donner la réponse et la date de l\'indemnisation.', shots: 'Les photos de la marchandise cassée sont jointes à cette réclamation.',
+      confirm: 'Merci de prévenir le transporteur et de me le confirmer.',
       ask: 'Pouvez-vous contacter le transporteur et me dire ce qui se passe et quand ce sera réglé ?',
       st: { created: 'pas encore ramassé', picked_up: 'ramassé', carrier_received: 'reçu par le transporteur', in_transit: 'en transit', at_handoff: 'en transfert vers un autre transporteur', out_for_delivery: 'en cours de livraison', attempt_failed: 'tentative de livraison échouée', returning: 'en retour', lost: 'perdu', delivered: 'livré', returned: 'retourné', cancelled: 'annulé' },
-      why: { pickup: ' n\'a pas encore été ramassé.', where: ' : je voudrais savoir où il se trouve et quand il sera livré au client.', nocall: ' : le client dit que le livreur ne l\'a pas appelé.', missing: ' est indiqué livré, mais le client dit ne pas l\'avoir reçu.', broken: ' est arrivé cassé chez le client.', price: ' : le livreur a demandé au client un montant différent du montant prévu.', noreturn: ' est indiqué retourné, mais je ne l\'ai pas reçu.', backbroken: ' m\'a été retourné cassé.', other: ' :' }
+      why: { pickup: ' n\'a pas encore été ramassé.', where: ' : je voudrais savoir où il se trouve et quand il sera livré au client.', nocall: ' : le client dit que le livreur ne l\'a pas appelé.', missing: ' est indiqué livré, mais le client dit ne pas l\'avoir reçu.', broken: ' est arrivé cassé chez le client.', price: ' : le livreur a demandé au client un montant différent du montant prévu.', agreed: ' n\'a pas encore été livré. Le livreur a parlé avec le client et ils se sont mis d\'accord pour une livraison le {day}. Merci de vous assurer qu\'il sera livré ce jour-là et de ne pas retourner le colis.', later: ' : le client demande de reporter la livraison au {day}. Merci de le livrer ce jour-là et de ne pas retourner le colis.', cancel: ' : je veux l\'annuler. Merci de l\'arrêter et de me le retourner, sans le livrer au client.', noreturn: ' est indiqué retourné, mais je ne l\'ai pas reçu.', backbroken: ' m\'a été retourné cassé.', other: ' :' }
     },
     en: {
       hello: 'Hello,', thanks: 'Thank you,', parcel: 'Parcel {ref} ({order}) with {carrier} to {city}',
       late: ' is late: {n} days since {date}.', out: ' went out for delivery on {date} ({n} hours ago) and is still not delivered.', problem: ' has a problem.', last: 'Last status: {status} ({date}).', reason: 'Reason given: ',
       goods: 'Parcel contents: {what}. Price: {price} MAD.', pay: 'The goods were broken during delivery. Please open a claim with the carrier and compensate me for the broken goods. Let me know the answer and when the compensation will be paid.', shots: 'Photos of the broken goods are attached to this complaint.',
+      confirm: 'Please tell the carrier and confirm it to me.',
       ask: 'Could you please contact the carrier and tell me what is happening and when it will be solved?',
       st: { created: 'not picked up yet', picked_up: 'picked up', carrier_received: 'received by the carrier', in_transit: 'in transit', at_handoff: 'moving to another carrier', out_for_delivery: 'out for delivery', attempt_failed: 'delivery attempt failed', returning: 'being returned', lost: 'lost', delivered: 'delivered', returned: 'returned', cancelled: 'cancelled' },
-      why: { pickup: ' has not been picked up yet.', where: ': I would like to know where it is and when it will reach the customer.', nocall: ': the customer says the driver did not call.', missing: ' is marked delivered, but the customer says they did not receive it.', broken: ' arrived broken at the customer.', price: ': the driver asked the customer for a different amount than the one set.', noreturn: ' is marked returned, but I did not receive it.', backbroken: ' was returned to me broken.', other: ':' }
+      why: { pickup: ' has not been picked up yet.', where: ': I would like to know where it is and when it will reach the customer.', nocall: ': the customer says the driver did not call.', missing: ' is marked delivered, but the customer says they did not receive it.', broken: ' arrived broken at the customer.', price: ': the driver asked the customer for a different amount than the one set.', agreed: ' has not been delivered yet. The driver spoke with the customer and they agreed on delivery on {day}. Please make sure it is delivered on that day and do not return the parcel.', later: ': the customer asks to postpone the delivery to {day}. Please deliver it on that day and do not return the parcel.', cancel: ': I want to cancel it. Please stop it and send it back to me, without delivering it to the customer.', noreturn: ' is marked returned, but I did not receive it.', backbroken: ' was returned to me broken.', other: ':' }
     }
   };
   var rf = $('d-report').querySelector('form'), reporting = null, proposed = '';
@@ -1684,12 +1714,12 @@
   var WHY = {
     state: 'متأخر ولا فيه مشكل', pickup: 'الليفرور ما جاش ياخدو', where: 'بغيت نعرف فين وصل', nocall: 'الكليان كيقول ما عيط ليه حد',
     missing: 'مكتوب توصل والكليان ما شدوش', broken: 'وصل مهرس', price: 'الليفرور طلب ثمن آخر',
-    noreturn: 'مكتوب رجع وما وصلنيش', backbroken: 'رجع ليا مهرس', other: 'مشكل آخر (كتبو نتا)'
+    agreed: 'الليفرور دار مع الكليان نهار آخر', later: 'الكليان بغا يأجل التوصيل', cancel: 'بغيت نلغيه ويرجع ليا', noreturn: 'مكتوب رجع وما وصلنيش', backbroken: 'رجع ليا مهرس', other: 'مشكل آخر (كتبو نتا)'
   };
   // Motifs possibles selon l'étape du colis. Le premier est proposé d'office, sauf une fois livré, rendu ou annulé.
   function whysOf(p) {
     var s = p.by_hand || p.status, list = s === 'delivered' ? ['missing', 'broken', 'price'] : s === 'returned' ? ['noreturn', 'backbroken'] : s === 'cancelled' ? [] :
-      s === 'created' ? ['pickup'] : s === 'lost' ? [] : s === 'returning' ? ['broken'] : ['where', 'nocall', 'broken', 'price'];
+      s === 'created' ? ['pickup', 'later', 'cancel'] : s === 'lost' ? [] : s === 'returning' ? ['broken'] : ['where', 'nocall', 'agreed', 'later', 'broken', 'price', 'cancel'];
     return (canReport(p) ? ['state'] : []).concat(list, 'other');
   }
   function fillWhy(p) {
@@ -1703,7 +1733,7 @@
     if (!why) return '';
     var put = function (s, o) { return s.replace(/\{(\w+)\}/g, function (m, k) { return o[k]; }); };
     var out = [r.hello, '', put(r.parcel, { ref: p.ref, order: p.order_ref, carrier: CARRIERS[p.carrier] || p.carrier, city: p.city }) +
-      (why !== 'state' ? r.why[why] + (why === 'other' ? '\n' : '') : !late ? r.problem : put(late.days ? r.late : r.out, { n: late.days || late.hours, date: dmy(late.since) })),
+      (why !== 'state' ? put(r.why[why], { day: laterDay() }) + (why === 'other' ? '\n' : '') : !late ? r.problem : put(late.days ? r.late : r.out, { n: late.days || late.hours, date: dmy(late.since) })),
       put(r.last, { status: r.st[p.by_hand || p.status] || p.status, date: dmy(new Date(p.by_hand && p.events.length > 1 ? p.events[p.events.length - 2].at : p.updated_at)) })];
     if (p.needs_action) out.push(r.reason + p.needs_action);
     if (why === 'broken' || why === 'backbroken') {
@@ -1711,9 +1741,20 @@
       if (shots.length) out.push(r.shots);
       return out.concat(['', r.thanks, 'ShriShop']).join('\n');
     }
-    return out.concat(['', r.ask, '', r.thanks, 'ShriShop']).join('\n');
+    return out.concat(['', why === 'agreed' || why === 'later' || why === 'cancel' ? r.confirm : r.ask, '', r.thanks, 'ShriShop']).join('\n');
+  }
+  function isoDay(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function laterDay() { return rf.elements.later_on.value.split('-').reverse().join('/') || '...'; }
+  // Report et annulation : ce n'est pas une plainte, le titre et le bouton le disent
+  function dressReport() {
+    var why = reporting === MONEY || reporting === PAYOUT ? '' : rf.elements.why.value, later = why === 'later' || why === 'agreed', soft = later || why === 'cancel';
+    $('later').hidden = !later; rf.elements.later_on.required = later; rf.elements.later_on.disabled = !later;
+    $('report-title').textContent = tr(later ? 'تأجيل التوصيل' : soft ? 'إلغاء الطلب' : 'شكاية على الطرد');
+    rf.querySelector('.main [data-about="parcel money"]').textContent = tr(soft ? 'صيفط الرسالة' : 'صيفط الشكاية');
+    if (why) $('shots').hidden = soft && !shots.length;
   }
   function setReportLang(l) {
+    dressReport();
     localStorage.setItem('admin_report_lang', l);
     rf.elements.text.value = reporting === PAYOUT ? payoutText(l) : reporting === MONEY ? claimText(l) : reportText(reporting, l);
     proposed = rf.elements.text.value;
@@ -1722,6 +1763,17 @@
   }
   rf.addEventListener('click', function (e) {
     var b = e.target.closest('[data-report-lang]'); if (b) setReportLang(b.dataset.reportLang);
+  });
+  // Autre jour : le texte suit, sans perdre ce qui a été corrigé à la main
+  rf.elements.later_on.addEventListener('focus', function () { this.dataset.was = laterDay(); });
+  rf.elements.later_on.addEventListener('change', function () {
+    var t = rf.elements.text, was = this.dataset.was, now = laterDay(); this.dataset.was = now;
+    if (t.value === proposed) return setReportLang(rf.querySelector('[data-report-lang][aria-pressed="true"]').dataset.reportLang);
+    if (was) t.value = t.value.replace(was, function () { return now; });
+  });
+  $('report-copy').addEventListener('click', async function () {
+    try { await navigator.clipboard.writeText(rf.elements.text.value); toast(tr('تكوبا')); $('d-report').close(); }
+    catch (x) { rf.elements.text.focus(); rf.elements.text.select(); rf.querySelector('.err').textContent = tr('ما تكوباتش. الرسالة معلمة، كوبيها بيدك.'); }
   });
   rf.elements.why.addEventListener('change', function () {
     setReportLang(rf.querySelector('[data-report-lang][aria-pressed="true"]').dataset.reportLang); rf.querySelector('.err').textContent = '';
@@ -1786,6 +1838,8 @@
     var parcel = what !== MONEY && what !== PAYOUT;
     reporting = what; clearShots(); lockReport(false); if (parcel) fillWhy(what);
     if (why) rf.elements.why.value = why;
+    var d = new Date(), taken = Boolean(parcel && what.claim); rf.elements.later_on.min = isoDay(d); d.setDate(d.getDate() + 1); rf.elements.later_on.value = isoDay(d); rf.elements.later_on.dataset.was = laterDay();
+    $('report-taken').hidden = !taken; rf.querySelector('.main').hidden = rf.querySelector('.main').disabled = taken;
     $('d-report').querySelectorAll('[data-about]').forEach(function (s) { s.hidden = !s.dataset.about.split(' ').includes(what === MONEY ? 'money' : what === PAYOUT ? 'payout' : 'parcel'); });
     rf.querySelector('.err').textContent = '';
     setReportLang(REPORT[localStorage.getItem('admin_report_lang')] ? localStorage.getItem('admin_report_lang') : 'fr');
@@ -2109,7 +2163,8 @@
       '<details' + (openSteps[p.ref] ? ' open' : '') + '><summary>' + tr('المراحل ديالو') + '</summary><ol class="steps">' + p.events.slice().reverse().map(function (e) {
         return '<li>' + tr(step(e.status).t) + '<small>' + when(e.at) + (e.location ? tr('،') + ' ' + esc(e.location) : '') + '</small></li>';
       }).join('') + '</ol></details>' +
-      '<div class="acts">' + (p.status === 'created' ? '<button class="btn main" data-label="print">' + tr('طبع التيكيت') + '</button><button class="btn again" data-label="save">' + tr('حمل التيكيت') + '</button>' : '') + (ROAD.indexOf(p.status) > -1 ? '<button class="btn again" data-got="yes">✓ ' + tr('أكد بلي وصل للكليان') + '</button>' : '') + (active ? '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(wa) + '">' + tr('صيفط ليه التتبع') + '</a><a class="btn" href="tel:' + esc(tel) + '">' + tr('عيط ليه') + '</a>' : p.phone ? '<a class="btn wa again" target="_blank" rel="noopener" href="' + esc(talk) + '">' + tr('هضر معاه') + '</a>' : '') + AGAIN() + '</div>' +
+      '<div class="acts">' + (p.status === 'created' ? '<button class="btn main" data-label="print">' + tr('طبع التيكيت') + '</button><button class="btn again" data-label="save">' + tr('حمل التيكيت') + '</button>' : '') + (ROAD.indexOf(p.status) > -1 ? '<button class="btn again" data-got="yes">✓ ' + tr('أكد بلي وصل للكليان') + '</button>' : '') + (active ? '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(wa) + '">' + tr('صيفط ليه التتبع') + '</a><a class="btn" href="tel:' + esc(tel) + '">' + tr('عيط ليه') + '</a>' : p.phone ? '<a class="btn wa again" target="_blank" rel="noopener" href="' + esc(talk) + '">' + tr('هضر معاه') + '</a>' : '') + AGAIN() +
+      (p.status === 'created' || ROAD.indexOf(p.status) > -1 ? '<button class="btn again" data-later>' + tr('تأجيل التوصيل') + '</button><button class="btn again danger" data-cancel>' + tr('إلغاء الطلب') + '</button>' : '') + '</div>' +
       '<div class="links"><a target="_blank" rel="noopener" href="' + esc(clientPage(p)) + '">' + tr('صفحة الكليان') + '</a><button data-copy-page>' + tr('كوبي الرابط') + '</button>' + '</div></article>';
   }
 
@@ -2848,6 +2903,49 @@
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
     } catch (x) { toast(x.message); }
     b.disabled = false;
+  });
+
+  // Annuler : toujours une question d'abord. Avant le ramassage, Shiplayer annule ; après, on ne peut que leur demander le retour.
+  var cancelling = null;
+  $('t-list').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cancel]'); if (!b) return;
+    var ref = b.closest('[data-ref]').dataset.ref, p = track.parcels.find(function (x) { return x.ref === ref; });
+    var c = (track.failed || []).find(function (x) { return x.ref === ref && x.status === 'open'; });
+    var how = p.cancellable ? 'now' : c ? 'back' : 'ask';
+    cancelling = { p: p, how: how, failed: c };
+    $('d-cancel').querySelector('h2').textContent = tr('واش بغيتي تلغي الطلب ديال') + ' ' + p.name + tr('؟');
+    $('cancel-info').textContent = tr({
+      now: 'الطرد غيتلغى عند شركة التوصيل وما غيخرجش للكليان. ما يمكنش ترجعو من بعد.',
+      back: 'الليفرور خدا الطرد وما قدرش يوصلو. نقدرو نقولو لشركة التوصيل ترجعو ليك.',
+      ask: 'هاد الطرد ما بقاش يمكن يتلغى نيشان. نوجدو ليك رسالة لـ Shiplayer باش يوقفوه ويرجعوه ليك، وتشوفها قبل ما تتصيفط.'
+    }[how]);
+    $('cancel-yes').textContent = tr(how === 'now' ? 'إيه، لغيه' : how === 'back' ? 'إيه، رجعوه ليا' : 'إيه، وجد الرسالة');
+    $('cancel-yes').disabled = false;
+    $('d-cancel').querySelector('.err').textContent = '';
+    $('d-cancel').showModal();
+  });
+  // Reporter : la décision du transporteur si une tentative a échoué, sinon un message prêt pour Shiplayer
+  $('t-list').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-later]'); if (!b) return;
+    var ref = b.closest('[data-ref]').dataset.ref, p = track.parcels.find(function (x) { return x.ref === ref; });
+    var c = (track.failed || []).find(function (x) { return x.ref === ref && x.status === 'open'; });
+    var d = c && $('f-list').querySelector('[data-case="' + c.id + '"] [data-decide="reschedule"]');
+    if (d) d.click(); else openReport(p, p.status === 'created' ? 'later' : 'agreed');
+  });
+  $('cancel-yes').addEventListener('click', async function () {
+    var b = this, now = cancelling, err = $('d-cancel').querySelector('.err');
+    if (now.how === 'ask') { $('d-cancel').close(); openReport(now.p, 'cancel'); return; }
+    if (now.how === 'back') {
+      $('d-cancel').close();
+      var d = $('f-list').querySelector('[data-case="' + now.failed.id + '"] [data-decide="cancel"]'); if (d) d.click();
+      return;
+    }
+    b.disabled = true; err.textContent = '';
+    try {
+      await api('shipments/' + now.p.ref + '/cancel', 'POST', {});
+      $('d-cancel').close(); toast(tr('الطلب تلغى.'));
+      await loadTrack(); load();
+    } catch (x) { err.textContent = trError(x.message); b.disabled = false; }
   });
 
   // Le client a le colis mais le transporteur ne l'a pas déclaré : c'est le marchand qui le dit
