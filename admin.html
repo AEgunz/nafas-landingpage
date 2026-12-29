@@ -283,6 +283,9 @@
     .err { color: var(--red); font-weight: 600; }
     .err:empty { display: none; }
     .foot { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+    #d-cancel .foot { grid-template-columns: minmax(0, 1fr); margin-top: 18px; }
+    #d-report .foot { grid-template-columns: 1fr 1fr; }
+    #d-report .foot .main { grid-column: 1 / -1; }
     .pack { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
     .pack span { flex: 1; min-width: 0; }
     .pack.offp span { opacity: .5; }
