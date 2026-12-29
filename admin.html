@@ -359,7 +359,7 @@
     <h1 hidden>الطلبات</h1>
     <div class="views" id="views" hidden>
       <button data-view="home" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.500V20h-5.500v-5.500h-5V20H4z"/></svg><span>الرئيسية</span></button>
-      <button data-view="orders" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5"/></svg><span>الطلبات</span></button>
+      <button data-view="orders" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5"/></svg><span>الطلبات</span><i class="badge" id="o-news" hidden></i></button>
       <button data-view="track" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 6h11.5v10.5H2.5z"/><path d="M14 10h4l3.5 3.5v3H14z"/><circle cx="7" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/></svg><span>التتبع</span><i class="badge" id="t-news" hidden></i></button>
       <button data-view="messages" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11.5h-8.5L7 20.5v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/></svg><span>الرسائل</span><i class="badge" id="w-news" hidden></i></button>
       <button data-view="failed" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 21.5 20h-19L12 3.5Z"/><path d="M12 10v4.5M12 17.2v.1"/></svg><span>الفاشلة</span><i class="badge" id="f-news" hidden></i></button>
@@ -1419,8 +1419,11 @@
   function drawProducts() {
     var waiting = {};
     orders.forEach(function (o) { if (o.status === 'جديد') { waiting[''] = (waiting[''] || 0) + 1; waiting[productOf(o)] = (waiting[productOf(o)] || 0) + 1; } });
+    // Commandes à confirmer : sur « الطلبات », et par produit seulement dans cette page (pas dans le suivi)
+    var here = !$('v-orders').hidden;
+    $('o-news').hidden = !waiting['']; $('o-news').textContent = waiting[''] || '';
     $('products').innerHTML = PRODUCTS.map(function (p) {
-      return '<button data-product="' + p[0] + '" aria-pressed="' + (product === p[0]) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + PRODUCT_ICONS[p[0]] + '</svg><span>' + tr(p[1]) + '</span>' + badge(waiting[p[0]]) + '</button>';
+      return '<button data-product="' + p[0] + '" aria-pressed="' + (product === p[0]) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + PRODUCT_ICONS[p[0]] + '</svg><span>' + tr(p[1]) + '</span>' + badge(here && waiting[p[0]]) + '</button>';
     }).join('');
   }
   function setProduct(p) { product = p; localStorage.setItem('admin_product', p); }
@@ -1800,7 +1803,7 @@
     $('products').hidden = v !== 'orders' && v !== 'track';
     $('v-home').hidden = v !== 'home'; $('v-orders').hidden = v !== 'orders'; $('v-track').hidden = v !== 'track'; $('v-failed').hidden = v !== 'failed'; $('v-money').hidden = v !== 'money'; $('v-messages').hidden = v !== 'messages';
     document.querySelectorAll('#views button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.view === v); });
-    renderHome();
+    drawProducts(); renderHome();
   }
 
   function stamp(v) { var d = new Date(v); return '<bdi dir="ltr">' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</bdi>'; }
