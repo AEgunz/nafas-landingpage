@@ -82,6 +82,13 @@ app.get('/.well-known/assetlinks.json', (req, res) => {
   }]);
 });
 
+// Vercel gives every file the same date, so the ETag only changes with the file size: a new page of the
+// same size (60 -> 50 DH) was answered 304 and visitors kept the old price. Pages are always sent whole.
+function alwaysFreshPage(req, res, next) {
+  if (!req.path.startsWith('/assets/')) { delete req.headers['if-none-match']; delete req.headers['if-modified-since']; }
+  next();
+}
+app.use(alwaysFreshPage);
 app.use('/assets', express.static(path.join(__dirname, 'public', 'assets')));
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
 app.use(express.static(path.join(__dirname, 'public')));
