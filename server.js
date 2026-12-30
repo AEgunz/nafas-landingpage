@@ -422,6 +422,18 @@ async function initTables() {
         PRIMARY KEY (order_id, kind)
       );
   `);
+  // Photos customers send to the WhatsApp agent (JPEG, PNG or WebP in base64). phone = their WhatsApp id
+  await dbExec(`
+      CREATE TABLE IF NOT EXISTS wa_photos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        file_id TEXT NOT NULL UNIQUE,
+        phone TEXT NOT NULL,
+        type TEXT NOT NULL,
+        size INTEGER NOT NULL,
+        data TEXT NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+  `);
   // Sold by hand, without delivery: only the merchant knows about them. amount = the whole sale
   await dbExec(`
       CREATE TABLE IF NOT EXISTS offline_sales (
@@ -794,6 +806,77 @@ app.delete('/api/admin/orders/:id/photos', authenticateAdmin, async (req, res) =
   } catch (error) {
     console.error('Deleting the photos failed:', error.message);
     res.status(500).json({ success: false, message: 'التصاور ما تمسحوش. عاود جرب.' });
+  }
+});
+
+// ==================== WHATSAPP PHOTOS ====================
+
+// The ElevenLabs agent calls this when a customer sends a photo. The body only names the files:
+// each one is downloaded from ElevenLabs with our own key.
+const WA_PHOTO_MAX = 4e6; // one photo (Vercel cannot send back more than 4.5 MB)
+const WA_PHOTOS_MAX = 1e8; // all of them together
+function imageType(b) {
+  if (b.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return 'image/jpeg';
+  if (b.subarray(0, 4).toString('hex') === '89504e47') return 'image/png';
+  if (b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WEBP') return 'image/webp';
+  return null;
+}
+
+app.post('/api/hooks/wa-photos', async (req, res) => {
+  const hookKey = process.env.WA_PHOTOS_KEY, apiKey = process.env.ELEVENLABS_API_KEY;
+  const given = Buffer.from(String(req.headers['x-wa-key'] || '')), key = Buffer.from(String(hookKey || ''));
+  if (!hookKey || !apiKey || given.length !== key.length || !crypto.timingSafeEqual(given, key)) return res.status(404).json({ success: false });
+  const { conversation_id: conversation, file_ids: files, phone } = req.body || {};
+  const safe = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(v);
+  if (!safe(conversation) || !Array.isArray(files) || !files.every(safe)) return res.status(400).json({ success: false });
+  let saved = 0, failed = 0;
+  for (const file of files.slice(-5)) {
+    try {
+      if (await dbGet('SELECT id FROM wa_photos WHERE file_id = ?', [file])) continue;
+      const answer = await fetch(`https://api.elevenlabs.io/v1/convai/conversations/${conversation}/files/${file}`, { headers: { 'xi-api-key': apiKey }, signal: AbortSignal.timeout(8000) });
+      if (!answer.ok) throw new Error(`ElevenLabs returned ${answer.status}`);
+      const data = Buffer.from(await answer.arrayBuffer()), type = imageType(data);
+      if (!type) continue; // not a picture (a PDF, a voice note...)
+      const used = await dbGet('SELECT COALESCE(SUM(size), 0) AS total FROM wa_photos');
+      if (data.length > WA_PHOTO_MAX || Number(used.total) + data.length > WA_PHOTOS_MAX) throw new Error('no room for this photo');
+      await dbRun('INSERT INTO wa_photos (file_id, phone, type, size, data) VALUES (?, ?, ?, ?, ?) ON CONFLICT (file_id) DO NOTHING RETURNING id', [file, String(phone || '').replace(/[^0-9A-Za-z.]/g, '').slice(0, 60), type, data.length, data.toString('base64')]);
+      saved++;
+    } catch (error) {
+      console.error('Saving a WhatsApp photo failed:', error.message);
+      failed++;
+    }
+  }
+  // The agent reads this: it must not tell the customer the photo arrived if it did not
+  res.status(failed ? 502 : 200).json({ success: !failed, saved });
+});
+
+app.get('/api/admin/wa-photos', authenticateAdmin, async (req, res) => {
+  try {
+    res.json({ success: true, photos: await dbQuery('SELECT id, phone, type, created_at FROM wa_photos ORDER BY id DESC LIMIT 60') });
+  } catch (error) {
+    console.error('Listing the WhatsApp photos failed:', error.message);
+    res.status(500).json({ success: false, message: 'التصاور ما بغاوش يبانو. عاود جرب.' });
+  }
+});
+
+app.get('/api/admin/wa-photos/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const row = /^\d{1,9}$/.test(req.params.id) && await dbGet('SELECT type, data FROM wa_photos WHERE id = ?', [Number(req.params.id)]);
+    if (!row) return res.status(404).json({ success: false, message: 'التصويرة ما كايناش.' });
+    res.set({ 'Content-Type': row.type, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }).send(Buffer.from(row.data, 'base64'));
+  } catch (error) {
+    console.error('Reading a WhatsApp photo failed:', error.message);
+    res.status(500).json({ success: false, message: 'التصويرة ما بغاتش تحل. عاود جرب.' });
+  }
+});
+
+app.delete('/api/admin/wa-photos/:id', authenticateAdmin, async (req, res) => {
+  try {
+    if (/^\d{1,9}$/.test(req.params.id)) await dbRun('DELETE FROM wa_photos WHERE id = ?', [Number(req.params.id)]);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Deleting a WhatsApp photo failed:', error.message);
+    res.status(500).json({ success: false, message: 'التصويرة ما تمسحاتش. عاود جرب.' });
   }
 });
 

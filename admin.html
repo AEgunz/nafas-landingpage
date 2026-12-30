@@ -54,10 +54,10 @@
     .menu div button:hover { background: var(--sky); }
 
     .lang { justify-self: center; }
-    .lang summary { gap: 8px; }
-    .lang svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; }
-    .menu.lang div { width: 170px; z-index: 1; }
-    .lang div button[aria-pressed="true"] { background: var(--sky); font-weight: 600; }
+    .lang svg, .lang .flag { display: block; flex: none; width: 30px; height: 20px; border-radius: 4px; box-shadow: 0 0 0 1px rgba(11,42,74,.15); overflow: hidden; }
+    .menu.lang div { width: max-content; grid-auto-flow: column; gap: 4px; z-index: 1; }
+    .menu.lang div button { display: grid; place-items: center; width: 52px; padding: 0; }
+    .lang div button[aria-pressed="true"] { background: var(--sky); box-shadow: inset 0 0 0 2px var(--ink); }
     #login .lang div { inset-inline: 50% auto; translate: -50%; } [dir="rtl"] #login .lang div { translate: 50%; }
 
     /* Produits */
@@ -147,6 +147,10 @@
     #pic-list img { display: block; width: 100%; aspect-ratio: 1; border-radius: 14px; object-fit: cover; background: #EEF3F7; }
     #pic-list figure:first-child img { aspect-ratio: 4 / 3; object-fit: contain; }
     #pic-list figcaption { font-weight: 600; }
+    #wa-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 22px; }
+    #wa-list figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+    #wa-list img { display: block; width: 100%; aspect-ratio: 1; border-radius: 14px; object-fit: contain; background: #EEF3F7; }
+    #wa-list figcaption { font-weight: 600; font-size: 14px; }
     #shot-list { display: contents; }
     #shot-list div { position: relative; }
     #shot-list img { display: block; width: 72px; height: 72px; border-radius: 12px; object-fit: cover; }
@@ -308,7 +312,6 @@
     @media (max-width: 480px) {
       header .wrap { height: auto; padding-block: 8px; flex-wrap: wrap; justify-content: space-between; }
       header .btn { padding-inline: 13px; }
-      header .lang summary span { display: none; }
     }
     @media (max-width: 359px) { header .wrap { gap: 5px; } header img { height: 40px; } header .btn { padding-inline: 9px; font-size: 15px; } }
     /* avec la cloche, tout doit tenir sur une ligne, aussi en anglais */
@@ -348,7 +351,7 @@
 
 <div id="login" hidden>
   <form id="login-form">
-    <details class="menu lang"><summary class="btn" aria-label="Language / اللغة"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3.5 6 3.5 9s-.5 6-3.5 9c-3-3-3.5-6-3.5-9s.5-6 3.5-9z"/></svg><span></span></summary><div><button type="button" data-lang="ar" lang="ar" dir="rtl">العربية</button><button type="button" data-lang="en" lang="en" dir="ltr">English</button></div></details>
+    <details class="menu lang"><summary class="btn" aria-label="Language / اللغة"><span class="flag"></span></summary><div><button type="button" data-lang="ar" lang="ar" aria-label="العربية" title="العربية"><svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#C1272D"/><path d="M15 4.200 18.410 14.690 9.480 8.210H20.520L11.590 14.690Z" fill="none" stroke="#006233" stroke-width="1.100" stroke-linejoin="round"/></svg></button><button type="button" data-lang="en" lang="en" aria-label="English" title="English"><svg viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#012169"/><path d="M0 0 60 40M60 0 0 40" stroke="#fff" stroke-width="8"/><path d="M0 0 60 40M60 0 0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="13"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="8"/></svg></button></div></details>
     <img src="/assets/logo.png" alt="ShriShop">
     <h1>دخل للطلبات ديالك</h1>
     <label>كلمة السر <input type="password" id="password" autocomplete="current-password" required></label>
@@ -361,7 +364,7 @@
   <header>
     <div class="wrap">
       <img src="/assets/logo.png" alt="ShriShop">
-      <details class="menu lang"><summary class="btn" aria-label="Language / اللغة"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3.5 6 3.5 9s-.5 6-3.5 9c-3-3-3.5-6-3.5-9s.5-6 3.5-9z"/></svg><span></span></summary><div><button type="button" data-lang="ar" lang="ar" dir="rtl">العربية</button><button type="button" data-lang="en" lang="en" dir="ltr">English</button></div></details>
+      <details class="menu lang"><summary class="btn" aria-label="Language / اللغة"><span class="flag"></span></summary><div><button type="button" data-lang="ar" lang="ar" aria-label="العربية" title="العربية"><svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#C1272D"/><path d="M15 4.200 18.410 14.690 9.480 8.210H20.520L11.590 14.690Z" fill="none" stroke="#006233" stroke-width="1.100" stroke-linejoin="round"/></svg></button><button type="button" data-lang="en" lang="en" aria-label="English" title="English"><svg viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#012169"/><path d="M0 0 60 40M60 0 0 40" stroke="#fff" stroke-width="8"/><path d="M0 0 60 40M60 0 0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="13"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="8"/></svg></button></div></details>
       <button class="btn" id="w-bell" aria-label="الرسائل" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15L6 17Z"/><path d="M10 21h4"/></svg><i class="badge" id="w-bell-n" hidden></i></button>
       <button class="btn main" data-do="add">زيد طلب</button>
       <details class="menu" id="menu">
@@ -455,6 +458,11 @@
       <div id="t-list"></div>
     </section>
     <section id="v-messages" hidden>
+      <div id="wa-box" hidden>
+        <h2 class="title">تصاور واتساب</h2>
+        <p class="err" id="wa-err" role="alert"></p>
+        <div id="wa-list"></div>
+      </div>
       <h2 class="title">رسائل للكليان</h2>
       <p class="hint">هادو الكليان اللي تبدلات المرحلة ديال الطرد ديالهم فهاد 3 أيام وباقي ما علمتيهمش. كليكي، شوف الرسالة فواتساب وصيفطها.</p>
       <div id="w-list"></div>
@@ -762,6 +770,9 @@
   // Le texte arabe sert de clé. Un texte sans traduction reste en arabe.
   var EN = {
     "تصويرة الكليان": "Customer's photo",
+    "تصاور واتساب": "WhatsApp photos",
+    "مسح": "Delete",
+    "واش متأكد بغيتي تمسح هاد التصويرة؟ ما يمكنش ترجعها.": "Delete this photo? This cannot be undone.",
     "التصويرة الأصلية": "Original photo",
     "فوق الكاس": "On the mug",
     "التصويرة الأصلية (الجهة 2)": "Original photo (side 2)",
@@ -1405,7 +1416,8 @@
     });
     $('d-order').querySelectorAll('[name="status"] option').forEach(function (x, i) { x.textContent = tr(STATES[i].label); });
     document.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lang === lang); });
-    document.querySelectorAll('.lang summary span').forEach(function (x) { x.textContent = lang === 'en' ? 'English' : 'العربية'; });
+    var flag = document.querySelector('.lang [data-lang="' + lang + '"] svg');
+    document.querySelectorAll('.lang .flag').forEach(function (x) { x.innerHTML = flag.outerHTML; });
     document.title = tr('الطلبات') + ' | ShriShop';
   }
   document.addEventListener('click', function (e) {
@@ -1436,6 +1448,35 @@
     if (!res.ok || !data.success) throw new Error(trError(data.message || 'وقع مشكل. عاود جرب.'));
     return data;
   }
+
+  var waUrls = {};
+  async function loadWaPhotos() {
+    if (!token) return;
+    var err = $('wa-err');
+    try {
+      var list = (await api('wa-photos')).photos;
+      await Promise.all(list.filter(function (p) { return !waUrls[p.id]; }).map(async function (p) {
+        var res = await fetch('/api/admin/wa-photos/' + p.id, { headers: { Authorization: 'Bearer ' + token } });
+        if (res.ok) waUrls[p.id] = URL.createObjectURL(new Blob([await res.arrayBuffer()], { type: p.type }));
+      }));
+      err.textContent = '';
+      $('wa-box').hidden = !list.length;
+      $('wa-list').innerHTML = list.filter(function (p) { return waUrls[p.id]; }).map(function (p) {
+        // SQLite writes UTC without saying so
+        var at = /Z$|T/.test(p.created_at) ? p.created_at : p.created_at.replace(' ', 'T') + 'Z';
+        var phone = p.phone.replace(/[^0-9A-Za-z.]/g, '');
+        return '<figure><img src="' + waUrls[p.id] + '" alt=""><figcaption><a href="https://wa.me/' + phone + '" target="_blank" rel="noopener"><bdi dir="ltr">+' + phone + '</bdi></a><br>' + stamp(at) + '</figcaption>' +
+          '<a class="btn" href="' + waUrls[p.id] + '" download="WhatsApp-' + phone + '-' + p.id + '.' + p.type.split('/')[1] + '">' + tr('حمّل') + '</a>' +
+          '<button type="button" class="btn danger" data-wa="' + p.id + '">' + tr('مسح') + '</button></figure>';
+      }).join('');
+    } catch (x) { $('wa-box').hidden = false; err.textContent = x.message; }
+  }
+  document.addEventListener('click', async function (e) {
+    var b = e.target.closest('[data-wa]');
+    if (!b || !confirm(tr('واش متأكد بغيتي تمسح هاد التصويرة؟ ما يمكنش ترجعها.'))) return;
+    try { await api('wa-photos/' + b.dataset.wa, 'DELETE'); await loadWaPhotos(); }
+    catch (x) { $('wa-err').textContent = x.message; }
+  });
 
   /* ---------- Messages ---------- */
   var toastTimer;
@@ -2420,6 +2461,7 @@
   });
   $('w-bell').addEventListener('click', function () { openPage('messages'); });
   function openPage(v) {
+    if (v === 'messages') loadWaPhotos();
     hot = {}; if (v === 'track') lookForNews(); showView(v); if (v !== 'orders') { renderTrack(); loadTrack(); }
     if (v === 'money' || v === 'home') loadMoney();
     if (v === 'home') loadCosts();
