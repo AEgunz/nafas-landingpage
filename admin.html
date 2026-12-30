@@ -45,6 +45,7 @@
     header .wrap { display: flex; align-items: center; gap: 10px; height: 68px; }
     header img { height: 48px; margin-inline-end: auto; }
     #coupon-list .pack { flex-wrap: wrap; } #coupon-list .pack > span { flex: 1 0 100%; } #coupon-list .pack .btn { flex: 1; }
+    #w-bell { display: none; }
     .menu { position: relative; }
     .menu summary { list-style: none; cursor: pointer; }
     .menu summary::-webkit-details-marker { display: none; }
@@ -310,6 +311,9 @@
       header .lang summary span { display: none; }
     }
     @media (max-width: 359px) { header .wrap { gap: 5px; } header img { height: 40px; } header .btn { padding-inline: 9px; font-size: 15px; } }
+    /* avec la cloche, tout doit tenir sur une ligne, aussi en anglais */
+    @media (max-width: 400px) { header .wrap { gap: 5px; } header img { height: 40px; } header .btn { padding-inline: 9px; font-size: 15px; } header #w-bell { width: 42px; padding: 0; } header .lang summary { padding-inline: 9px; } }
+    @media (max-width: 339px) { header .wrap { width: calc(100% - 16px); gap: 4px; } header img { height: 34px; } header .btn { padding-inline: 7px; font-size: 14px; } header #w-bell { width: 38px; padding: 0; } }
     /* Téléphone et application : navigation en bas, avec des icônes */
     @media (max-width: 719px) {
       .views { position: fixed; inset: auto 0 0; z-index: 6; gap: 0; margin: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); border-radius: 0; border-top: 1px solid var(--line); background: #fff; }
@@ -319,14 +323,22 @@
       .views button[aria-pressed="true"] svg { background: var(--sun); }
       .views .badge { position: absolute; top: 0; inset-inline-start: calc(50% + 6px); margin: 0; min-width: 20px; padding: 0 5px; font-size: 13px; line-height: 20px; }
       /* Accueil au milieu, en rond */
-      .views:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(0, 2fr)) 64px repeat(2, minmax(0, 3fr)); }
-      .views [data-view="orders"] { order: 1; } .views [data-view="failed"] { order: 2; } .views [data-view="money"] { order: 3; }
-      .views [data-view="home"] { order: 4; } .views [data-view="track"] { order: 5; } .views [data-view="messages"] { order: 6; }
+      .views:not([hidden]) { display: grid; }
+      .views [data-view="orders"] { order: 1; } .views [data-view="failed"] { order: 2; } .views [data-view="money"] { order: 4; }
+      .views [data-view="home"] { order: 3; } .views [data-view="track"] { order: 5; }
       .views [data-view="home"] svg, .views [data-view="home"][aria-pressed="true"] svg { width: 58px; height: 58px; margin-top: -32px; padding: 13px; border: 4px solid #fff; border-radius: 50%; background: var(--ink); color: #fff; }
       .views [data-view="home"][aria-pressed="true"] svg { background: var(--sun); color: var(--ink); }
-      .views.solo { grid-template-columns: 1fr 72px; }
+      .views.solo:not([hidden]) { grid-template-columns: 1fr 72px; }
       .views:not([hidden]) ~ section { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
       #toast { bottom: calc(104px + env(safe-area-inset-bottom)); }
+      /* Messages : une cloche en haut, à côté de la langue ; 5 boutons en bas, l'accueil au milieu */
+      header #w-bell { position: relative; display: inline-flex; flex: none; width: 46px; padding: 0; }
+      header #w-bell[hidden] { display: none; }
+      #w-bell svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+      #w-bell[aria-pressed="true"] { background: var(--sun); }
+      #w-bell .badge { position: absolute; top: -5px; inset-inline-end: -5px; margin: 0; min-width: 20px; padding: 0 5px; font-size: 13px; line-height: 20px; }
+      .views [data-view="messages"] { display: none; }
+      .views:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)) 72px repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 400px) { .views button { font-size: 12px; } }
     @media (min-width: 720px) { #list, #t-list, #f-list, #m-list, #w-list, #w-sent { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); } .nums b { font-size: 34px; } dialog { padding: 28px; } }
@@ -350,6 +362,7 @@
     <div class="wrap">
       <img src="/assets/logo.png" alt="ShriShop">
       <details class="menu lang"><summary class="btn" aria-label="Language / اللغة"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3.5 6 3.5 9s-.5 6-3.5 9c-3-3-3.5-6-3.5-9s.5-6 3.5-9z"/></svg><span></span></summary><div><button type="button" data-lang="ar" lang="ar" dir="rtl">العربية</button><button type="button" data-lang="en" lang="en" dir="ltr">English</button></div></details>
+      <button class="btn" id="w-bell" aria-label="الرسائل" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15L6 17Z"/><path d="M10 21h4"/></svg><i class="badge" id="w-bell-n" hidden></i></button>
       <button class="btn main" data-do="add">زيد طلب</button>
       <details class="menu" id="menu">
         <summary class="btn">كثر</summary>
@@ -751,6 +764,8 @@
     "تصويرة الكليان": "Customer's photo",
     "التصويرة الأصلية": "Original photo",
     "فوق الكاس": "On the mug",
+    "التصويرة الأصلية (الجهة 2)": "Original photo (side 2)",
+    "الكاس (الجهة 2)": "Mug (side 2)",
     "فالقلب": "In the heart",
     "فالدائري": "In the round one",
     "كنجيبو التصاور...": "Loading the photos...",
@@ -1940,6 +1955,7 @@
     $('products').hidden = v !== 'orders' && v !== 'track';
     $('v-home').hidden = v !== 'home'; $('v-orders').hidden = v !== 'orders'; $('v-track').hidden = v !== 'track'; $('v-failed').hidden = v !== 'failed'; $('v-money').hidden = v !== 'money'; $('v-messages').hidden = v !== 'messages';
     document.querySelectorAll('#views button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.view === v); });
+    $('w-bell').setAttribute('aria-pressed', v === 'messages');
     drawProducts(); renderHome();
   }
 
@@ -1954,7 +1970,7 @@
     var data;
     try { data = await api('tracking'); } catch (e) { trackFail = true; renderHome(); if (!track && !$('v-track').hidden) toast(e.message); return; }
     trackFail = false; setSaved('track', data.saved_at);
-    $('views').classList.toggle('solo', !data.tracking);
+    $('views').classList.toggle('solo', !data.tracking); $('w-bell').hidden = !data.tracking;
     if (!data.tracking) return;
     var json = JSON.stringify(data.tracking);
     if (json !== trackJson) { trackJson = json; track = data.tracking; tellNews(); renderTrack(); render(); }
@@ -2167,7 +2183,7 @@
     var all = track.parcels.map(function (p) { var s = p.phone && stageOf(p); return s && new Date(s.at) > limit ? { p: p, id: s.id, kind: s.kind, at: s.at } : null; }).filter(Boolean)
       .sort(function (a, b) { return order.indexOf(a.kind) - order.indexOf(b.kind) || new Date(b.at) - new Date(a.at); });
     var todo = all.filter(function (x) { return !isTold(x.id); }), sent = all.filter(function (x) { return isTold(x.id); });
-    $('w-news').hidden = !todo.length; $('w-news').textContent = todo.length;
+    $('w-news').hidden = $('w-bell-n').hidden = !todo.length; $('w-news').textContent = $('w-bell-n').textContent = todo.length;
     $('w-list').innerHTML = todo.map(messageCard).join('') || '<p class="empty">' + tr('كلشي تعلم. ملي يتبدل شي طرد غيبان هنا.') + '</p>';
     $('w-sent').innerHTML = !sent.length ? '' : '<h3>' + tr('علمتيهم') + '</h3>' + sent.map(function (x) {
       return '<div class="ship" data-tell="' + esc(x.id) + '"><span><b>' + esc(x.p.name) + '</b> · ' + tr(STAGES[x.kind].t) + '</span><button class="btn" data-back>' + tr('رجعو') + '</button></div>';
@@ -2402,6 +2418,7 @@
     var b = e.target.closest('[data-view]'); if (!b) return;
     openPage(b.dataset.view);
   });
+  $('w-bell').addEventListener('click', function () { openPage('messages'); });
   function openPage(v) {
     hot = {}; if (v === 'track') lookForNews(); showView(v); if (v !== 'orders') { renderTrack(); loadTrack(); }
     if (v === 'money' || v === 'home') loadMoney();
@@ -3008,7 +3025,7 @@
   });
 
   // Photos envoyées avec la commande : l'originale pour l'impression, et chaque modèle comme le client l'a placé
-  var PIC_NAMES = { photo: 'التصويرة الأصلية', mug: 'فوق الكاس', heart: 'فالقلب', round: 'فالدائري' }, picOrder = null, picUrls = [];
+  var PIC_NAMES = { photo: 'التصويرة الأصلية', photo2: 'التصويرة الأصلية (الجهة 2)', mug: 'فوق الكاس', mug2: 'الكاس (الجهة 2)', heart: 'فالقلب', round: 'فالدائري' }, picOrder = null, picUrls = [];
   async function openPics(o) {
     picOrder = o; picUrls.forEach(URL.revokeObjectURL); picUrls = [];
     var box = $('pic-list'), err = $('d-pics').querySelector('.err');

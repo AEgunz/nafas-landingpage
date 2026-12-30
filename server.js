@@ -750,7 +750,7 @@ app.post('/api/orders', async (req, res) => {
 
 // ==================== CUSTOMER PHOTOS ====================
 
-const PHOTO_KINDS = { photo: 3e6, mug: 6e5, heart: 6e5, round: 6e5 }; // biggest size accepted, in bytes
+const PHOTO_KINDS = { photo: 3e6, photo2: 3e6, mug: 6e5, mug2: 6e5, heart: 6e5, round: 6e5 }; // biggest size accepted, in bytes
 const PHOTOS_MAX = 3e8; // all photos together: the orders must always have room in the database
 
 // Given to the customer with their order: it lets them add photos to that order and to no other
