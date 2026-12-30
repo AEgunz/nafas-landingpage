@@ -1512,6 +1512,7 @@
     syncDevice();
     if (location.hash === '#track') { lookForNews(); showView('track'); }
     if (location.hash === '#orders') showView('orders');
+    if (location.hash === '#messages') openPage('messages');
     if (location.hash) history.replaceState(null, '', location.pathname);
   }
   handleForm($('login-form'), async function () {
@@ -2497,7 +2498,7 @@
   function itemsOfOrder(o) { var it = {}; it[productOf(o)] = Number(o.quantity) || 0; if (keysWith(o)) it.key = (it.key || 0) + keysWith(o); return it; }
   // Colis créé directement chez Shiplayer : d'abord son contenu écrit, sinon son prix (tarifs de la boutique). null = inconnu.
   var KIND_WORDS = [['key', /porte.?cl|key ?chain|بورت|مفاتيح/], ['belt', /ceinture|belt|حزام/], ['mug', /mug|tasse|cup|كاس|كؤوس|كيسان|موغ|موك/]];
-  var BY_PRICE = { 80: { mug: 1 }, 85: { mug: 1 }, 150: { mug: 2 }, 200: { mug: 3 }, 130: { mug: 1, key: 1 }, 140: { mug: 1, key: 1 }, 129: { belt: 1 }, 149: { belt: 1 }, 249: { belt: 2 } };
+  var BY_PRICE = { 80: { mug: 1 }, 85: { mug: 1 }, 150: { mug: 2 }, 200: { mug: 3 }, 130: { mug: 1, key: 1 }, 140: { mug: 1, key: 1 }, 135: { mug: 1, key: 1 }, 155: { mug: 2 }, 205: { mug: 3 }, 129: { belt: 1 }, 149: { belt: 1 }, 249: { belt: 2 } };
   function itemsOfParcel(p, price) {
     var it = {}, found = 0, guess = false, known = BY_PRICE[price];
     plain(p.contents).replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 1632; }).split(/[+,،;\n]| et | و ?(?=\d|ال|بورت|كاس|حزام)/).forEach(function (part) {
@@ -3412,6 +3413,7 @@
     if (!token || $('app').hidden) return;
     document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); });
     if (v === 'track') { hot = {}; lookForNews(); }
+    if (v === 'messages') return openPage(v);
     showView(v === 'track' ? 'track' : 'orders'); renderTrack(); loadTrack(); load(); scrollTo(0, 0);
   }
   // L'appareil est déjà inscrit : on garde le serveur à jour (langue comprise)

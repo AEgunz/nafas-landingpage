@@ -318,6 +318,12 @@
     .code p { margin-top: 8px; text-align: center; font-weight: 600; font-size: 15px; color: #B01919; }
     .code input::placeholder { text-transform: none; color: #6B8096; }
     .code p.ok { color: var(--wa); } .code p:empty { display: none; }
+    .fragile { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 2px solid var(--line); border-radius: 18px; background: #fff; cursor: pointer; }
+    .fragile[hidden] { display: none; }
+    .fragile:has(:checked) { border-color: var(--blue); background: var(--sky); }
+    .fragile input { flex: none; width: 22px; height: 22px; margin-top: 2px; }
+    .fragile b { display: block; }
+    .fragile small { display: block; font-size: 14px; line-height: 1.5; }
     .err { color: #B01919; font-weight: 600; font-size: 15px; }
     .err:empty { display: none; }
     .note { text-align: center; color: var(--soft); font-size: 15px; }
@@ -707,6 +713,8 @@
             <input id="address" autocomplete="street-address" placeholder="الحي، الزنقة، رقم الدار" data-fr-placeholder="Quartier, rue, numéro"></label>
         </div>
 
+        <label class="fragile" id="fragile-box"><input type="checkbox" id="fragile">
+          <span><b data-fr="Emballage fragile : +5 DH">تغليف فراجيل: +5 درهم</b><small data-fr="Facultatif. Nous ajoutons du film et un emballage en plus pour mieux protéger le mug pendant la livraison.">اختياري. كنزيدو السلوفان وتغليف إضافي باش نحميو الكاس كثر فالطريق.</small></span></label>
         <div class="code" id="code-box" hidden>
           <label for="code" data-fr="Vous avez un code promo ?">عندك كود ديال التخفيض؟</label>
           <div><input id="code" dir="ltr" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="كتب الكود هنا" data-fr-placeholder="Votre code"><button type="button" id="code-ok" data-fr="Appliquer">طبق</button></div>
@@ -854,7 +862,8 @@
   var lang, qty = 1, keys = { heart: 0, round: 0 }, busy = false, lastOrder = null, errorKey = null, coupon = null, codeState = '', asked = false, tryPhoto = null, tryFull = null, tryPhoto2 = null, tryFull2 = null, tryFailed = false, editing = '';
 
   // Mêmes prix que server.js (/api/orders)
-  function price(n) { var p = fullPrice(n); return p && couponWorks() ? p - coupon.amount : p; }
+  var FRAGILE_FEE = 5; // même montant que server.js
+  function price(n) { var p = fullPrice(n); if (p && couponWorks()) p -= coupon.amount; return p && n && $('fragile').checked ? p + FRAGILE_FEE : p; }
   function couponWorks() { return Boolean(coupon) && (!coupon.pack_only || qty > 0 && keys.heart + keys.round > 0); }
   function fullPrice(n) { return !n ? alonePrice(keys.heart + keys.round) : (n === 1 ? 80 : n === 2 ? 150 : 200) + keyPrice(keys.heart + keys.round, n); }
   function keySaved(k, mugs) { return Math.max(0, Math.min(k, mugs) - 1) * (KEY_FIRST - KEY_NEXT); }
@@ -943,6 +952,7 @@
       c.querySelector('[data-step="1"]').disabled = k >= KEY_MAX;
     });
     $('key-title').textContent = qty ? t.keyWith : t.keyWhich;
+    $('fragile-box').hidden = !qty;
     $('key-hint').textContent = !qty ? (!n ? t.keyPick : n === 1 ? t.aloneMore : t.keySaved(n * ALONE_FIRST - alonePrice(n))) : !n ? t.keyFirst : n < qty ? t.keyMore : keySaved(n, qty) ? t.keySaved(keySaved(n, qty)) : '';
     all('[data-pack-price]').forEach(function (el) { el.textContent = t.dh(80 + KEY_FIRST); });
     $('code-msg').textContent = coupon ? (couponWorks() ? t.codeOk(coupon) : t.codePack(coupon)) : codeState ? t[codeState] : '';
@@ -981,6 +991,7 @@
   }
   $('code-ok').addEventListener('click', checkCode);
   $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); checkCode(); } });
+  $('fragile').addEventListener('change', drawQty);
   $('code').addEventListener('input', function () { if (coupon || codeState) { coupon = null; codeState = ''; drawQty(); } });
 
   $('ask-no').addEventListener('click', function () { asked = true; $('ask').close(); $('form').requestSubmit(); });
@@ -1327,7 +1338,7 @@
     if (busy) return;
     // Code tapé sans appuyer sur le bouton : on le vérifie et on montre le nouveau prix avant de commander
     if ($('code').value.trim() && !coupon && !codeState) { await checkCode(); $('code-msg').scrollIntoView({ block: 'center' }); return; }
-    var o = { coupon: couponWorks() ? coupon.code : '', quantity: qty, total: price(qty), keys: { heart: keys.heart, round: keys.round } }, ids = ['name', 'phone', 'city', 'address'];
+    var o = { coupon: couponWorks() ? coupon.code : '', quantity: qty, total: price(qty), keys: { heart: keys.heart, round: keys.round }, fragile: qty > 0 && $('fragile').checked }, ids = ['name', 'phone', 'city', 'address'];
     for (var i = 0; i < ids.length; i++) {
       o[ids[i]] = $(ids[i]).value.trim();
       if (!o[ids[i]]) return showError('fill', $(ids[i]));
@@ -1342,7 +1353,7 @@
       var res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productType: o.quantity ? 'custom_mug' : 'custom_keychain', name: o.name, phone: o.phone, city: o.city, address: o.address, quantity: o.quantity, keychains: o.keys, coupon: o.coupon })
+        body: JSON.stringify({ productType: o.quantity ? 'custom_mug' : 'custom_keychain', name: o.name, phone: o.phone, city: o.city, address: o.address, quantity: o.quantity, keychains: o.keys, fragile: o.fragile, coupon: o.coupon })
       });
       var data = await res.json();
       if (data.coupon === false) { coupon = null; codeState = 'codeBad'; $('code-box').hidden = false; showError('codeGone'); return; }

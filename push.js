@@ -17,12 +17,12 @@ const FIX = ['attempt_failed', 'returning', 'lost'];
 const TEXT = {
   ar: {
     welcome: 'الإشعارات خدامين', welcomeBody: 'غيوصلوك الطلبات الجداد والليفريزون حتى ملي يكون التطبيق مسدود.',
-    order: 'طلب جديد', currency: 'درهم', comma: '، ', many: 'حوايج جداد فالتتبع', action: 'خاصك تجاوب عند Shiplayer',
+    order: 'طلب جديد', photo: 'تصويرة جديدة من واتساب', currency: 'درهم', comma: '، ', many: 'حوايج جداد فالتتبع', action: 'خاصك تجاوب عند Shiplayer',
     road: 'خداه الليفرور', delivered: 'توصل', attempt_failed: 'ما توصلش فهاد المحاولة', returning: 'راجع ليك', lost: 'تلف', returned: 'رجع ليك'
   },
   en: {
     welcome: 'Notifications are on', welcomeBody: 'New orders and deliveries will reach you even when the app is closed.',
-    order: 'New order', currency: 'MAD', comma: ', ', many: 'updates in Tracking', action: 'You need to reply on Shiplayer',
+    order: 'New order', photo: 'New WhatsApp photo', currency: 'MAD', comma: ', ', many: 'updates in Tracking', action: 'You need to reply on Shiplayer',
     road: 'Picked up by courier', delivered: 'Delivered', attempt_failed: 'Delivery attempt failed', returning: 'Coming back to you', lost: 'Lost', returned: 'Returned to you'
   }
 };
@@ -111,6 +111,8 @@ module.exports = function createPush({ dbGet, dbQuery, dbRun }) {
     tag: `order-${o.id}`, view: 'orders'
   }));
 
+  const newPhoto = phone => send(t => ({ title: t.photo, body: phone ? `+${phone}` : '', tag: `wa-photo-${phone}`, view: 'messages' }));
+
   // Compare avec ce qui a déjà été annoncé. L'écriture conditionnelle évite les doublons
   // quand deux instances voient le même changement.
   async function parcels(list) {
@@ -166,5 +168,5 @@ module.exports = function createPush({ dbGet, dbQuery, dbRun }) {
     ['shiplayer_hook_at', new Date().toISOString()]);
   const lastHeard = async () => (await setting('shiplayer_hook_at')) || '';
 
-  return { publicKey: async () => (await keys()).publicKey, subscribe, unsubscribe, welcome, newOrder, parcels, hookUrl, isHook, heard, lastHeard };
+  return { publicKey: async () => (await keys()).publicKey, subscribe, unsubscribe, welcome, newOrder, newPhoto, parcels, hookUrl, isHook, heard, lastHeard };
 };

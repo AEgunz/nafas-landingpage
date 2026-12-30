@@ -14,7 +14,7 @@ self.addEventListener('push', function (e) {
     icon: '/assets/app-192.png',
     badge: '/assets/app-badge.png',
     vibrate: [200, 100, 200],
-    data: { view: d.view === 'track' ? 'track' : 'orders' }
+    data: { view: d.view === 'track' || d.view === 'messages' ? d.view : 'orders' }
   }));
 });
 

@@ -683,11 +683,14 @@ app.post('/api/orders', async (req, res) => {
         }
         price -= Number(coupon.amount);
       }
+      // Extra protective packing the customer chose for a mug. Same amount as in mugs.html.
+      const fragile = !keysOnly && req.body.fragile === true;
+      if (fragile) price += 5;
       const keychainText = counts.filter(([, n]) => n).map(([k, n]) => `${KEYCHAINS[k]} × ${n}`).join('، ');
 
       orderQty = keysOnly ? keychainCount : requestedQuantity;
       orderNotes = `${PRODUCTS[keysOnly ? 'key' : 'mug'].tag}\n${JSON.stringify({
-        instructions: [keychainText && `بورت كلي: ${keychainText}`, coupon && `كود: ${coupon.code} (ناقص ${coupon.amount} درهم)`, instructions].filter(Boolean).join('\n')
+        instructions: [keychainText && `بورت كلي: ${keychainText}`, fragile && 'تغليف فراجيل (+5 درهم)', coupon && `كود: ${coupon.code} (ناقص ${coupon.amount} درهم)`, instructions].filter(Boolean).join('\n')
       })}`;
     }
 
@@ -846,6 +849,7 @@ app.post('/api/hooks/wa-photos', async (req, res) => {
       failed++;
     }
   }
+  if (saved) await Promise.race([push.newPhoto(String(phone || '').replace(/[^0-9]/g, '').slice(0, 20)), new Promise(done => setTimeout(done, 3000))]);
   // The agent reads this: it must not tell the customer the photo arrived if it did not
   res.status(failed ? 502 : 200).json({ success: !failed, saved });
 });
