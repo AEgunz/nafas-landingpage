@@ -259,6 +259,8 @@ async function money() {
   });
   const data = {
     remaining: n(s.remaining_mad), remaining_parcels: n(s.remaining_parcels),
+    // Colis encore en route : ce que les clients vont payer. Absent si Shiplayer ne le donne pas.
+    coming: s.to_collect_mad == null ? null : n(s.to_collect_mad), coming_parcels: n(s.to_collect_parcels),
     paid: n(s.paid_mad), paid_transfers: n(s.paid_transfers), paid_parcels: n(s.paid_parcels),
     last: s.last_transfer ? { net: n(s.last_transfer.net_mad), on: s.last_transfer.paid_on || '' } : null,
     parcels: remaining.map(parcel),

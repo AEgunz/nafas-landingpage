@@ -107,11 +107,11 @@
     .slide.on { opacity: 1; }
     /* Les trois offres avec leur prix, toujours visibles ; un clic montre la photo */
     .offers { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: -14px 12px 0; }
-    .offers button { display: flex; flex-direction: column; align-items: center; padding: 8px 2px 10px; border: 2px solid var(--line); border-radius: 18px; background: #fff; cursor: pointer; line-height: 1.35; }
+    .offers button { display: flex; flex-direction: column; align-items: center; padding: 8px 6px 10px; border: 2px solid var(--line); border-radius: 18px; background: #fff; cursor: pointer; line-height: 1.35; }
     .offers button[aria-pressed="true"] { border-color: var(--ink); background: var(--sun); }
-    .offers img { width: 60px; height: 60px; min-height: 0; border-radius: 14px; object-fit: cover; margin-bottom: 6px; }
-    .offers span { font-size: clamp(12px, 3.6vw, 15px); white-space: nowrap; }
-    .offers strong { font: 800 21px/1.3 var(--display); white-space: nowrap; }
+    .offers svg { height: 64px; max-width: 100%; margin-bottom: 6px; }
+    .offers span { max-width: 100%; font-size: clamp(12px, 3.4vw, 15px); text-align: center; text-wrap: balance; }
+    .offers strong { max-width: 100%; margin-top: auto; font: 800 clamp(17px, 5.4vw, 21px)/1.3 var(--display); text-align: center; }
     h1 { font-size: clamp(42px, 8vw, 76px); line-height: 1.1; }
     .hero p { margin: 10px 0 22px; font-size: 18px; max-width: 32em; }
     .cta { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -143,7 +143,7 @@
     .keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .key { display: flex; flex-direction: column; align-items: center; padding: 14px 0 12px; border: 2px solid var(--line); border-radius: 18px; line-height: 1.35; }
     .key.on { border-color: var(--blue); background: var(--sky); }
-    .key img { width: 84px; height: 84px; border-radius: 18px; margin-bottom: 8px; cursor: pointer; }
+    .key .keyart { height: 104px; margin-bottom: 8px; cursor: pointer; }
     .step { display: flex; align-items: center; gap: 2px; margin-top: 8px; }
     .step button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--ink); color: #fff; font: 800 24px/1 var(--display); cursor: pointer; }
     .step button:disabled { background: var(--line); cursor: default; }
@@ -190,8 +190,8 @@
     .packs label > span { font-size: 15px; white-space: nowrap; }
     .packs strong { font: 800 19px/1.3 var(--display); white-space: nowrap; }
     .packs .solo { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 12px; padding: 10px 12px; }
-    .packs .solo img { width: 48px; height: 48px; border-radius: 12px; }
-    .packs .solo img + img { margin-inline-start: -4px; }
+    .packs .solo svg { height: 58px; margin: 0; }
+    .packs .solo svg + svg { margin-inline-start: -8px; }
     .packs em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--wa); }
     .more { display: block; width: fit-content; margin: 8px auto 0; padding: 8px 12px; font-weight: 600; color: var(--blue); }
     .fields { display: grid; gap: 16px; }
@@ -251,7 +251,7 @@
       .hero-pic { order: 2; margin: 0; }
       .slides { border-radius: 32px; }
       .offers { margin: -48px 24px 0; gap: 12px; }
-      .offers img { width: 76px; height: 76px; }
+      .offers svg { height: 80px; }
       .cta { display: flex; flex-wrap: wrap; }
       .steps { grid-template-columns: repeat(3, 1fr); gap: 28px; }
       .duo { grid-template-columns: 1fr 1fr; gap: 28px; }
@@ -298,6 +298,19 @@
     <ellipse cx="49" cy="16" rx="35" ry="6" fill="#7A4A2B"/>
     <use href="#pic" x="19" y="35" width="58" height="58"/>
   </symbol>
+  <symbol id="key-heart" viewBox="45 0 172 268">
+    <circle cx="131" cy="53" r="45" fill="none" stroke="#0B2A4A" stroke-width="17"/><circle cx="131" cy="53" r="45" fill="none" stroke="#DCE8F2" stroke-width="6"/>
+    <path d="M131 243L82 188C68 171 62 159 62 147C62 126 77 111 97 111C112 111 124 114 131 121C138 114 150 111 165 111C185 111 200 126 200 147C200 159 194 171 180 188Z" fill="#fff" stroke="#0B2A4A" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M131 227L91 182C79 168 74 158 74 147C74 133 84 123 98 123C113 123 124 127 131 134C138 127 149 123 164 123C178 123 188 133 188 147C188 158 183 168 171 182Z" fill="#F6C3CC"/>
+    <path d="M119 95H143V102L149 112L131 132L113 112L119 102Z" fill="#DCE8F2" stroke="#0B2A4A" stroke-width="6" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="key-round" viewBox="45 0 172 268">
+    <circle cx="131" cy="61" r="49" fill="none" stroke="#0B2A4A" stroke-width="17"/><circle cx="131" cy="61" r="49" fill="none" stroke="#DCE8F2" stroke-width="6"/>
+    <path d="M130 124V262" stroke="#0B2A4A" stroke-width="6"/>
+    <path d="M130 126C171 126 200 155 200 192C200 230 171 260 130 260C166 256 188 229 188 192C188 158 166 133 130 130Z" fill="#DCE8F2" stroke="#0B2A4A" stroke-width="6" stroke-linejoin="round"/>
+    <circle cx="130" cy="194" r="51" fill="#fff" stroke="#0B2A4A" stroke-width="7"/><circle cx="130" cy="194" r="39" fill="#FFCC33"/>
+    <path d="M124 116h12v10h-12z" fill="#0B2A4A"/><circle cx="130" cy="110" r="9" fill="#DCE8F2" stroke="#0B2A4A" stroke-width="6"/>
+  </symbol>
   <symbol id="truck" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 6.500h11.500v10H2.500zM14 10h4l3.500 3.500v3H14z"/><circle cx="7" cy="17.500" r="2"/><circle cx="17.500" cy="17.500" r="2"/></g></symbol>
   <symbol id="cash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><rect x="2.500" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.800"/><path d="M6 9.500v5M18 9.500v5"/></g></symbol>
   <symbol id="brush" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8 18.500zM14.500 6l3 3"/></g></symbol>
@@ -327,9 +340,9 @@
           <div class="slide"><img src="/assets/mugs/packs/hero-daira-1.webp" width="900" height="900" alt="كاس وبورت كلي دائري كيدور" data-fr-alt="Mug et porte-clés rond qui tourne"></div>
         </div>
         <div class="offers">
-          <button type="button"><img src="/assets/mugs/art-duo.webp" width="260" height="260" alt=""><span data-fr="Mug seul">غير الكاس</span><strong data-dh="80"></strong></button>
-          <button type="button"><img src="/assets/mugs/packs/qalb-1.webp" width="260" height="260" alt=""><span data-fr="Mug + cœur">الكاس + القلب</span><strong data-pack-price></strong></button>
-          <button type="button"><img src="/assets/mugs/packs/daira-1.webp" width="260" height="260" alt=""><span data-fr="Mug + rond">الكاس + الدائري</span><strong data-pack-price></strong></button>
+          <button type="button"><svg viewBox="0 0 130 112" aria-hidden="true"><use href="#mug"/></svg><span data-fr="Mug seul">غير الكاس</span><strong data-dh="80"></strong></button>
+          <button type="button"><svg class="keyart" viewBox="0 0 172 268" aria-hidden="true"><use href="#key-heart"/></svg><span data-fr="Mug + cœur">الكاس + القلب</span><strong data-pack-price></strong></button>
+          <button type="button"><svg class="keyart" viewBox="0 0 172 268" aria-hidden="true"><use href="#key-round"/></svg><span data-fr="Mug + rond">الكاس + الدائري</span><strong data-pack-price></strong></button>
         </div>
       </div>
       <div>
@@ -465,7 +478,7 @@
               <svg viewBox="0 0 260 172" aria-hidden="true"><use href="#mug" x="68" y="2" width="130" height="112"/><use href="#mug" x="0" y="58" width="130" height="112"/><use href="#mug" x="128" y="58" width="130" height="112"/></svg>
               <span data-fr="3 mugs">3 كيسان</span><strong data-dh="200"></strong><em data-fr="−40 DH">وفّر 40</em></label>
             <label class="solo"><input type="radio" name="pack" value="0">
-              <img src="/assets/mugs/packs/qalb-1.webp" width="260" height="260" alt=""><img src="/assets/mugs/packs/daira-1.webp" width="260" height="260" alt="">
+              <svg class="keyart" viewBox="0 0 172 268" aria-hidden="true"><use href="#key-heart"/></svg><svg class="keyart" viewBox="0 0 172 268" aria-hidden="true"><use href="#key-round"/></svg>
               <span data-fr="Porte-clés seul">غير البورت كلي</span><strong data-dh="80"></strong></label>
           </div>
           <a class="more" href="#bulk" data-fr="Il vous en faut plus ?">بغيتي كثر؟</a>
@@ -475,7 +488,7 @@
           <legend id="key-title"></legend>
           <div class="keys">
             <div class="key" data-card="heart">
-              <img src="/assets/mugs/packs/qalb-1.webp" width="260" height="260" alt="">
+              <svg class="keyart" viewBox="0 0 172 268" aria-hidden="true"><use href="#key-heart"/></svg>
               <span data-fr="Cœur">القلب</span>
               <div class="step">
                 <button type="button" data-step="-1" aria-label="نقص" data-fr-label="Enlever">−</button>
@@ -484,7 +497,7 @@
               </div>
             </div>
             <div class="key" data-card="round">
-              <img src="/assets/mugs/packs/daira-1.webp" width="260" height="260" alt="">
+              <svg class="keyart" viewBox="0 0 172 268" aria-hidden="true"><use href="#key-round"/></svg>
               <span data-fr="Rond">الدائري</span>
               <div class="step">
                 <button type="button" data-step="-1" aria-label="نقص" data-fr-label="Enlever">−</button>
@@ -715,7 +728,7 @@
   all('[data-card]').forEach(function (c) {
     var name = c.getAttribute('data-card');
     c.querySelectorAll('[data-step]').forEach(function (b) { b.addEventListener('click', function () { stepKey(name, Number(b.getAttribute('data-step'))); }); });
-    c.querySelector('img').addEventListener('click', function () { if (!keys[name]) stepKey(name, 1); });
+    c.querySelector('.keyart').addEventListener('click', function () { if (!keys[name]) stepKey(name, 1); });
   });
   all('[data-key]').forEach(function (a) { a.addEventListener('click', function () { var k = a.getAttribute('data-key'); qty = qty || 1; if (!keys[k]) stepKey(k, 1); else drawQty(); }); });
   // Porte-clés seul : on repart avec ce modèle et sans mug

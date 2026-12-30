@@ -174,6 +174,9 @@
     .mfound button { min-height: 44px; border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; }
     @media (min-width: 720px) { .mfilter input { flex: 2 1 300px; } }
     .nums small { display: block; }
+    .nums .wide { grid-column: 1 / -1; border-bottom: 1px solid var(--line); }
+    .nums .wide + div { border-inline-start: 0; }
+    @media (max-width: 719px) { #v-money .nums { grid-template-columns: repeat(3, minmax(0, 1fr)); } #v-money .nums div { padding-inline: 4px; } #v-money .nums div:not(.wide) b { font-size: clamp(16px, 5.8vw, 26px); } }
     .line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; font-size: 15px; }
     .line + .line { border-top: 1px solid var(--line); }
     .line > span { min-width: 0; overflow-wrap: anywhere; }
@@ -449,7 +452,8 @@
     <section id="v-money" hidden>
       <h2 class="title">فلوس التوصيل</h2>
       <div class="nums">
-        <div><b id="m-left">؟</b>درهم باقي ليك</div>
+        <div class="wide" id="m-coming" hidden></div>
+        <div><b id="m-left">؟</b>درهم تجمعات وباقي ما تحولات ليك</div>
         <div><b id="m-paid">؟</b>درهم وصلاتك</div>
         <div><b id="m-last">؟</b><span>درهم آخر تحويل</span><small id="m-last-on"></small></div>
       </div>
@@ -776,7 +780,9 @@
     "مع الليفرور": "With the courier",
     "تحيد من الليستة. إلا ما صيفطتيش الرسالة، رجعو من لتحت.": "Removed from the list. If you did not send it, put it back below.",
     "فلوس التوصيل": "Cash collection",
-    "درهم باقي ليك": "MAD still to come",
+    "درهم تجمعات وباقي ما تحولات ليك": "MAD collected, to be paid to you",
+    "درهم جايين من الطرود اللي فالطريق": "MAD to collect from parcels on the way",
+    "إلا توصلو كاملين، كيبقاو ليك من بعد التوصيل:": "If they are all delivered, you keep after delivery costs:",
     "درهم وصلاتك": "MAD received",
     "درهم آخر تحويل": "MAD last transfer",
     "باقي ما وصلاتكش": "Not received yet",
@@ -2326,6 +2332,12 @@
     if (!money) { $('m-list').innerHTML = $('m-err').textContent ? '' : '<p class="empty">' + tr('كنجيبو الفلوس من Shiplayer...') + '</p>'; return; }
     $('m-left').textContent = amount(money.remaining); $('m-paid').textContent = amount(money.paid);
     $('m-last').textContent = money.last ? amount(money.last.net) : '0'; $('m-last-on').innerHTML = money.last ? day(money.last.on) : '';
+    // Le net n'est donné que si nos colis en route font le même total que chez Shiplayer
+    var road = (track ? track.parcels : []).filter(function (p) { return ROAD.indexOf(p.by_hand || p.status) > -1 && Number(p.cod) > 0; });
+    var sum = function (k) { return road.reduce(function (n, p) { return n + (Number(p[k]) || 0); }, 0); };
+    $('m-coming').hidden = !(money.coming > 0);
+    $('m-coming').innerHTML = !(money.coming > 0) ? '' : '<b>' + amount(money.coming) + '</b>' + tr('درهم جايين من الطرود اللي فالطريق') + ' (' + money.coming_parcels + ')' +
+      (Math.abs(sum('cod') - money.coming) < 0.01 ? '<small>' + tr('إلا توصلو كاملين، كيبقاو ليك من بعد التوصيل:') + ' ' + dh(money.coming - sum('fee')) + '</small>' : '');
     var rank = { late: 0, disputed: 0, short_paid: 0 };
     var rest = money.parcels.slice().sort(function (a, b) { return (a.state in rank ? 0 : 1) - (b.state in rank ? 0 : 1) || (a.delivered_on < b.delivered_on ? -1 : 1); });
     var none = function (text) { return '<p class="empty">' + tr(text) + '</p>'; }, hint = function (text) { return '<p class="hint">' + tr(text) + '</p>'; };
