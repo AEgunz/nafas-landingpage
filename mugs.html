@@ -75,16 +75,56 @@
     h1, h2, h3 { font-family: var(--display); font-weight: 800; line-height: 1.2; text-wrap: balance; }
     h2 { font-size: clamp(30px, 5vw, 44px); margin-bottom: 28px; }
     :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .drop { position: relative; scroll-margin-top: 134px; }
     .wrap { width: min(1080px, 100% - 40px); margin-inline: auto; }
-    section { padding-block: 64px; scroll-margin-top: 60px; }
+    section { padding-block: 64px; scroll-margin-top: 110px; }
 
     /* Haut de page */
     header { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); }
-    header .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; }
-    header img { height: 50px; width: auto; }
-    .lang { display: flex; padding: 4px; border-radius: 99px; background: var(--sky); }
-    .lang button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 99px; background: none; cursor: pointer; font-size: 15px; font-weight: 600; }
-    .lang button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    /* Logo à gauche, recherche au milieu, langues à droite, dans les deux langues */
+    header .wrap { direction: ltr; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 28px; padding-block: 8px 10px; }
+    header img { height: 44px; width: auto; }
+    .lang { display: flex; gap: 4px; }
+    .lang button { display: grid; place-items: center; width: 48px; height: 44px; padding: 0; border: 2px solid transparent; border-radius: 12px; background: none; cursor: pointer; }
+    .lang svg { width: 32px; height: 22px; border-radius: 4px; box-shadow: 0 0 0 1px rgba(11, 42, 74, .16); }
+    .lang button[aria-pressed="true"] { border-color: var(--ink); }
+
+    /* Rayons */
+    .menu { background: #fff; border-bottom: 1px solid var(--line); }
+    .menu .wrap { display: flex; justify-content: center; gap: 0 clamp(6px, 4vw, 36px); }
+    .menu a { padding: 11px 4px; font-size: clamp(15px, 4.4vw, 17px); font-weight: 600; line-height: 1.6; text-decoration: none; }
+    .menu a:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 6px; }
+
+    /* Électronique : la ceinture chauffante, vendue sur sa propre page */
+    .belt { display: grid; border: 1px solid var(--line); border-radius: 24px; overflow: hidden; background: #fff; text-decoration: none; }
+    .belt .pic { display: grid; place-items: center; padding: 24px; background: #FBDDE5; }
+    .belt .txt { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 20px; }
+    .belt h3 { font-size: 28px; }
+    .belt p { color: var(--soft); }
+    .belt strong { font: 800 30px/1.3 var(--display); }
+    .belt .btn { align-self: stretch; margin-top: 8px; }
+
+    /* Rayon pas encore ouvert */
+    .soon { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 36px 20px; border-radius: 24px; background: var(--sky); text-align: center; }
+    .soon svg { width: 96px; margin-bottom: 10px; }
+    .soon strong { font: 800 32px/1.3 var(--display); }
+    .soon p { color: var(--soft); }
+
+    /* Recherche */
+    .search { position: relative; grid-column: 1 / -1; order: 1; margin-top: 6px; }
+    .search svg { position: absolute; inset-inline-start: 16px; top: 12px; width: 24px; height: 24px; color: var(--soft); pointer-events: none; }
+    .search input { width: 100%; height: 48px; padding: 0 52px; border: 2px solid var(--line); border-radius: 14px; background: #fff; font-size: 17px; -webkit-appearance: none; appearance: none; }
+    .search input::placeholder { color: var(--soft); opacity: 1; }
+    .search input::-webkit-search-cancel-button { display: none; }
+    .search input:focus { outline: 0; border-color: var(--blue); }
+    .search button { position: absolute; inset-inline-end: 2px; top: 2px; width: 44px; height: 44px; border: 0; background: none; font-size: 24px; line-height: 1; cursor: pointer; color: var(--soft); }
+    .found { position: absolute; inset-inline: 0; top: calc(100% + 6px); max-height: min(420px, 60vh); overflow-y: auto; padding: 6px; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 14px 34px rgba(11, 42, 74, .16); }
+    .found a { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 10px; border-radius: 10px; text-decoration: none; line-height: 1.35; }
+    .found a:hover, .found a:focus-visible { background: var(--sky); outline: 0; }
+    .found img { width: 44px; height: 44px; border-radius: 8px; object-fit: contain; }
+    .found b { margin-inline-start: auto; white-space: nowrap; font: 800 18px/1.3 var(--display); }
+    .found p { padding: 10px 10px 4px; }
 
     /* Boutons */
     .btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; padding: 8px 28px; border: 0; border-radius: 16px; cursor: pointer; font: 800 20px/1.3 var(--display); text-decoration: none; text-align: center; background: var(--sun); color: var(--ink); transition: transform .15s; }
@@ -96,29 +136,51 @@
     .btn svg { width: 24px; height: 24px; flex: none; }
 
     /* Accueil */
-    .hero { background: var(--sky); padding-block: 0 44px; }
-    .hero .wrap { display: grid; gap: 26px; }
-    .hero-pic { position: relative; margin-inline: -20px; }
-    .slide img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
-    /* Diaporama : le mug, puis les deux packs */
-    .slides { position: relative; overflow: hidden; touch-action: pan-y; }
-    .slide { opacity: 0; transition: opacity .6s; }
-    .slide + .slide { position: absolute; inset: 0; }
-    .slide.on { opacity: 1; }
-    /* Les trois offres avec leur prix, toujours visibles ; un clic montre la photo */
-    .offers { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: -14px 12px 0; }
-    .offers button { display: flex; flex-direction: column; align-items: center; padding: 8px 6px 10px; border: 2px solid var(--line); border-radius: 18px; background: #fff; cursor: pointer; line-height: 1.35; }
-    .offers button[aria-pressed="true"] { border-color: var(--ink); background: var(--sun); }
-    .offers svg { height: 64px; max-width: 100%; margin-bottom: 6px; }
-    .offers span { max-width: 100%; font-size: clamp(12px, 3.4vw, 15px); text-align: center; text-wrap: balance; }
-    .offers strong { max-width: 100%; margin-top: auto; font: 800 clamp(17px, 5.4vw, 21px)/1.3 var(--display); text-align: center; }
-    h1 { font-size: clamp(42px, 8vw, 76px); line-height: 1.1; }
-    .hero p { margin: 10px 0 22px; font-size: 18px; max-width: 32em; }
+    .hero { background: #EEF3F7; padding-block: 28px 44px; }
+    .hero-top { max-width: 720px; margin-inline: auto; text-align: center; }
+
+    /* Essayer sa photo */
+    .drop { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 18px; padding: 18px 16px 16px; border: 2px dashed var(--blue); border-radius: 20px; background: #fff; cursor: pointer; }
+    .drop.over { background: var(--sky); }
+    .drop:focus-within { outline: 3px solid var(--blue); outline-offset: 3px; }
+    .drop .btn { width: min(100%, 380px); }
+    .drop small { font-size: 14px; line-height: 1.5; color: var(--soft); }
+    .drop.has { flex-flow: row wrap; justify-content: center; gap: 10px 14px; border-style: solid; border-color: var(--line); }
+    .drop.has .btn { width: auto; min-height: 48px; padding-inline: 20px; font-size: 17px; background: var(--ink); color: #fff; }
+    .drop img[hidden] { display: none; }
+    .drop img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; }
+    .try-err { min-height: 0; font-weight: 600; color: #B3261E; }
+    .hero .try-err { margin: 8px 0 0; max-width: none; }
+    .tune { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; margin-top: 12px; }
+    .tune[hidden] { display: none; }
+    .tune label { font-size: 15px; font-weight: 600; }
+    .tune input { display: block; width: 100%; height: 36px; accent-color: var(--ink); cursor: pointer; }
+
+    /* Le catalogue : les trois modèles, avec la photo du visiteur dès qu'il l'a choisie */
+    .shop { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .cat { margin: 30px 0 14px; scroll-margin-top: 130px; }
+    .item { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: #fff; }
+    .item:first-child { grid-column: 1 / -1; }
+    .view { position: relative; }
+    .view img, .view canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+    .item:first-child .view img, .item:first-child .view canvas { aspect-ratio: 5 / 4; }
+    .view canvas { position: absolute; inset: 0; height: 100%; }
+    .view canvas[hidden] { display: none; }
+    .item .txt { display: flex; flex-direction: column; flex: 1; padding: 12px 12px 14px; }
+    .item h3 { font-size: clamp(18px, 5.2vw, 24px); }
+    .item .cost { font: 800 clamp(22px, 6.4vw, 28px)/1.3 var(--display); }
+    .item .with { display: flex; flex-wrap: wrap; align-items: center; gap: 0 5px; min-height: 44px; font-size: clamp(13px, 3.7vw, 15px); line-height: 1.4; color: var(--blue); font-weight: 600; }
+    .hero .item .with { margin: 0; }
+    .item .btn { min-height: 50px; margin-top: auto; padding: 6px 10px; font-size: 18px; }
+    .note { text-align: center; font-size: 14px; color: var(--soft); }
+    .hero .note { margin: 14px auto 0; font-size: 14px; }
+    h1 { font-size: clamp(32px, 6vw, 56px); line-height: 1.15; }
+    .hero-top p { margin: 8px auto 0; max-width: 34em; }
     .cta { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .cta .wa-link { grid-column: 1 / -1; }
     @media (max-width: 799px) { .cta .btn:not(.wa-link) { padding-inline: 8px; font-size: clamp(15px, 4.4vw, 20px); } }
     /* Livraison gratuite, paiement à la réception, design offert */
-    .perks { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 16px 0 18px; padding: 14px 0; border-radius: 18px; background: #fff; }
+    .perks { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 22px 0 18px; padding: 14px 0; border-radius: 18px; background: #fff; }
     .perks li { display: flex; flex-direction: column; align-items: center; padding: 0 6px; text-align: center; }
     .perks li + li { border-inline-start: 1px solid var(--line); }
     .perks svg { width: 30px; height: 30px; margin-bottom: 6px; color: var(--blue); }
@@ -246,13 +308,20 @@
       body { padding-bottom: 0; }
       section { padding-block: 92px; }
       .bar { display: none; }
-      .hero { padding-block: 56px; }
-      .hero .wrap { grid-template-columns: 1fr 1fr; align-items: center; gap: 56px; }
-      .hero-pic { order: 2; margin: 0; }
-      .slides { border-radius: 32px; }
-      .offers { margin: -48px 24px 0; gap: 12px; }
-      .offers svg { height: 80px; }
-      .cta { display: flex; flex-wrap: wrap; }
+      header .wrap { grid-template-columns: auto minmax(0, 620px) auto; justify-content: space-between; height: 76px; padding-block: 0; }
+      header img { height: 54px; }
+      .search { grid-column: auto; order: 0; margin: 0; }
+      section, .cat, .drop { scroll-margin-top: 90px; }
+      .hero { padding-block: 44px 64px; }
+      .shop { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+      .item:first-child { grid-column: auto; }
+      .item:first-child .view img, .item:first-child .view canvas { aspect-ratio: 1; }
+      .item .txt { padding: 16px 18px 18px; }
+      .belt { grid-template-columns: 1fr 1fr; }
+      .belt .txt { justify-content: center; padding: 32px 40px; }
+      .belt .btn { align-self: flex-start; padding-inline: 40px; }
+      .perks { margin-block: 30px 24px; padding: 20px 0; }
+      .cta { display: flex; flex-wrap: wrap; justify-content: center; }
       .steps { grid-template-columns: repeat(3, 1fr); gap: 28px; }
       .duo { grid-template-columns: 1fr 1fr; gap: 28px; }
       .pics { display: grid; grid-template-columns: repeat(6, 1fr); gap: 28px 20px; overflow: visible; margin: 0; padding: 0; }
@@ -323,41 +392,85 @@
 <header>
   <div class="wrap">
     <img src="/assets/logo.png" alt="ShriShop" width="164" height="120">
+    <div class="search" id="search" role="search" dir="rtl">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 3.500a7 7 0 1 0 0 14a7 7 0 1 0 0-14ZM15.800 15.800 21 21" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg>
+      <input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-controls="found" placeholder="قلب على كاس، بورت كلي، كادو..." data-fr-placeholder="Chercher un mug, un porte-clés, un cadeau..." aria-label="قلب فالموقع" data-fr-label="Chercher sur le site">
+      <button type="button" id="q-clear" hidden aria-label="مسح" data-fr-label="Effacer">×</button>
+      <div class="found" id="found" hidden></div>
+    </div>
     <div class="lang" role="group" aria-label="اللغة / Langue">
-      <button type="button" data-lang="ar" lang="ar-MA">الدارجة</button>
-      <button type="button" data-lang="fr" lang="fr">Français</button>
+      <button type="button" data-lang="ar" lang="ar-MA" aria-label="الدارجة" title="الدارجة"><svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#C1272D"/><path d="M15 4.200 18.410 14.690 9.480 8.210H20.520L11.590 14.690Z" fill="none" stroke="#006233" stroke-width="1.100" stroke-linejoin="round"/></svg></button>
+      <button type="button" data-lang="fr" lang="fr" aria-label="Français" title="Français"><svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect width="10" height="20" fill="#000091"/><rect x="20" width="10" height="20" fill="#E1000F"/></svg></button>
     </div>
   </div>
 </header>
 
+<nav class="menu" aria-label="الأقسام" data-fr-label="Rayons">
+  <div class="wrap">
+    <a href="#gifts" data-fr="Cadeaux">كادوات</a>
+    <a href="#electro" data-fr="Électronique">إلكترونيك</a>
+    <a href="#clothes" data-fr="Vêtements">الحوايج</a>
+  </div>
+</nav>
+
 <main>
   <section class="hero">
     <div class="wrap">
-      <div class="hero-pic">
-        <div class="slides" id="slides">
-          <div class="slide on"><img src="/assets/mugs/art-duo.webp" width="900" height="900" fetchpriority="high" alt="جوج كيسان: واحد فيه تصويرة ديال العائلة وواحد فيه كوبل" data-fr-alt="Deux mugs : une photo de famille et une photo de couple"></div>
-          <div class="slide"><img src="/assets/mugs/packs/hero-qalb-1.webp" width="900" height="900" alt="كاس وبورت كلي على شكل قلب" data-fr-alt="Mug et porte-clés en forme de cœur"></div>
-          <div class="slide"><img src="/assets/mugs/packs/hero-daira-1.webp" width="900" height="900" alt="كاس وبورت كلي دائري كيدور" data-fr-alt="Mug et porte-clés rond qui tourne"></div>
-        </div>
-        <div class="offers">
-          <button type="button"><svg viewBox="0 0 130 112" aria-hidden="true"><use href="#mug"/></svg><span data-fr="Mug seul">غير الكاس</span><strong data-dh="80"></strong></button>
-          <button type="button"><svg class="keyart" viewBox="0 0 172 268" aria-hidden="true"><use href="#key-heart"/></svg><span data-fr="Mug + cœur">الكاس + القلب</span><strong data-pack-price></strong></button>
-          <button type="button"><svg class="keyart" viewBox="0 0 172 268" aria-hidden="true"><use href="#key-round"/></svg><span data-fr="Mug + rond">الكاس + الدائري</span><strong data-pack-price></strong></button>
+      <div class="hero-top">
+        <h1 data-fr="Votre photo sur un mug et un porte-clés">تصويرتك فوق الكاس والبورت كلي</h1>
+        <p data-fr="Choisissez une photo et voyez tout de suite ce que ça donne.">ختار تصويرة وشوف دابا كيفاش غتجي.</p>
+        <label class="drop" id="drop">
+          <img id="try-thumb" alt="" hidden>
+          <span class="btn" id="try-btn"></span>
+          <small data-fr="Pour l'essai, la photo reste sur votre téléphone.">فالتجربة، التصويرة كتبقى غير فالتيليفون ديالك.</small>
+          <input class="sr" type="file" id="try-file" accept="image/*">
+        </label>
+        <p class="try-err" id="try-err" role="alert"></p>
+        <div class="tune" id="tune" hidden>
+          <label><span data-fr="Taille">كبر ولا صغر</span><input type="range" id="tune-zoom" min="1" max="3" step=".02" value="1"></label>
+          <label><span data-fr="Haut ou bas">طلع ولا هبط</span><input type="range" id="tune-y" min="0" max="1" step=".01" value=".5"></label>
         </div>
       </div>
-      <div>
-        <h1 data-fr="Votre photo sur un mug et un porte-clés">تصويرتك فوق الكاس والبورت كلي</h1>
-        <ul class="perks">
-          <li><svg aria-hidden="true"><use href="#truck"/></svg><b data-fr="Livraison gratuite">التوصيل بالمجان</b><small data-fr="Partout au Maroc">لجميع المدن</small></li>
-          <li><svg aria-hidden="true"><use href="#cash"/></svg><b data-fr="Paiement à la livraison">الخلاص عند الاستلام</b><small data-fr="Rien à payer avant">ما كتخلص والو دابا</small></li>
-          <li><svg aria-hidden="true"><use href="#brush"/></svg><b data-fr="Design offert">الديزاين فابور</b><small data-fr="Validé avec vous">كنوريوه ليك قبل</small></li>
-        </ul>
-        <p data-fr="Envoyez-nous votre photo. On prépare le design gratuitement et on livre chez vous. Vous payez à la réception.">صيفط لينا تصويرتك. نصاوبو ليك الديزاين فابور، ونوصلو ليك الكاس حتى للدار. كتخلص ملي يوصلك.</p>
-        <div class="cta">
-          <a class="btn" href="#order" data-fr="Commander mon mug">طلب الكاس ديالك</a>
-          <a class="btn gros" href="#bulk" data-fr="Commander en gros">طلب الكيسان بالجملة</a>
-          <a class="btn line wa-link" target="_blank" rel="noopener" href="https://wa.me/212693360625"><svg aria-hidden="true"><use href="#wa"/></svg><span data-fr="Une question ? WhatsApp">عندك سؤال؟ واتساب</span></a>
-        </div>
+      <h2 class="cat" id="gifts" data-fr="Cadeaux">كادوات</h2>
+      <div class="shop" id="shop">
+        <article class="item" id="item-mug">
+          <div class="view"><img src="/assets/mugs/try/mug-ex.webp" width="900" height="900" fetchpriority="high" alt="كاس بيض مكتوب عليه: أحسن ماما فالدنيا" data-fr-alt="Mug blanc avec un design pour maman"><canvas width="900" height="900" data-try="mug" hidden></canvas></div>
+          <div class="txt">
+            <h3 data-fr="Le mug">الكاس</h3>
+            <strong class="cost" data-dh="80"></strong>
+            <a class="with" href="#order" data-mugs="2"><span data-fr="Les deux :">جوج كيسان:</span> <span data-dh="150"></span></a>
+            <a class="btn" href="#order" data-mugs="1" data-fr="Commander">طلب هادا</a>
+          </div>
+        </article>
+        <article class="item" id="item-heart">
+          <div class="view"><img src="/assets/mugs/try/heart-ex.webp" width="900" height="900" alt="بورت كلي على شكل قلب مكتوب عليه: ماما الحنينة" data-fr-alt="Porte-clés en forme de cœur avec un design pour maman"><canvas width="900" height="900" data-try="heart" hidden></canvas></div>
+          <div class="txt">
+            <h3 data-fr="Porte-clés cœur">بورت كلي القلب</h3>
+            <strong class="cost" data-dh="80"></strong>
+            <a class="with" href="#order" data-mugs="1" data-with="heart"><span data-fr="Avec le mug :">مع الكاس:</span> <span data-pack-price></span></a>
+            <a class="btn" href="#order" data-solo="heart" data-fr="Commander">طلب هادا</a>
+          </div>
+        </article>
+        <article class="item" id="item-round">
+          <div class="view"><img src="/assets/mugs/try/round-ex.webp" width="900" height="900" alt="بورت كلي دائري مكتوب عليه: بابا البطل" data-fr-alt="Porte-clés rond avec un design pour papa"><canvas width="900" height="900" data-try="round" hidden></canvas></div>
+          <div class="txt">
+            <h3 data-fr="Porte-clés rond">بورت كلي الدائري</h3>
+            <strong class="cost" data-dh="80"></strong>
+            <a class="with" href="#order" data-mugs="1" data-with="round"><span data-fr="Avec le mug :">مع الكاس:</span> <span data-pack-price></span></a>
+            <a class="btn" href="#order" data-solo="round" data-fr="Commander">طلب هادا</a>
+          </div>
+        </article>
+      </div>
+      <p class="note" data-fr="C'est un aperçu. On prépare le vrai design gratuitement et on vous le montre avant d'imprimer.">هادا غير مثال. الديزاين كنصاوبوه ليك فابور ونوريوه ليك قبل ما نطبعو.</p>
+      <ul class="perks">
+        <li><svg aria-hidden="true"><use href="#truck"/></svg><b data-fr="Livraison gratuite">التوصيل بالمجان</b><small data-fr="Partout au Maroc">لجميع المدن</small></li>
+        <li><svg aria-hidden="true"><use href="#cash"/></svg><b data-fr="Paiement à la livraison">الخلاص عند الاستلام</b><small data-fr="Rien à payer avant">ما كتخلص والو دابا</small></li>
+        <li><svg aria-hidden="true"><use href="#brush"/></svg><b data-fr="Design offert">الديزاين فابور</b><small data-fr="Validé avec vous">كنوريوه ليك قبل</small></li>
+      </ul>
+      <div class="cta">
+        <a class="btn" href="#order" data-fr="Commander mon mug">طلب الكاس ديالك</a>
+        <a class="btn gros" href="#bulk" data-fr="Commander en gros">طلب الكيسان بالجملة</a>
+        <a class="btn line wa-link" target="_blank" rel="noopener" href="https://wa.me/212693360625"><svg aria-hidden="true"><use href="#wa"/></svg><span data-fr="Une question ? WhatsApp">عندك سؤال؟ واتساب</span></a>
       </div>
     </div>
   </section>
@@ -385,6 +498,32 @@
             <a class="alone" href="#order" data-solo="round"><span data-fr="Le rond seul, sans mug">غير الدائري بلا كاس</span> · <b data-dh="80"></b></a>
           </div>
         </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="electro" style="padding-top:0;scroll-margin-top:140px">
+    <div class="wrap">
+      <h2 data-fr="Électronique">إلكترونيك</h2>
+      <a class="belt" href="/hizam" data-belt>
+        <span class="pic"><img loading="lazy" src="/assets/hizam/belt-small.webp" width="1400" height="780" alt="حزام وردي ديال التدفئة والمساج" data-fr-alt="Ceinture chauffante et massante rose"></span>
+        <span class="txt">
+          <h3 data-fr="Ceinture chauffante et massante">حزام التدفئة والمساج</h3>
+          <p data-fr="Chauffe le ventre et le dos, avec un léger massage. Alimentation USB.">كيدفي الكرش والضهر، وكيدير مساج خفيف. كيخدم بالـ USB.</p>
+          <strong data-dh="149"></strong>
+          <span class="btn" data-fr="Voir la ceinture">شوف الحزام</span>
+        </span>
+      </a>
+    </div>
+  </section>
+
+  <section id="clothes" style="padding-top:0;scroll-margin-top:140px">
+    <div class="wrap">
+      <h2 data-fr="Vêtements">الحوايج</h2>
+      <div class="soon">
+        <svg viewBox="0 0 120 100" aria-hidden="true"><path d="M42 10 14 24 4 50l18 8 8-14v48h60V44l8 14 18-8-10-26L78 10c-3 9-10 13-18 13S45 19 42 10Z" fill="#fff" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>
+        <strong data-fr="Bientôt disponible">قريبا</strong>
+        <p data-fr="Les vêtements arrivent bientôt sur ShriShop.">الحوايج جايين قريب لـ ShriShop.</p>
       </div>
     </div>
   </section>
@@ -440,7 +579,7 @@
     </div>
   </section>
 
-  <section class="ideas">
+  <section class="ideas" id="ideas">
     <div class="wrap">
       <h2 data-fr="Que mettre sur votre mug ?">شنو تقدر دير فوق الكاس؟</h2>
       <div class="pics">
@@ -538,7 +677,7 @@
     </div>
   </section>
 
-  <section class="faq">
+  <section class="faq" id="faq">
     <div class="wrap">
       <h2 data-fr="Vos questions">أسئلة كيتعاودو</h2>
       <details open><summary data-fr="Quand vais-je le recevoir ?">فوقاش غيوصلني؟</summary>
@@ -601,6 +740,8 @@
       keyWith: 'بغيتي معاه بورت كلي؟', keyWhich: 'شمن بورت كلي بغيتي؟', keyPick: 'ختار القلب ولا الدائري: واحد بـ80 درهم، جوج بـ140.', aloneMore: 'زيد واحد آخر غير بـ60 درهم، ووفّر 20.',
       codeOk: function (c) { return 'الكود ' + c.code + ' تطبق: ناقص ' + c.amount + ' درهم.'; }, codePack: function (c) { return 'الكود ' + c.code + ' كيخدم غير ملي تاخد الكاس مع البورت كلي.'; },
       codeBad: 'هاد الكود ما خدامش.', codeFail: 'ما قدرناش نشوفو الكود. عاود جرب.', codeGone: 'هاد الكود ما بقاش خدام. شوف الثمن الجديد وعاود أكد الطلب.', codeLine: 'الكود',
+      tryPick: 'حط تصويرتك هنا', tryOther: 'بدل التصويرة', tryBad: 'ما قدرناش نفتحو هاد التصويرة. جرب وحدة أخرى.',
+      none: 'ما لقيناش هادشي. سولنا فواتساب:', ask: function (q) { return 'السلام عليكم، كنقلب على: ' + q; }, askBtn: 'سول فواتساب',
       submit: 'أكد الطلب', sending: 'صبر شوية...',
       fill: 'عمّر هاد الخانة عافاك', phone: 'النمرة ما شي هي هاديك. كتبها بحال: 0600000000',
       fail: 'ما تسجلش الطلب. عاود جرب، ولا كتب لينا فواتساب.',
@@ -617,6 +758,8 @@
       keyWith: 'Avec un porte-clés ?', keyWhich: 'Quel porte-clés ?', keyPick: 'Choisissez cœur ou rond : 80 DH pièce, 140 DH les deux.', aloneMore: 'Ajoutez-en un autre à 60 DH seulement : 20 DH de moins.',
       codeOk: function (c) { return 'Code ' + c.code + ' appliqué : ' + c.amount + ' DH de moins.'; }, codePack: function (c) { return 'Le code ' + c.code + ' est valable pour un mug avec un porte-clés.'; },
       codeBad: "Ce code n'est pas valable.", codeFail: "Impossible de vérifier le code. Réessayez.", codeGone: "Ce code n'est plus valable. Vérifiez le nouveau prix, puis confirmez.", codeLine: 'Code',
+      tryPick: 'Essayer ma photo', tryOther: 'Changer de photo', tryBad: 'Impossible d’ouvrir cette photo. Essayez-en une autre.',
+      none: 'Rien trouvé. Demandez-nous sur WhatsApp :', ask: function (q) { return 'Bonjour, je cherche : ' + q; }, askBtn: 'Demander sur WhatsApp',
       submit: 'Confirmer', sending: 'Un instant...',
       fill: 'Merci de remplir ce champ', phone: 'Ce numéro semble incorrect. Exemple : 0600000000',
       fail: "La commande n'est pas passée. Réessayez ou écrivez-nous sur WhatsApp.",
@@ -628,7 +771,7 @@
   };
   var $ = function (id) { return document.getElementById(id); };
   var all = function (s) { return [].slice.call(document.querySelectorAll(s)); };
-  var lang, qty = 1, keys = { heart: 0, round: 0 }, busy = false, lastOrder = null, errorKey = null, coupon = null, codeState = '', asked = false;
+  var lang, qty = 1, keys = { heart: 0, round: 0 }, busy = false, lastOrder = null, errorKey = null, coupon = null, codeState = '', asked = false, tryPhoto = null, tryFailed = false;
 
   // Mêmes prix que server.js (/api/orders)
   function price(n) { var p = fullPrice(n); return p && couponWorks() ? p - coupon.amount : p; }
@@ -689,6 +832,11 @@
     all('.wa-link').forEach(function (a) { a.href = waUrl(t[a.getAttribute('data-msg') || 'hello']); });
     $('err').textContent = errorKey ? t[errorKey] : '';
     if (lastOrder) fillDone();
+    $('try-btn').textContent = tryPhoto ? t.tryOther : t.tryPick;
+    $('try-err').textContent = tryFailed ? t.tryBad : '';
+    all('[data-belt]').forEach(function (a) { a.href = '/hizam?lang=' + lang; });
+    $('search').dir = fr ? 'ltr' : 'rtl';
+    closeFound();
     drawQty();
   }
   all('[data-lang]').forEach(function (b) {
@@ -731,6 +879,8 @@
     c.querySelector('.keyart').addEventListener('click', function () { if (!keys[name]) stepKey(name, 1); });
   });
   all('[data-key]').forEach(function (a) { a.addEventListener('click', function () { var k = a.getAttribute('data-key'); qty = qty || 1; if (!keys[k]) stepKey(k, 1); else drawQty(); }); });
+  // Cartes du catalogue : la commande contient exactement ce qui est écrit sur la carte
+  all('[data-mugs]').forEach(function (a) { a.addEventListener('click', function () { qty = Number(a.getAttribute('data-mugs')); keys = { heart: 0, round: 0 }; var k = a.getAttribute('data-with'); if (k) stepKey(k, 1); else drawQty(); }); });
   // Porte-clés seul : on repart avec ce modèle et sans mug
   all('[data-solo]').forEach(function (a) { a.addEventListener('click', function () { qty = 0; keys = { heart: 0, round: 0 }; stepKey(a.getAttribute('data-solo'), 1); }); });
 
@@ -754,24 +904,145 @@
   $('ask-no').addEventListener('click', function () { asked = true; $('ask').close(); $('form').requestSubmit(); });
   $('ask-yes').addEventListener('click', function () { asked = true; $('ask').close(); $('code-box').scrollIntoView({ block: 'center' }); $('code').focus({ preventScroll: true }); });
 
-  /* ---------- Diaporama ---------- */
-  (function () {
-    var box = $('slides'), slides = all('.slide'), offers = all('.offers button'), now = 0, timer, x0 = null;
-    function show(i) {
-      now = (i + slides.length) % slides.length;
-      slides.forEach(function (s, j) { s.classList.toggle('on', j === now); s.setAttribute('aria-hidden', j !== now); });
-      offers.forEach(function (o, j) { o.setAttribute('aria-pressed', j === now); });
+  /* ---------- Essayer sa photo ---------- */
+  // Tout se passe dans le navigateur : la photo n'est envoyée nulle part.
+  // Repères mesurés sur les photos vides (0 à 1000). mug : bord haut et bas, un point tous les 6° de -75° à 75°. cœur et rond : contour, puis 3 coins de l'image (haut gauche, haut droit, bas gauche).
+  var MAP = {"mug":[[[144,214],[150,216],[160,217],[173,218],[189,219],[208,220],[229,221],[253,222],[280,223],[308,223],[338,224],[370,224],[402,224],[434,224],[466,224],[498,224],[528,223],[557,223],[584,222],[610,221],[632,220],[652,219],[669,218],[683,217],[694,216],[702,214]],[[152,791],[158,797],[168,803],[180,809],[196,815],[214,820],[236,824],[259,828],[285,832],[313,835],[342,837],[373,839],[404,840],[435,840],[467,839],[498,837],[527,835],[556,832],[582,828],[607,824],[629,820],[649,815],[665,809],[679,803],[690,797],[697,791]]],"heart":[[[485,511],[470,501],[448,492],[420,485],[389,482],[364,482],[345,486],[328,494],[314,505],[303,519],[294,536],[287,555],[283,576],[281,599],[284,626],[292,654],[305,682],[322,711],[342,739],[366,767],[391,796],[418,824],[445,851],[473,878],[499,905],[506,897],[533,872],[561,846],[588,819],[615,793],[641,766],[664,738],[684,710],[700,682],[711,654],[718,626],[719,600],[717,577],[712,556],[704,537],[693,520],[680,507],[665,496],[647,489],[627,485],[598,485],[567,489],[541,496],[520,505],[498,526]],[[271,466],[730,472],[273,922]],[[423,426],[433,479],[455,509],[496,546],[537,510],[559,481],[569,428]]],"round":[[[644,690],[640,658],[630,626],[614,598],[592,573],[566,554],[535,541],[503,534],[470,535],[437,542],[406,557],[379,577],[357,602],[340,632],[330,664],[326,698],[330,731],[341,763],[358,791],[380,816],[407,834],[437,847],[470,853],[503,852],[535,844],[565,830],[592,810],[614,784],[630,755],[640,724]],[[323,534],[647,529],[324,861]]]};
+  var blanks = {};
+  function blank(name) {
+    return blanks[name] || (blanks[name] = new Promise(function (ok, no) {
+      var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { delete blanks[name]; no(); }; i.src = '/assets/mugs/try/' + name + '.webp';
+    }));
+  }
+  // Partie de la photo à garder pour un cadre de proportions ratio, selon les deux réglages
+  function crop(ratio) {
+    var w = tryPhoto.width, h = tryPhoto.height, z = Number($('tune-zoom').value), cw = Math.min(w, h * ratio) / z, ch = cw / ratio;
+    return { x: (w - cw) / 2, y: (h - ch) * Number($('tune-y').value), w: cw, h: ch };
+  }
+  function trace(g, pts, k) { g.beginPath(); pts.forEach(function (p) { g.lineTo(p[0] * k, p[1] * k); }); g.closePath(); }
+  function drawMug(g, k) {
+    var top = MAP.mug[0], low = MAP.mug[1], ratio = Math.min(1.35, Math.max(.6, tryPhoto.width / tryPhoto.height)), c = crop(ratio);
+    var W = 7.6, H = W / ratio; if (H > 7.3) { H = 7.3; W = H * ratio; }          // taille imprimée, en cm
+    var half = W / 4.1 / 2 * 180 / Math.PI, v0 = (8.4 - H) / 2 / 8.4, v1 = 1 - v0, last = top.length - 1;
+    function at(row, deg) { var t = Math.min(last - .001, Math.max(0, (deg + 75) / 6)), i = Math.floor(t), f = t - i; return [row[i][0] + (row[i + 1][0] - row[i][0]) * f, row[i][1] + (row[i + 1][1] - row[i][1]) * f]; }
+    var steps = Math.ceil(half * 2 / .12);
+    for (var n = 0; n < steps; n++) {
+      var a = -half + 2 * half * n / steps, b = -half + 2 * half * (n + 1) / steps, p = at(top, a), q = at(low, a), x = p[0] * k, x2 = at(top, b)[0] * k;
+      var y0 = (p[1] + (q[1] - p[1]) * v0) * k, y1 = (p[1] + (q[1] - p[1]) * v1) * k;
+      g.drawImage(tryPhoto, c.x + c.w * n / steps, c.y, c.w / steps, c.h, x, y0, x2 - x + (n < steps - 1 ? .8 : 0), y1 - y0);
     }
-    function pick(i) { clearInterval(timer); show(i); } // Le visiteur a la main : on arrête le défilement
-    offers.forEach(function (o, j) { o.addEventListener('click', function () { pick(j); }); });
-    box.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
-    box.addEventListener('touchend', function (e) {
-      var dx = x0 === null ? 0 : e.changedTouches[0].clientX - x0; x0 = null;
-      if (Math.abs(dx) > 40) pick(now + ((dx < 0) === (document.documentElement.dir !== 'rtl') ? 1 : -1));
+  }
+  function drawFlat(g, k, m) {
+    var o = m[1][0], r = m[1][1], d = m[1][2], ux = r[0] - o[0], uy = r[1] - o[1], vx = d[0] - o[0], vy = d[1] - o[1], c = crop(Math.hypot(ux, uy) / Math.hypot(vx, vy));
+    g.save(); trace(g, m[0], k); g.clip();
+    g.transform(ux * k, uy * k, vx * k, vy * k, o[0] * k, o[1] * k);
+    g.drawImage(tryPhoto, c.x, c.y, c.w, c.h, 0, 0, 1, 1); g.restore();
+    if (m[2]) { g.save(); g.globalCompositeOperation = 'destination-out'; trace(g, m[2], k); g.fill(); g.restore(); } // l'attache passe devant la photo
+  }
+  var layer = document.createElement('canvas'); layer.width = layer.height = 900;
+  function drawTry() {
+    if (!tryPhoto) return Promise.resolve();
+    return Promise.all(all('[data-try]').map(function (cv) {
+      var name = cv.getAttribute('data-try');
+      return blank(name).then(function (img) {
+        var g = cv.getContext('2d'), l = layer.getContext('2d'), k = .9;
+        l.clearRect(0, 0, 900, 900); l.imageSmoothingQuality = g.imageSmoothingQuality = 'high';
+        if (name === 'mug') drawMug(l, k); else drawFlat(l, k, MAP[name]);
+        g.globalCompositeOperation = 'source-over'; g.drawImage(img, 0, 0, 900, 900);
+        g.globalCompositeOperation = 'multiply'; g.drawImage(layer, 0, 0);          // l'encre prend les ombres du produit
+        if (name === 'mug') {                                                        // et le reflet passe par-dessus
+          l.globalCompositeOperation = 'source-in';
+          var s = l.createLinearGradient(465, 0, 525, 0); s.addColorStop(0, 'rgba(255,255,255,0)'); s.addColorStop(.35, 'rgba(255,255,255,.3)'); s.addColorStop(.6, 'rgba(255,255,255,.3)'); s.addColorStop(1, 'rgba(255,255,255,0)');
+          l.fillStyle = s; l.fillRect(0, 0, 900, 900); l.globalCompositeOperation = 'source-over';
+          g.globalCompositeOperation = 'source-over'; g.drawImage(layer, 0, 0);
+        }
+        cv.hidden = false;
+      });
+    }));
+  }
+  function tryState(failed) { tryFailed = failed; $('try-err').textContent = failed ? T[lang].tryBad : ''; }
+  function openPhoto(file) {
+    if (!file) return;
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onerror = function () { URL.revokeObjectURL(url); tryState(true); };
+    img.onload = function () {
+      var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, 1400 / Math.max(w, h)), c = document.createElement('canvas');
+      if (!w || !h) return img.onerror();
+      c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      tryPhoto = c; $('tune-zoom').value = 1; $('tune-y').value = h > w ? .25 : .5; // en portrait, les visages sont plutôt en haut
+      drawTry().then(function () {
+        tryState(false);
+        $('try-thumb').src = c.toDataURL('image/jpeg', .7); $('try-thumb').hidden = false;
+        $('drop').classList.add('has'); $('tune').hidden = false; $('try-btn').textContent = T[lang].tryOther;
+        $('drop').scrollIntoView({ block: 'start' });
+        fbq('trackCustom', 'TryPhoto');
+      }).catch(function () { tryState(true); });
+    };
+    img.src = url;
+  }
+  $('try-file').addEventListener('change', function () { openPhoto(this.files[0]); this.value = ''; });
+  var tuning = 0;
+  ['tune-zoom', 'tune-y'].forEach(function (id) { $(id).addEventListener('input', function () { if (!tuning) tuning = requestAnimationFrame(function () { tuning = 0; drawTry(); }); }); });
+  ['dragover', 'dragleave', 'drop'].forEach(function (ev) {
+    $('drop').addEventListener(ev, function (e) { e.preventDefault(); $('drop').classList.toggle('over', ev === 'dragover'); if (ev === 'drop') openPhoto(e.dataTransfer.files[0]); });
+  });
+
+  /* ---------- Recherche ---------- */
+  // to : où l'on va. click : le bouton de la page à actionner, pour que la commande soit déjà remplie. words : ce que les gens tapent.
+  var PLACES = [
+    { ar: 'الكاس بالتصويرة', fr: 'Mug avec photo', dh: 80, img: 'try/mug-ex.webp', to: '#item-mug', words: 'كاس كيسان موغ موك ماغ فنجان قهوة اتاي mug mugs tasse kas kass kissan mog cafe the photo تصويرة صورة كادو هدية cadeau kado gift hdiya' },
+    { ar: 'بورت كلي القلب', fr: 'Porte-clés cœur', dh: 80, img: 'try/heart-ex.webp', to: '#item-heart', words: 'بورت كلي بورطكلي بورتكلي ميدالية سوارت مفاتيح قلب حب porte cles clef clefs keychain coeur heart 9alb qalb love amour كادو هدية cadeau kado gift hdiya' },
+    { ar: 'بورت كلي الدائري', fr: 'Porte-clés rond', dh: 80, img: 'try/round-ex.webp', to: '#item-round', words: 'بورت كلي بورطكلي بورتكلي ميدالية سوارت مفاتيح دائري دائرة مدور كيدور porte cles clef clefs keychain rond cercle round daira tourne كادو هدية cadeau kado gift hdiya' },
+    { ar: 'الكاس + القلب', fr: 'Mug + cœur', dh: 130, img: 'packs/hero-qalb-1.webp', to: '#packs', words: 'باك pack كاس بورت كلي قلب mug porte cles coeur ماما الام maman mama fete مجموعة' },
+    { ar: 'الكاس + الدائري', fr: 'Mug + rond', dh: 130, img: 'packs/hero-daira-1.webp', to: '#packs', words: 'باك pack كاس بورت كلي دائري mug porte cles rond بابا الاب papa baba مجموعة' },
+    { ar: 'حزام التدفئة والمساج', fr: 'Ceinture chauffante', dh: 149, img: '../hizam/belt-small.webp', to: '/hizam', words: 'صمطة سمطة صمتة حزام سخون تدفئة مساج كرش ضهر الكترونيك كهرباء ceinture chauffante massage ventre dos electronique semta hizam belt' },
+    { ar: 'الحوايج (قريبا)', fr: 'Vêtements (bientôt)', to: '#clothes', words: 'حوايج لباس ملابس vetement vetements habits hwayj 7wayj clothes' },
+    { ar: 'جرب تصويرتك', fr: 'Essayer ma photo', to: '#drop', words: 'تصويرة صورة صور جرب photo image essayer upload tswira' },
+    { ar: 'أفكار: العائلة، كوبل، السفر', fr: 'Idées : famille, couple, voyage', img: 'art-family.webp', to: '#ideas', words: 'كادو هدية هدايا عيد ميلاد عائلة كوبل زواج عرس سفر حب فكرة famille couple voyage cadeau cadeaux kado hdiya anniversaire mariage idee gift' },
+    { ar: 'الكيسان بالجملة', fr: 'Mugs en gros', to: '#bulk', words: 'جملة شركة شركات كمية gros entreprise entreprises societe quantite jomla wholesale' },
+    { ar: 'التوصيل والخلاص', fr: 'Livraison et paiement', to: '#faq', words: 'توصيل ليفريزون خلاص دفع فوقاش مدينة livraison paiement payer delai ville tawsil livrison' },
+    { ar: 'طلب دابا', fr: 'Commander', to: '#order', words: 'طلب كومند شرا ثمن commander commande acheter prix order taman' }
+  ];
+  function norm(v) {
+    return v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652\u0640\u0653-\u0655]/g, '').replace(/œ/g, 'oe').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^a-z0-9\u0621-\u064a]+/g, ' ').trim();
+  }
+  PLACES.forEach(function (p) { p.key = norm(p.ar + ' ' + p.fr + ' ' + p.words).split(' ').map(function (w) { return w.replace(/^ال(?=..)/, ''); }); });
+  function search(v) {
+    var words = norm(v).split(' ').filter(Boolean).map(function (w) { return w.replace(/^ال(?=..)/, ''); });
+    if (!words.length) return PLACES.slice(0, 6);
+    return PLACES.filter(function (p) { return words.every(function (w) { return p.key.some(function (k) { return k.indexOf(w) === 0 || (k.length > 3 && w.indexOf(k) === 0); }); }); });
+  }
+  function closeFound() { $('found').hidden = true; }
+  function drawFound() {
+    var v = $('q').value.trim(), list = search(v), box = $('found'); box.textContent = '';
+    $('q-clear').hidden = !$('q').value;
+    list.forEach(function (p) {
+      var a = document.createElement('a'), name = document.createElement('span'); a.href = p.to === '/hizam' ? '/hizam?lang=' + lang : p.to;
+      if (p.img) { var i = document.createElement('img'); i.src = '/assets/mugs/' + p.img; i.alt = ''; i.width = i.height = 44; a.appendChild(i); }
+      name.textContent = p[lang]; a.appendChild(name);
+      if (p.dh) { var b = document.createElement('b'); b.textContent = T[lang].dh(p.dh); a.appendChild(b); }
+      a.addEventListener('click', function () { closeFound(); $('q').blur(); });
+      box.appendChild(a);
     });
-    show(0);
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(function () { if (!document.hidden) show(now + 1); }, 3500);
-  })();
+    if (!list.length) {
+      var p = document.createElement('p'), w = document.createElement('a'), t = document.createElement('span');
+      p.textContent = T[lang].none; w.href = waUrl(T[lang].ask(v)); w.target = '_blank'; w.rel = 'noopener'; t.textContent = T[lang].askBtn; w.appendChild(t); box.appendChild(p); box.appendChild(w);
+    }
+    box.hidden = false;
+  }
+  $('q').addEventListener('focus', drawFound);
+  $('q').addEventListener('input', drawFound);
+  $('q-clear').addEventListener('click', function () { $('q').value = ''; $('q').focus(); drawFound(); });
+  $('search').addEventListener('keydown', function (e) {
+    var links = [].slice.call($('found').querySelectorAll('a')), i = links.indexOf(document.activeElement);
+    if (e.key === 'Escape') { $('q').focus(); closeFound(); }
+    else if (e.key === 'Enter' && e.target === $('q')) { e.preventDefault(); if ($('found').hidden) drawFound(); else if (search($('q').value).length && $('q').value.trim()) links[0].click(); }
+    else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !$('found').hidden) { e.preventDefault(); var n = i + (e.key === 'ArrowDown' ? 1 : -1); if (n < 0) $('q').focus(); else if (links[n]) links[n].focus(); }
+  });
+  document.addEventListener('pointerdown', function (e) { if (!e.target.closest('#search')) closeFound(); });
+  $('search').addEventListener('focusout', function (e) { if (e.relatedTarget && !$('search').contains(e.relatedTarget)) closeFound(); });
 
   /* ---------- Commande ---------- */
   // Accepte 06 12..., +212 6..., 00212 6... et les chiffres arabes. Renvoie 0XXXXXXXXX ou null.
