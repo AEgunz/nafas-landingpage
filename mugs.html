@@ -131,6 +131,7 @@
     .btn:active { transform: scale(.98); }
     .btn[disabled] { opacity: .6; cursor: wait; }
     .btn.wa { background: var(--wa); color: #fff; }
+    .btn[hidden] { display: none; }
     .btn.line { background: none; box-shadow: inset 0 0 0 2px var(--wa); color: var(--wa); }
     .btn.gros { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
     .btn svg { width: 24px; height: 24px; flex: none; }
@@ -151,21 +152,43 @@
     .drop img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; }
     .try-err { min-height: 0; font-weight: 600; color: #B3261E; }
     .hero .try-err { margin: 8px 0 0; max-width: none; }
-    .tune { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; margin-top: 12px; }
-    .tune[hidden] { display: none; }
-    .tune label { font-size: 15px; font-weight: 600; }
-    .tune input { display: block; width: 100%; height: 36px; accent-color: var(--ink); cursor: pointer; }
+    .hero-top .move { margin-top: 12px; font-weight: 600; }
 
     /* Le catalogue : les trois modèles, avec la photo du visiteur dès qu'il l'a choisie */
     .shop { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .cat { margin: 30px 0 14px; scroll-margin-top: 130px; }
     .item { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: #fff; }
     .item:first-child { grid-column: 1 / -1; }
-    .view { position: relative; }
+    .view { position: relative; padding-bottom: 46px; }
     .view img, .view canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
     .item:first-child .view img, .item:first-child .view canvas { aspect-ratio: 5 / 4; }
-    .view canvas { position: absolute; inset: 0; height: 100%; }
+    .view canvas { position: absolute; inset: 0 0 auto; }
     .view canvas[hidden] { display: none; }
+    /* Toute l'image est un bouton : elle ouvre la photo en grand pour la placer */
+    .adjust { position: absolute; inset: 0; display: flex; align-items: flex-end; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+    .adjust span { flex: 1; height: 46px; background: var(--sky); font-size: clamp(14px, 3.9vw, 16px); font-weight: 600; line-height: 46px; text-align: center; }
+    .adjust:hover span { text-decoration: underline; text-underline-offset: 5px; }
+    .adjust:focus-visible { outline-offset: -4px; }
+
+    /* Placer la photo en grand, au doigt ou à la souris */
+    #edit { width: min(620px, 100% - 16px); max-height: calc(100dvh - 16px); padding: 14px 14px 16px; }
+    #edit h2 { font-size: 24px; margin: 0; }
+    #edit p { margin: 0 0 10px; font-size: 15px; line-height: 1.5; color: var(--soft); }
+    .stage { position: relative; width: min(100%, 100dvh - 310px); min-width: 220px; margin-inline: auto; border-radius: 18px; overflow: hidden; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .stage:active { cursor: grabbing; }
+    .stage canvas { display: block; width: 100%; aspect-ratio: 1; }
+    .sizer { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+    .sizer button { flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--sky); font: 800 26px/1 var(--display); cursor: pointer; }
+    .sizer input { flex: 1; min-width: 0; height: 40px; accent-color: var(--ink); cursor: pointer; }
+    .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 12px; }
+    .quick button { min-height: 46px; padding: 4px 8px; border: 2px solid var(--line); border-radius: 12px; background: #fff; font-size: 15px; font-weight: 600; line-height: 1.3; cursor: pointer; }
+    #edit .btn { width: 100%; min-height: 52px; }
+
+    /* La photo part avec la commande */
+    .mine { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 16px; font-weight: 600; line-height: 1.4; cursor: pointer; }
+    .mine[hidden] { display: none; }
+    .mine img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; }
+    .mine input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; accent-color: var(--ink); }
     .item .txt { display: flex; flex-direction: column; flex: 1; padding: 12px 12px 14px; }
     .item h3 { font-size: clamp(18px, 5.2vw, 24px); }
     .item .cost { font: 800 clamp(22px, 6.4vw, 28px)/1.3 var(--display); }
@@ -422,19 +445,16 @@
         <label class="drop" id="drop">
           <img id="try-thumb" alt="" hidden>
           <span class="btn" id="try-btn"></span>
-          <small data-fr="Pour l'essai, la photo reste sur votre téléphone.">فالتجربة، التصويرة كتبقى غير فالتيليفون ديالك.</small>
+          <small data-fr="On ne reçoit la photo que si vous commandez.">التصويرة ما كتوصلنا حتى تطلب.</small>
           <input class="sr" type="file" id="try-file" accept="image/*">
         </label>
         <p class="try-err" id="try-err" role="alert"></p>
-        <div class="tune" id="tune" hidden>
-          <label><span data-fr="Taille">كبر ولا صغر</span><input type="range" id="tune-zoom" min="1" max="3" step=".02" value="1"></label>
-          <label><span data-fr="Haut ou bas">طلع ولا هبط</span><input type="range" id="tune-y" min="0" max="1" step=".01" value=".5"></label>
-        </div>
+        <p class="move" id="move" hidden data-fr="Touchez un modèle pour placer votre photo comme vous voulez.">كليكي على أي واحد باش تقاد التصويرة كما بغيتي.</p>
       </div>
       <h2 class="cat" id="gifts" data-fr="Cadeaux">كادوات</h2>
       <div class="shop" id="shop">
         <article class="item" id="item-mug">
-          <div class="view"><img src="/assets/mugs/try/mug-ex.webp" width="900" height="900" fetchpriority="high" alt="كاس بيض مكتوب عليه: أحسن ماما فالدنيا" data-fr-alt="Mug blanc avec un design pour maman"><canvas width="900" height="900" data-try="mug" hidden></canvas></div>
+          <div class="view"><img src="/assets/mugs/try/mug-ex.webp" width="900" height="900" fetchpriority="high" alt="كاس بيض مكتوب عليه: أحسن ماما فالدنيا" data-fr-alt="Mug blanc avec un design pour maman"><canvas width="900" height="900" data-try="mug" hidden></canvas><button type="button" class="adjust" data-edit="mug"><span></span></button></div>
           <div class="txt">
             <h3 data-fr="Le mug">الكاس</h3>
             <strong class="cost" data-dh="80"></strong>
@@ -443,7 +463,7 @@
           </div>
         </article>
         <article class="item" id="item-heart">
-          <div class="view"><img src="/assets/mugs/try/heart-ex.webp" width="900" height="900" alt="بورت كلي على شكل قلب مكتوب عليه: ماما الحنينة" data-fr-alt="Porte-clés en forme de cœur avec un design pour maman"><canvas width="900" height="900" data-try="heart" hidden></canvas></div>
+          <div class="view"><img src="/assets/mugs/try/heart-ex.webp" width="900" height="900" alt="بورت كلي على شكل قلب مكتوب عليه: ماما الحنينة" data-fr-alt="Porte-clés en forme de cœur avec un design pour maman"><canvas width="900" height="900" data-try="heart" hidden></canvas><button type="button" class="adjust" data-edit="heart"><span></span></button></div>
           <div class="txt">
             <h3 data-fr="Porte-clés cœur">بورت كلي القلب</h3>
             <strong class="cost" data-dh="80"></strong>
@@ -452,7 +472,7 @@
           </div>
         </article>
         <article class="item" id="item-round">
-          <div class="view"><img src="/assets/mugs/try/round-ex.webp" width="900" height="900" alt="بورت كلي دائري مكتوب عليه: بابا البطل" data-fr-alt="Porte-clés rond avec un design pour papa"><canvas width="900" height="900" data-try="round" hidden></canvas></div>
+          <div class="view"><img src="/assets/mugs/try/round-ex.webp" width="900" height="900" alt="بورت كلي دائري مكتوب عليه: بابا البطل" data-fr-alt="Porte-clés rond avec un design pour papa"><canvas width="900" height="900" data-try="round" hidden></canvas><button type="button" class="adjust" data-edit="round"><span></span></button></div>
           <div class="txt">
             <h3 data-fr="Porte-clés rond">بورت كلي الدائري</h3>
             <strong class="cost" data-dh="80"></strong>
@@ -664,6 +684,7 @@
           <div><input id="code" dir="ltr" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="كتب الكود هنا" data-fr-placeholder="Votre code"><button type="button" id="code-ok" data-fr="Appliquer">طبق</button></div>
           <p id="code-msg" role="status"></p>
         </div>
+        <label class="mine" id="mine" hidden><input type="checkbox" id="mine-ok" checked><img id="mine-img" alt=""><span data-fr="Envoyer cette photo avec ma commande">صيفط هاد التصويرة مع الطلب</span></label>
         <p class="err" id="err" role="alert"></p>
         <p class="ship"><svg aria-hidden="true"><use href="#truck"/></svg><span data-fr="Livraison partout au Maroc">التوصيل لجميع المدن</span><b data-fr="Gratuite">بالمجان</b></p>
         <button class="btn" id="submit" type="submit"></button>
@@ -713,6 +734,22 @@
   <button type="button" class="btn gros" id="ask-yes" style="width:100%;margin-top:10px" data-fr="Oui, j'ai un code">إيه، عندي كود</button>
 </dialog>
 
+<dialog id="edit" aria-labelledby="edit-title">
+  <h2 id="edit-title"></h2>
+  <p data-fr="Glissez la photo où vous voulez. Changez sa taille avec + et −.">جر التصويرة فين بغيتي، وكبرها بـ + ولا صغرها بـ −.</p>
+  <div class="stage" id="stage" tabindex="0" role="group" aria-label="بلاصة التصويرة" data-fr-label="Place de la photo"><canvas id="edit-cv" width="900" height="900"></canvas></div>
+  <div class="sizer">
+    <button type="button" id="z-less" aria-label="صغر" data-fr-label="Réduire">−</button>
+    <input type="range" id="z-bar" min="-1" max="2" step=".01" value="0" aria-label="القد ديال التصويرة" data-fr-label="Taille de la photo">
+    <button type="button" id="z-more" aria-label="كبر" data-fr-label="Agrandir">+</button>
+  </div>
+  <div class="quick">
+    <button type="button" id="q-fill" data-fr="Tout remplir">عمر البلاصة كاملة</button>
+    <button type="button" id="q-whole" data-fr="Photo entière">التصويرة كاملة</button>
+  </div>
+  <button type="button" class="btn" id="edit-ok" data-fr="C'est bon">صافي، عجبني</button>
+</dialog>
+
 <dialog id="done" aria-labelledby="done-title">
   <svg class="big" id="done-mug" viewBox="0 0 130 112" aria-hidden="true"><use href="#mug"/></svg>
   <h2 id="done-title" data-fr="Commande reçue !">وصلاتنا الكومند!</h2>
@@ -740,6 +777,8 @@
       keyWith: 'بغيتي معاه بورت كلي؟', keyWhich: 'شمن بورت كلي بغيتي؟', keyPick: 'ختار القلب ولا الدائري: واحد بـ80 درهم، جوج بـ140.', aloneMore: 'زيد واحد آخر غير بـ60 درهم، ووفّر 20.',
       codeOk: function (c) { return 'الكود ' + c.code + ' تطبق: ناقص ' + c.amount + ' درهم.'; }, codePack: function (c) { return 'الكود ' + c.code + ' كيخدم غير ملي تاخد الكاس مع البورت كلي.'; },
       codeBad: 'هاد الكود ما خدامش.', codeFail: 'ما قدرناش نشوفو الكود. عاود جرب.', codeGone: 'هاد الكود ما بقاش خدام. شوف الثمن الجديد وعاود أكد الطلب.', codeLine: 'الكود',
+      adjust: 'قاد التصويرة', add: 'حط تصويرتك', names: { mug: 'التصويرة فوق الكاس', heart: 'التصويرة فالقلب', round: 'التصويرة فالدائري' },
+      picSending: function (o) { return 'شكرا ' + o.name + '! كنصيفطو دابا التصويرة ديالك، ما تسدش الصفحة...'; }, picSent: function (o) { return 'شكرا ' + o.name + '! الطلب والتصويرة وصلونا. غنوريوك الديزاين فواتساب قبل ما نطبعو.'; }, talk: 'هضر معانا فواتساب', sendPic: 'صيفط التصويرة',
       tryPick: 'حط تصويرتك هنا', tryOther: 'بدل التصويرة', tryBad: 'ما قدرناش نفتحو هاد التصويرة. جرب وحدة أخرى.',
       none: 'ما لقيناش هادشي. سولنا فواتساب:', ask: function (q) { return 'السلام عليكم، كنقلب على: ' + q; }, askBtn: 'سول فواتساب',
       submit: 'أكد الطلب', sending: 'صبر شوية...',
@@ -758,6 +797,8 @@
       keyWith: 'Avec un porte-clés ?', keyWhich: 'Quel porte-clés ?', keyPick: 'Choisissez cœur ou rond : 80 DH pièce, 140 DH les deux.', aloneMore: 'Ajoutez-en un autre à 60 DH seulement : 20 DH de moins.',
       codeOk: function (c) { return 'Code ' + c.code + ' appliqué : ' + c.amount + ' DH de moins.'; }, codePack: function (c) { return 'Le code ' + c.code + ' est valable pour un mug avec un porte-clés.'; },
       codeBad: "Ce code n'est pas valable.", codeFail: "Impossible de vérifier le code. Réessayez.", codeGone: "Ce code n'est plus valable. Vérifiez le nouveau prix, puis confirmez.", codeLine: 'Code',
+      adjust: 'Placer la photo', add: 'Mettre ma photo', names: { mug: 'La photo sur le mug', heart: 'La photo dans le cœur', round: 'La photo dans le rond' },
+      picSending: function (o) { return 'Merci ' + o.name + ' ! Votre photo est en cours d’envoi, gardez cette page ouverte...'; }, picSent: function (o) { return 'Merci ' + o.name + ' ! On a bien reçu la commande et la photo. On vous montre le design sur WhatsApp avant d’imprimer.'; }, talk: 'Nous écrire sur WhatsApp', sendPic: 'Envoyer ma photo',
       tryPick: 'Essayer ma photo', tryOther: 'Changer de photo', tryBad: 'Impossible d’ouvrir cette photo. Essayez-en une autre.',
       none: 'Rien trouvé. Demandez-nous sur WhatsApp :', ask: function (q) { return 'Bonjour, je cherche : ' + q; }, askBtn: 'Demander sur WhatsApp',
       submit: 'Confirmer', sending: 'Un instant...',
@@ -771,7 +812,7 @@
   };
   var $ = function (id) { return document.getElementById(id); };
   var all = function (s) { return [].slice.call(document.querySelectorAll(s)); };
-  var lang, qty = 1, keys = { heart: 0, round: 0 }, busy = false, lastOrder = null, errorKey = null, coupon = null, codeState = '', asked = false, tryPhoto = null, tryFailed = false;
+  var lang, qty = 1, keys = { heart: 0, round: 0 }, busy = false, lastOrder = null, errorKey = null, coupon = null, codeState = '', asked = false, tryPhoto = null, tryFull = null, tryFailed = false, editing = '';
 
   // Mêmes prix que server.js (/api/orders)
   function price(n) { var p = fullPrice(n); return p && couponWorks() ? p - coupon.amount : p; }
@@ -833,6 +874,8 @@
     $('err').textContent = errorKey ? t[errorKey] : '';
     if (lastOrder) fillDone();
     $('try-btn').textContent = tryPhoto ? t.tryOther : t.tryPick;
+    all('.adjust').forEach(function (b) { b.firstChild.textContent = tryPhoto ? t.adjust : t.add; });
+    if (editing) $('edit-title').textContent = t.names[editing];
     $('try-err').textContent = tryFailed ? t.tryBad : '';
     all('[data-belt]').forEach(function (a) { a.href = '/hizam?lang=' + lang; });
     $('search').dir = fr ? 'ltr' : 'rtl';
@@ -914,77 +957,195 @@
       var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { delete blanks[name]; no(); }; i.src = '/assets/mugs/try/' + name + '.webp';
     }));
   }
-  // Partie de la photo à garder pour un cadre de proportions ratio, selon les deux réglages
-  function crop(ratio) {
-    var w = tryPhoto.width, h = tryPhoto.height, z = Number($('tune-zoom').value), cw = Math.min(w, h * ratio) / z, ch = cw / ratio;
-    return { x: (w - cw) / 2, y: (h - ch) * Number($('tune-y').value), w: cw, h: ch };
+  // Place de la photo sur chaque modèle : z = taille, x et y = décalage du centre. En cm sur le mug, en largeur du cadre sur les porte-clés.
+  var place = {}, EDGE = 84, MUG_W = 2 * EDGE * Math.PI / 180 * 4.1, MUG_H = 8.75;
+  function size(name) {
+    var r = tryPhoto.width / tryPhoto.height, w, z = place[name].z;
+    if (name === 'mug') w = Math.min(7.6, 7.3 * r); else w = Math.max(1, r); // mug : photo entière au départ. Porte-clés : tout le cadre est rempli
+    return { w: w * z, h: w * z / r };
+  }
+  function resetPlace(name) {
+    place[name] = { z: 1, x: 0, y: 0 };
+    if (name !== 'mug') { var h = size(name).h; if (h > 1) place[name].y = (h - 1) / 4; } // en portrait, les visages sont plutôt en haut
+  }
+  function keep(name) { // la photo ne peut pas sortir complètement de l'objet
+    var p = place[name], s, mug = name === 'mug', W = mug ? MUG_W : 1, H = mug ? MUG_H : 1, m = mug ? 1.5 : .2;
+    p.z = Math.min(8, Math.max(.35, p.z)); s = size(name);
+    var mx = (W + s.w) / 2 - Math.min(m, s.w), my = (H + s.h) / 2 - Math.min(m, s.h);
+    p.x = Math.min(mx, Math.max(-mx, p.x)); p.y = Math.min(my, Math.max(-my, p.y));
   }
   function trace(g, pts, k) { g.beginPath(); pts.forEach(function (p) { g.lineTo(p[0] * k, p[1] * k); }); g.closePath(); }
+  // Point du bord (haut ou bas) à l'angle deg. Au-delà des repères, on prolonge jusqu'au bord visible du mug.
+  function rim(row, deg) {
+    var d = Math.PI / 180, last = row.length - 1, a = Math.abs(deg);
+    if (a <= 75) { var t = Math.min(last - .001, (deg + 75) / 6), i = Math.floor(t), f = t - i; return [row[i][0] + (row[i + 1][0] - row[i][0]) * f, row[i][1] + (row[i + 1][1] - row[i][1]) * f]; }
+    var e = deg < 0 ? 0 : last, n = deg < 0 ? 2 : last - 2, mid = (row[0][0] + row[last][0]) / 2, c = Math.cos(a * d), c75 = Math.cos(75 * d);
+    return [mid + (row[e][0] - mid) * Math.sin(a * d) / Math.sin(75 * d) * (48 - 4.12 * c75) / (48 - 4.12 * c), row[e][1] + (row[e][1] - row[n][1]) / (c75 - Math.cos(63 * d)) * (c - c75)];
+  }
   function drawMug(g, k) {
-    var top = MAP.mug[0], low = MAP.mug[1], ratio = Math.min(1.35, Math.max(.6, tryPhoto.width / tryPhoto.height)), c = crop(ratio);
-    var W = 7.6, H = W / ratio; if (H > 7.3) { H = 7.3; W = H * ratio; }          // taille imprimée, en cm
-    var half = W / 4.1 / 2 * 180 / Math.PI, v0 = (8.4 - H) / 2 / 8.4, v1 = 1 - v0, last = top.length - 1;
-    function at(row, deg) { var t = Math.min(last - .001, Math.max(0, (deg + 75) / 6)), i = Math.floor(t), f = t - i; return [row[i][0] + (row[i + 1][0] - row[i][0]) * f, row[i][1] + (row[i + 1][1] - row[i][1]) * f]; }
-    var steps = Math.ceil(half * 2 / .12);
+    var s = size('mug'), p = place.mug, pw = tryPhoto.width, ph = tryPhoto.height, cm = 180 / Math.PI / 4.1;
+    var left = Math.max(-EDGE, (p.x - s.w / 2) * cm), right = Math.min(EDGE, (p.x + s.w / 2) * cm), top = Math.max(-MUG_H / 2, p.y - s.h / 2), low = Math.min(MUG_H / 2, p.y + s.h / 2);
+    if (right <= left || low <= top) return;
+    var sy = (top - p.y + s.h / 2) / s.h * ph, sh = (low - top) / s.h * ph, steps = Math.ceil((right - left) / .2);
     for (var n = 0; n < steps; n++) {
-      var a = -half + 2 * half * n / steps, b = -half + 2 * half * (n + 1) / steps, p = at(top, a), q = at(low, a), x = p[0] * k, x2 = at(top, b)[0] * k;
-      var y0 = (p[1] + (q[1] - p[1]) * v0) * k, y1 = (p[1] + (q[1] - p[1]) * v1) * k;
-      g.drawImage(tryPhoto, c.x + c.w * n / steps, c.y, c.w / steps, c.h, x, y0, x2 - x + (n < steps - 1 ? .8 : 0), y1 - y0);
+      var a = left + (right - left) * n / steps, b = left + (right - left) * (n + 1) / steps, t = rim(MAP.mug[0], a), q = rim(MAP.mug[1], a), x = t[0] * k, dx = rim(MAP.mug[0], b)[0] * k - x;
+      var y0 = (t[1] + (q[1] - t[1]) * (.5 + top / 8.4)) * k, y1 = (t[1] + (q[1] - t[1]) * (.5 + low / 8.4)) * k, sx = (a / cm - p.x + s.w / 2) / s.w * pw, sw = (b - a) / cm / s.w * pw;
+      sx = Math.min(pw - .01, Math.max(0, sx));
+      g.drawImage(tryPhoto, sx, sy, Math.min(sw, pw - sx), sh, x, y0, dx + (n < steps - 1 ? .8 : 0), y1 - y0);
     }
   }
-  function drawFlat(g, k, m) {
-    var o = m[1][0], r = m[1][1], d = m[1][2], ux = r[0] - o[0], uy = r[1] - o[1], vx = d[0] - o[0], vy = d[1] - o[1], c = crop(Math.hypot(ux, uy) / Math.hypot(vx, vy));
+  function drawFlat(g, k, name) {
+    var m = MAP[name], o = m[1][0], r = m[1][1], d = m[1][2], s = size(name), p = place[name];
     g.save(); trace(g, m[0], k); g.clip();
-    g.transform(ux * k, uy * k, vx * k, vy * k, o[0] * k, o[1] * k);
-    g.drawImage(tryPhoto, c.x, c.y, c.w, c.h, 0, 0, 1, 1); g.restore();
+    g.transform((r[0] - o[0]) * k, (r[1] - o[1]) * k, (d[0] - o[0]) * k, (d[1] - o[1]) * k, o[0] * k, o[1] * k);
+    g.drawImage(tryPhoto, .5 + p.x - s.w / 2, .5 + p.y - s.h / 2, s.w, s.h); g.restore();
     if (m[2]) { g.save(); g.globalCompositeOperation = 'destination-out'; trace(g, m[2], k); g.fill(); g.restore(); } // l'attache passe devant la photo
   }
   var layer = document.createElement('canvas'); layer.width = layer.height = 900;
-  function drawTry() {
-    if (!tryPhoto) return Promise.resolve();
-    return Promise.all(all('[data-try]').map(function (cv) {
-      var name = cv.getAttribute('data-try');
-      return blank(name).then(function (img) {
-        var g = cv.getContext('2d'), l = layer.getContext('2d'), k = .9;
-        l.clearRect(0, 0, 900, 900); l.imageSmoothingQuality = g.imageSmoothingQuality = 'high';
-        if (name === 'mug') drawMug(l, k); else drawFlat(l, k, MAP[name]);
-        g.globalCompositeOperation = 'source-over'; g.drawImage(img, 0, 0, 900, 900);
-        g.globalCompositeOperation = 'multiply'; g.drawImage(layer, 0, 0);          // l'encre prend les ombres du produit
-        if (name === 'mug') {                                                        // et le reflet passe par-dessus
-          l.globalCompositeOperation = 'source-in';
-          var s = l.createLinearGradient(465, 0, 525, 0); s.addColorStop(0, 'rgba(255,255,255,0)'); s.addColorStop(.35, 'rgba(255,255,255,.3)'); s.addColorStop(.6, 'rgba(255,255,255,.3)'); s.addColorStop(1, 'rgba(255,255,255,0)');
-          l.fillStyle = s; l.fillRect(0, 0, 900, 900); l.globalCompositeOperation = 'source-over';
-          g.globalCompositeOperation = 'source-over'; g.drawImage(layer, 0, 0);
-        }
-        cv.hidden = false;
-      });
-    }));
+  // guide : dans l'éditeur, on voit aussi en transparence ce qui dépasse du porte-clés
+  function paint(cv, name, guide) {
+    return blank(name).then(function (img) {
+      var g = cv.getContext('2d'), l = layer.getContext('2d'), k = .9;
+      g.globalCompositeOperation = 'source-over'; l.clearRect(0, 0, 900, 900); l.imageSmoothingQuality = g.imageSmoothingQuality = 'high';
+      if (name === 'mug') drawMug(l, k); else drawFlat(l, k, name);
+      g.drawImage(img, 0, 0, 900, 900);
+      if (guide && name !== 'mug') {
+        var b = MAP[name][1], u = (b[1][0] - b[0][0]) * k, s = size(name), p = place[name], cx = (b[1][0] + b[2][0]) / 2 * k, cy = (b[1][1] + b[2][1]) / 2 * k, o = MAP[name][0];
+        g.save(); g.beginPath(); g.rect(0, 0, 900, 900); o.forEach(function (q, i) { g[i ? 'lineTo' : 'moveTo'](q[0] * k, q[1] * k); }); g.closePath(); g.clip('evenodd');
+        g.globalAlpha = .28; g.drawImage(tryPhoto, cx + (p.x - s.w / 2) * u, cy + (p.y - s.h / 2) * u, s.w * u, s.h * u); g.restore();
+      }
+      g.globalCompositeOperation = 'multiply'; g.drawImage(layer, 0, 0);          // l'encre prend les ombres du produit
+      if (name === 'mug') {                                                        // et le reflet passe par-dessus
+        l.globalCompositeOperation = 'source-in';
+        var r = l.createLinearGradient(465, 0, 525, 0); r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(.35, 'rgba(255,255,255,.3)'); r.addColorStop(.6, 'rgba(255,255,255,.3)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+        l.fillStyle = r; l.fillRect(0, 0, 900, 900); l.globalCompositeOperation = 'source-over';
+        g.globalCompositeOperation = 'source-over'; g.drawImage(layer, 0, 0);
+      }
+      cv.hidden = false;
+    });
   }
+  function drawTry() { return Promise.all(all('[data-try]').map(function (cv) { return paint(cv, cv.getAttribute('data-try')); })); }
   function tryState(failed) { tryFailed = failed; $('try-err').textContent = failed ? T[lang].tryBad : ''; }
+  var openNext = ''; // le modèle touché avant d'avoir choisi une photo
+  function scaled(img, max) {
+    var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  }
+  function jpeg(c, q) { return new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', q); }); }
   function openPhoto(file) {
     if (!file) return;
     var img = new Image(), url = URL.createObjectURL(file);
     img.onerror = function () { URL.revokeObjectURL(url); tryState(true); };
     img.onload = function () {
-      var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, 1400 / Math.max(w, h)), c = document.createElement('canvas');
-      if (!w || !h) return img.onerror();
-      c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
-      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      if (!img.naturalWidth || !img.naturalHeight) return img.onerror();
+      var c = scaled(img, 1400), big = scaled(img, 2600); // big : assez grande pour l'impression, envoyée seulement avec une commande
       URL.revokeObjectURL(url);
-      tryPhoto = c; $('tune-zoom').value = 1; $('tune-y').value = h > w ? .25 : .5; // en portrait, les visages sont plutôt en haut
+      tryPhoto = c; ['mug', 'heart', 'round'].forEach(resetPlace);
+      tryFull = jpeg(big, .9).then(function (b) { return b && b.size > 2.8e6 ? jpeg(big, .72) : b; });
       drawTry().then(function () {
         tryState(false);
         $('try-thumb').src = c.toDataURL('image/jpeg', .7); $('try-thumb').hidden = false;
-        $('drop').classList.add('has'); $('tune').hidden = false; $('try-btn').textContent = T[lang].tryOther;
-        $('drop').scrollIntoView({ block: 'start' });
+        $('drop').classList.add('has'); $('move').hidden = false; $('try-btn').textContent = T[lang].tryOther;
+        $('mine-img').src = $('try-thumb').src; $('mine').hidden = false; $('mine-ok').checked = true;
+        all('.adjust').forEach(function (b) { b.firstChild.textContent = T[lang].adjust; });
+        if (openNext) openEditor(openNext); else $('drop').scrollIntoView({ block: 'start' });
+        openNext = '';
         fbq('trackCustom', 'TryPhoto');
       }).catch(function () { tryState(true); });
     };
     img.src = url;
   }
+  $('drop').addEventListener('click', function (e) { if (e.isTrusted) openNext = ''; });
   $('try-file').addEventListener('change', function () { openPhoto(this.files[0]); this.value = ''; });
-  var tuning = 0;
-  ['tune-zoom', 'tune-y'].forEach(function (id) { $(id).addEventListener('input', function () { if (!tuning) tuning = requestAnimationFrame(function () { tuning = 0; drawTry(); }); }); });
+
+  // Placer la photo : un doigt ou la souris pour déplacer, deux doigts, la molette ou la barre pour la taille
+  var frame = 0, fingers = {}, before = null, stage = $('stage');
+  function openEditor(name) {
+    editing = name; fingers = {}; before = null;
+    $('edit-title').textContent = T[lang].names[name];
+    redraw(); $('edit').showModal(); stage.focus({ preventScroll: true });
+  }
+  function redraw() {
+    keep(editing); $('z-bar').value = Math.log(place[editing].z) / Math.log(2.83);
+    if (!frame) frame = requestAnimationFrame(function () { frame = 0; if (editing) paint($('edit-cv'), editing, true); });
+  }
+  // Agrandir autour d'un point (cx, cy) : ce point de la photo reste sous le doigt
+  function zoomTo(z, cx, cy) {
+    var p = place[editing], f; z = Math.min(8, Math.max(.35, z)); f = z / p.z;
+    p.x = (cx || 0) + (p.x - (cx || 0)) * f; p.y = (cy || 0) + (p.y - (cy || 0)) * f; p.z = z; redraw();
+  }
+  // Un point de l'écran, dans l'unité du modèle et à partir de son centre
+  function spot(x, y) {
+    var r = stage.getBoundingClientRect(), k = 1000 / r.width, b = MAP[editing][1], mug = editing === 'mug', u = mug ? 71.5 : b[1][0] - b[0][0];
+    return [((x - r.left) * k - (mug ? 423 : (b[1][0] + b[2][0]) / 2)) / u, ((y - r.top) * k - (mug ? 530 : (b[1][1] + b[2][1]) / 2)) / u];
+  }
+  function grip() {
+    var l = Object.keys(fingers).map(function (i) { return fingers[i]; }); if (!l.length) return null;
+    var a = l[0], b = l[1] || a, c = spot((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+    return { x: c[0], y: c[1], d: l[1] ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0 };
+  }
+  all('[data-edit]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var name = b.getAttribute('data-edit');
+      if (tryPhoto) openEditor(name); else { openNext = name; $('try-file').click(); }
+    });
+  });
+  stage.addEventListener('pointerdown', function (e) {
+    if (e.button || Object.keys(fingers).length > 1) return;
+    try { stage.setPointerCapture(e.pointerId); } catch (x) {}
+    fingers[e.pointerId] = [e.clientX, e.clientY]; before = grip();
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (!fingers[e.pointerId]) return;
+    fingers[e.pointerId] = [e.clientX, e.clientY];
+    var now = grip(), p = place[editing];
+    p.x += now.x - before.x; p.y += now.y - before.y;
+    if (now.d && before.d) zoomTo(p.z * now.d / before.d, now.x, now.y); else redraw();
+    before = now;
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) { stage.addEventListener(ev, function (e) { delete fingers[e.pointerId]; before = grip(); }); });
+  stage.addEventListener('wheel', function (e) { e.preventDefault(); var c = spot(e.clientX, e.clientY); zoomTo(place[editing].z * Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) / 400), c[0], c[1]); }, { passive: false });
+  stage.addEventListener('keydown', function (e) {
+    var step = editing === 'mug' ? .4 : .05, d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (d) { e.preventDefault(); place[editing].x += d[0]; place[editing].y += d[1]; redraw(); }
+    else if (e.key === '+' || e.key === '=' || e.key === '-') { e.preventDefault(); zoomTo(place[editing].z * (e.key === '-' ? 1 / 1.1 : 1.1)); }
+  });
+  $('z-more').addEventListener('click', function () { zoomTo(place[editing].z * 1.1); });
+  $('z-less').addEventListener('click', function () { zoomTo(place[editing].z / 1.1); });
+  $('z-bar').addEventListener('input', function () { zoomTo(Math.pow(2.83, Number(this.value))); });
+  function fit(fill) {
+    resetPlace(editing); var s = size(editing), mug = editing === 'mug';
+    if (mug && fill) place.mug.z = Math.max(MUG_W / s.w, MUG_H / s.h) * 1.005;
+    if (!mug && !fill) place[editing] = { z: 1 / Math.max(s.w, s.h), x: 0, y: 0 };
+    redraw();
+  }
+  $('q-fill').addEventListener('click', function () { fit(true); });
+  $('q-whole').addEventListener('click', function () { fit(false); });
+  $('edit-ok').addEventListener('click', function () { $('edit').close(); });
+  $('edit').addEventListener('close', function () { var n = editing; editing = ''; paint(document.querySelector('[data-try="' + n + '"]'), n); });
+
+  // Avec la commande : la photo d'origine, et l'image de chaque modèle commandé comme le client l'a placée
+  function photosFor(o) {
+    var list = [['photo', tryFull]];
+    [['mug', o.quantity], ['heart', o.keys.heart], ['round', o.keys.round]].forEach(function (m) { if (m[1]) list.push([m[0], jpeg(document.querySelector('[data-try="' + m[0] + '"]'), .86)]); });
+    return list;
+  }
+  async function sendPhotos(o, key, list) {
+    var good = true;
+    for (var i = 0; i < list.length; i++) {
+      try {
+        var blob = await list[i][1], ok = false;
+        for (var n = 0; n < 2 && !ok; n++) {
+          try { ok = (await fetch('/api/orders/' + o.id + '/photo/' + list[i][0], { method: 'PUT', headers: { 'Content-Type': 'image/jpeg', 'X-Photo-Key': key }, body: blob })).ok; } catch (e) {}
+        }
+        if (!ok && list[i][0] === 'photo') { good = false; break; }
+      } catch (e) { if (list[i][0] === 'photo') { good = false; break; } }
+    }
+    o.pic = good ? 'sent' : '';
+    if (lastOrder === o) fillDone();
+  }
   ['dragover', 'dragleave', 'drop'].forEach(function (ev) {
     $('drop').addEventListener(ev, function (e) { e.preventDefault(); $('drop').classList.toggle('over', ev === 'dragover'); if (ev === 'drop') openPhoto(e.dataTransfer.files[0]); });
   });
@@ -1058,7 +1219,10 @@
   }
   function fillDone() {
     $('done-mug').style.display = lastOrder.quantity ? '' : 'none';
-    $('done-text').textContent = T[lang].done(lastOrder);
+    var pic = lastOrder.pic; // '' : pas de photo ou envoi raté, le client l'envoie par WhatsApp
+    $('done-text').textContent = T[lang][pic === 'sending' ? 'picSending' : pic === 'sent' ? 'picSent' : 'done'](lastOrder);
+    $('done-wa').lastElementChild.textContent = pic ? T[lang].talk : T[lang].sendPic;
+    $('done-wa').hidden = pic === 'sending';
     $('done-wa').href = waUrl(T[lang].msg(lastOrder));
   }
 
@@ -1089,10 +1253,13 @@
       if (!res.ok) throw new Error('HTTP ' + res.status);
       o.id = data.orderId;
       lastOrder = o;
+      var pics = data.photoKey && tryFull && $('mine-ok').checked ? photosFor(o) : null;
+      o.pic = pics ? 'sending' : '';
       fbq('track', 'Purchase', { content_name: !o.quantity ? 'Porte-clés seul' : o.keys.heart + o.keys.round ? 'Pack mug + porte-clés' : 'Mugs Personnalisés', value: o.total, currency: 'MAD' });
       fbq('track', 'Lead');
       fillDone();
       $('done').showModal();
+      if (pics) sendPhotos(o, data.photoKey, pics);
       $('form').reset(); qty = 1; keys = { heart: 0, round: 0 }; coupon = null; codeState = ''; asked = false;
     } catch (err) {
       console.error('Order failed:', err);

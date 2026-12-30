@@ -139,6 +139,13 @@
     #shots label { display: inline-flex; align-items: center; min-height: 48px; padding: 0 16px; border: 2px dashed var(--blue); border-radius: 13px; color: var(--blue); cursor: pointer; }
     #shots label:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
     #shots .hint { flex-basis: 100%; }
+    .order .pics { width: 100%; margin-top: 12px; border: 2px solid var(--ink); }
+    #pic-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    #pic-list figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+    #pic-list figure:first-child { grid-column: 1 / -1; }
+    #pic-list img { display: block; width: 100%; aspect-ratio: 1; border-radius: 14px; object-fit: cover; background: #EEF3F7; }
+    #pic-list figure:first-child img { aspect-ratio: 4 / 3; object-fit: contain; }
+    #pic-list figcaption { font-weight: 600; }
     #shot-list { display: contents; }
     #shot-list div { position: relative; }
     #shot-list img { display: block; width: 72px; height: 72px; border-radius: 12px; object-fit: cover; }
@@ -494,6 +501,13 @@
   </form>
 </dialog>
 
+<dialog id="d-pics">
+  <h2></h2>
+  <div id="pic-list"></div>
+  <p class="err" role="alert"></p>
+  <div class="foot"><button type="button" class="btn main" data-close>سد</button><button type="button" class="btn danger" id="pic-delete">مسح التصاور</button></div>
+</dialog>
+
 <dialog id="d-costs">
   <h2>التكلفة والمصاريف</h2>
   <form id="units-form">
@@ -734,6 +748,19 @@
   /* ---------- Langue ---------- */
   // Le texte arabe sert de clé. Un texte sans traduction reste en arabe.
   var EN = {
+    "تصويرة الكليان": "Customer's photo",
+    "التصويرة الأصلية": "Original photo",
+    "فوق الكاس": "On the mug",
+    "فالقلب": "In the heart",
+    "فالدائري": "In the round one",
+    "كنجيبو التصاور...": "Loading the photos...",
+    "التصويرة ما بغاتش تحل. عاود جرب.": "The photo did not open. Try again.",
+    "التصويرة ما كايناش.": "This photo does not exist.",
+    "حمّل": "Download",
+    "مسح التصاور": "Delete photos",
+    "واش متأكد بغيتي تمسح التصاور ديال هاد الطلب؟ ما يمكنش ترجعهم.": "Delete the photos of this order? This cannot be undone.",
+    "التصاور تمسحو.": "Photos deleted.",
+    "التصاور ما تمسحوش. عاود جرب.": "The photos were not deleted. Try again.",
     "الفاشلة": "Failed",
     "التسليمات الفاشلة": "Failed deliveries",
     "خاصك تقرر فيهم": "Need your decision",
@@ -1542,7 +1569,7 @@
     var what = isMug(o) ? 'الطلب ديالك ديال ' + contentOf(o).map(function (x) { return x.n + ' ' + x.t; }).join(' و') : isKey(o) ? 'الطلب ديالك ديال ' + o.quantity + ' بورت كلي' : isBelt(o) ? 'الطلب ديالك ديال حزام التدفئة (الكمية: ' + o.quantity + ')' : 'الطلب ديالك (الكمية: ' + o.quantity + ')';
     var info = what + ' بـ ' + o.price + ' درهم';
     var text = [
-      'بخصوص ' + info + '، لمدينة ' + o.city + '. واش نأكدوه؟' + (isMug(o) || isKey(o) ? ' إلا مازال ما صيفطتي التصويرة، صيفطها لينا هنا.' : ''),
+      'بخصوص ' + info + '، لمدينة ' + o.city + '. واش نأكدوه؟' + ((isMug(o) || isKey(o)) && !(o.photos || []).length ? ' إلا مازال ما صيفطتي التصويرة، صيفطها لينا هنا.' : ''),
       info + ' تأكد. غنعلموك ملي يتصيفط.',
       info + ' راه فالطريق ليك. وجد المبلغ عافاك.',
       'شكرا على ثقتك. واش عجبك الطلب ديالك؟',
@@ -1594,6 +1621,7 @@
       '<div class="who"><div><h2>' + esc(o.name) + '</h2><p>' + esc(o.city) + (o.address ? tr('،') + ' ' + esc(o.address) : '') + '</p>' + telLink(o.phone, waLink(o)) + '</div>' +
       '<div class="sum"><b>' + esc(o.price) + ' ' + tr('درهم') + '</b>' + (known ? '' : tr('الكمية:') + ' ' + esc(o.quantity)) + '</div></div>' + (known ? whatLine(o) : '') +
       (note ? '<p class="note">' + esc(note) + '</p>' : '') + optionLine(o) + shipLine(o) +
+      (o.photos && o.photos.length ? '<button class="btn pics" data-act="pics">' + tr('تصويرة الكليان') + '</button>' : '') +
       '<div class="acts">' + (s.next ? '<button class="btn main" data-act="next">' + tr(s.next) + '</button>' : '') +
       '<a class="btn wa" target="_blank" rel="noopener" href="' + esc(waLink(o)) + '">' + tr('واتساب') + '</a>' +
       '<a class="btn" href="tel:' + esc(String(o.phone).replace(/[^\d+]/g, '')) + '">' + tr('عيط ليه') + '</a>' + AGAIN() + '</div>' +
@@ -2979,6 +3007,32 @@
     } catch (x) { toast(x.message); b.disabled = false; }
   });
 
+  // Photos envoyées avec la commande : l'originale pour l'impression, et chaque modèle comme le client l'a placé
+  var PIC_NAMES = { photo: 'التصويرة الأصلية', mug: 'فوق الكاس', heart: 'فالقلب', round: 'فالدائري' }, picOrder = null, picUrls = [];
+  async function openPics(o) {
+    picOrder = o; picUrls.forEach(URL.revokeObjectURL); picUrls = [];
+    var box = $('pic-list'), err = $('d-pics').querySelector('.err');
+    err.textContent = ''; box.innerHTML = '<p>' + tr('كنجيبو التصاور...') + '</p>';
+    $('d-pics').querySelector('h2').textContent = o.name + ' #' + o.id; $('d-pics').showModal();
+    try {
+      var files = await Promise.all(Object.keys(PIC_NAMES).filter(function (k) { return o.photos.indexOf(k) > -1; }).map(async function (k) {
+        var res = await fetch('/api/admin/orders/' + o.id + '/photo/' + k, { headers: { Authorization: 'Bearer ' + token } });
+        if (!res.ok) throw new Error(tr('التصويرة ما بغاتش تحل. عاود جرب.'));
+        return [k, new Blob([await res.arrayBuffer()], { type: 'image/jpeg' })];
+      }));
+      if (picOrder !== o) return;
+      box.innerHTML = files.map(function (f) {
+        var u = URL.createObjectURL(f[1]); picUrls.push(u);
+        return '<figure><img src="' + u + '" alt=""><figcaption>' + tr(PIC_NAMES[f[0]]) + '</figcaption><a class="btn" href="' + u + '" download="ShriShop-' + o.id + '-' + f[0] + '.jpg">' + tr('حمّل') + '</a></figure>';
+      }).join('');
+    } catch (x) { if (picOrder === o) { box.innerHTML = ''; err.textContent = x.message; } }
+  }
+  $('pic-delete').addEventListener('click', async function () {
+    if (!confirm(tr('واش متأكد بغيتي تمسح التصاور ديال هاد الطلب؟ ما يمكنش ترجعهم.'))) return;
+    try { await api('orders/' + picOrder.id + '/photos', 'DELETE'); $('d-pics').close(); toast(tr('التصاور تمسحو.')); await load(); }
+    catch (x) { $('d-pics').querySelector('.err').textContent = x.message; }
+  });
+
   function shipLine(o) {
     var d = o.delivery, p = parcelOf(o);
     if (!shiplayer) return '';
@@ -3002,6 +3056,7 @@
     var b = e.target.closest('[data-act]'); if (!b) return;
     var id = Number(b.closest('.order').dataset.id), o = orders.find(function (x) { return x.id === id; });
     if (b.dataset.act === 'edit') return openOrder(o);
+    if (b.dataset.act === 'pics') return openPics(o);
     if (b.dataset.act === 'track') { $('t-search').value = parcelOf(o).ref; showView('track'); renderTrack(); scrollTo(0, 0); return; }
     b.disabled = true;
     if (b.dataset.act === 'opt') {

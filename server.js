@@ -412,6 +412,16 @@ async function initTables() {
         at TEXT NOT NULL
       );
   `);
+  // Photos sent with an order from the mugs page (JPEG in base64): kind = photo (the customer's own), mug, heart or round (the preview as placed by the customer)
+  await dbExec(`
+      CREATE TABLE IF NOT EXISTS order_photos (
+        order_id INTEGER NOT NULL,
+        kind TEXT NOT NULL,
+        size INTEGER NOT NULL,
+        data TEXT NOT NULL,
+        PRIMARY KEY (order_id, kind)
+      );
+  `);
   // Sold by hand, without delivery: only the merchant knows about them. amount = the whole sale
   await dbExec(`
       CREATE TABLE IF NOT EXISTS offline_sales (
@@ -728,12 +738,62 @@ app.post('/api/orders', async (req, res) => {
     res.status(201).json({
       success: true,
       orderId: result.lastInsertRowid,
+      photoKey: isCustom ? photoKey(result.lastInsertRowid) : undefined,
       message: 'تم استلام طلبك بنجاح! سنتصل بك قريباً لتأكيد التوصيل.',
       order: createdOrder
     });
   } catch (error) {
     console.error('Error creating order:', error);
     res.status(500).json({ success: false, message: 'حدث خطأ في الخادم أثناء إضافة الطلب.' });
+  }
+});
+
+// ==================== CUSTOMER PHOTOS ====================
+
+const PHOTO_KINDS = { photo: 3e6, mug: 6e5, heart: 6e5, round: 6e5 }; // biggest size accepted, in bytes
+const PHOTOS_MAX = 3e8; // all photos together: the orders must always have room in the database
+
+// Given to the customer with their order: it lets them add photos to that order and to no other
+function photoKey(id) {
+  return crypto.createHmac('sha256', AUTH_SECRET).update(`photo:${id}`).digest('hex');
+}
+
+app.put('/api/orders/:id/photo/:kind', express.raw({ type: 'image/jpeg', limit: '3mb' }), async (req, res) => {
+  const { id, kind } = req.params, file = req.body;
+  const given = Buffer.from(String(req.headers['x-photo-key'] || '')), key = Buffer.from(photoKey(id));
+  if (!/^\d{1,9}$/.test(id) || !Object.hasOwn(PHOTO_KINDS, kind) || given.length !== key.length || !crypto.timingSafeEqual(given, key)) return res.status(404).json({ success: false });
+  if (!Buffer.isBuffer(file) || file.length > PHOTO_KINDS[kind] || !file.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return res.status(400).json({ success: false });
+  try {
+    if (!await dbGet('SELECT id FROM orders WHERE id = ?', [id])) return res.status(404).json({ success: false });
+    const used = await dbGet('SELECT COALESCE(SUM(size), 0) AS total FROM order_photos');
+    if (Number(used.total) + file.length > PHOTOS_MAX) return res.status(507).json({ success: false });
+    // The first one stays: sending again never replaces a photo already received
+    await dbRun('INSERT INTO order_photos (order_id, kind, size, data) VALUES (?, ?, ?, ?) ON CONFLICT (order_id, kind) DO NOTHING RETURNING order_id', [Number(id), kind, file.length, file.toString('base64')]);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Saving the photo failed:', error.message);
+    res.status(500).json({ success: false });
+  }
+});
+
+app.get('/api/admin/orders/:id/photo/:kind', authenticateAdmin, async (req, res) => {
+  try {
+    const row = /^\d{1,9}$/.test(req.params.id) && await dbGet('SELECT data FROM order_photos WHERE order_id = ? AND kind = ?', [Number(req.params.id), req.params.kind]);
+    if (!row) return res.status(404).json({ success: false, message: 'التصويرة ما كايناش.' });
+    res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }).send(Buffer.from(row.data, 'base64'));
+  } catch (error) {
+    console.error('Reading the photo failed:', error.message);
+    res.status(500).json({ success: false, message: 'التصويرة ما بغاتش تحل. عاود جرب.' });
+  }
+});
+
+app.delete('/api/admin/orders/:id/photos', authenticateAdmin, async (req, res) => {
+  try {
+    if (/^\d{1,9}$/.test(req.params.id)) await dbRun('DELETE FROM order_photos WHERE order_id = ?', [Number(req.params.id)]);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Deleting the photos failed:', error.message);
+    res.status(500).json({ success: false, message: 'التصاور ما تمسحوش. عاود جرب.' });
   }
 });
 
@@ -1697,7 +1757,9 @@ app.get('/api/admin/orders', authenticateAdmin, async (req, res) => {
     const byOrder = new Map(deliveries.map(d => [d.order_id, d]));
     const optionRows = shiplayer.enabled ? await dbQuery('SELECT * FROM order_parcel_options') : [];
     const optionsByOrder = new Map(optionRows.map(r => [r.order_id, r]));
+    const photos = await dbQuery('SELECT order_id, kind FROM order_photos');
     orders.forEach(o => {
+      o.photos = photos.filter(p => p.order_id === o.id).map(p => p.kind);
       o.delivery = byOrder.get(o.id) || null;
       o.parcel = parcelOptions(optionsByOrder.get(o.id), o.delivery, o);
     });
@@ -1803,6 +1865,7 @@ app.delete('/api/admin/orders/:id', authenticateAdmin, async (req, res) => {
       return res.status(404).json({ success: false, message: 'الطلب غير موجود.' });
     }
 
+    await dbRun('DELETE FROM order_photos WHERE order_id = ?', [id]).catch(error => console.error('Deleting the photos failed:', error.message));
     const delivery = await syncDelivery(id);
     res.json({ success: true, message: 'تم حذف الطلب بنجاح.', delivery });
   } catch (error) {
