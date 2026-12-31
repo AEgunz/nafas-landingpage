@@ -352,6 +352,8 @@
     .conv-msg { max-width: 85%; margin: 0; padding: 8px 12px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
     .conv-msg.customer { align-self: flex-start; background: #EEF2F6; }
     .conv-msg.agent { align-self: flex-end; background: #DCF5E3; }
+    .conv-msg audio { display: block; max-width: 100%; margin-top: 6px; }
+    .conv-msg img { display: block; max-width: 100%; max-height: 320px; margin-top: 6px; border-radius: 10px; }
     header [data-do="add"] svg, #menu summary svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
   </style>
 </head>
@@ -789,6 +791,9 @@
     "خدامة دابا": "Live now",
     "ميساج": "messages",
     "ما كاينة حتى محادثة.": "No conversation yet.",
+    "ما قدرناش نحلو هاد الملف. عاود من بعد.": "Could not open this file. Try again later.",
+    "🎤 سمع الأوديو": "🎤 Play voice note",
+    "أوديو ما تكتبش": "Voice note, not written out",
     "ما قدرناش نجيبو المحادثات. عاود من بعد.": "Could not load the conversations. Try again later.",
     "مسح": "Delete",
     "واش متأكد بغيتي تمسح هاد التصويرة؟ ما يمكنش ترجعها.": "Delete this photo? This cannot be undone.",
@@ -1499,13 +1504,16 @@
 
   /* ---------- Conversations de l'agent WhatsApp ---------- */
   // Relues toutes les 20 s tant que la page « الرسائل » est ouverte : un nouveau message apparaît tout seul.
-  var convOpen = {}, convTexts = {}, convList = [], convTimer;
+  var convOpen = {}, convTexts = {}, convList = [], convPics = {}, convTimer;
   function convDigits(v) { return String(v || '').replace(/[^0-9]/g, ''); }
   function convBody(id) {
     var list = convTexts[id];
     if (!list) return '<p class="hint">…</p>';
     return list.map(function (m) {
-      return '<p class="conv-msg ' + (m.from === 'agent' ? 'agent' : 'customer') + '" dir="auto">' + esc(m.text) + (m.files ? ' <b>' + tr('📎 تصويرة') + '</b>' : '') + '</p>';
+      return '<p class="conv-msg ' + (m.from === 'agent' ? 'agent' : 'customer') + '" dir="auto">' + (m.voice ? '🎤 ' : '') + esc(m.text || (m.voice ? tr('أوديو ما تكتبش') : '')) + m.files.map(function (f) {
+        if (convPics[f.id]) return f.audio ? '<audio controls src="' + convPics[f.id] + '"></audio>' : '<img src="' + convPics[f.id] + '" alt="">';
+        return '<button type="button" class="btn" data-pic="' + esc(f.id) + '">' + tr(f.audio ? '🎤 سمع الأوديو' : '📎 تصويرة') + '</button>';
+      }).join('') + '</p>';
     }).join('');
   }
   function drawConversations() {
@@ -1537,6 +1545,21 @@
     convTimer = setTimeout(loadConversations, 20000);
   }
   $('conv-list').addEventListener('click', async function (e) {
+    var pic = e.target.closest('[data-pic]');
+    if (pic) {
+      var file = pic.dataset.pic, conv = pic.closest('[data-conv]').dataset.conv;
+      pic.disabled = true;
+      try {
+        var res = await fetch('/api/admin/conversations/' + encodeURIComponent(conv) + '/files/' + encodeURIComponent(file), { headers: { Authorization: 'Bearer ' + token } });
+        if (!res.ok) throw new Error();
+        var blob = await res.blob(), sound = blob.type.indexOf('audio/') === 0;
+        convPics[file] = URL.createObjectURL(blob);
+        var el = document.createElement(sound ? 'audio' : 'img'); el.src = convPics[file];
+        if (sound) el.controls = true; else el.alt = '';
+        pic.replaceWith(el);
+      } catch (x) { pic.disabled = false; $('conv-err').textContent = tr('ما قدرناش نحلو هاد الملف. عاود من بعد.'); }
+      return;
+    }
     var head = e.target.closest('summary'); if (!head) return;
     var box = head.parentNode, id = box.dataset.conv;
     convOpen[id] = !box.open; // the browser toggles after this click

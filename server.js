@@ -887,12 +887,37 @@ app.get('/api/admin/conversations/:id', authenticateAdmin, async (req, res) => {
       messages: (c.transcript || []).map(t => ({
         from: t.role === 'agent' ? 'agent' : 'customer',
         text: t.message || '',
-        files: (t.file_inputs || (t.file_input ? [t.file_input] : [])).length
-      })).filter(m => m.text || m.files)
+        voice: t.source_medium === 'audio', // a voice note: the text is what ElevenLabs heard
+        files: (t.file_inputs || (t.file_input ? [t.file_input] : [])).filter(f => f.file_id).map(f => ({ id: f.file_id, audio: String(f.mime_type || '').startsWith('audio/') }))
+      })).filter(m => m.text || m.voice || m.files.length)
     });
   } catch (error) {
     console.error('Reading a conversation failed:', error.message);
     res.status(502).json({ success: false, message: CONVERSATIONS_DOWN });
+  }
+});
+
+// Sound files of a voice note, recognised by their first bytes like the pictures.
+function audioType(b) {
+  if (b.subarray(0, 4).toString() === 'OggS') return 'audio/ogg';
+  if (b.subarray(0, 3).toString() === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0)) return 'audio/mpeg';
+  if (b.subarray(4, 8).toString() === 'ftyp') return 'audio/mp4';
+  if (b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WAVE') return 'audio/wav';
+  return null;
+}
+// One picture or voice note of a conversation, fetched from ElevenLabs when the admin clicks it. Nothing else is sent back.
+app.get('/api/admin/conversations/:id/files/:file', authenticateAdmin, async (req, res) => {
+  const apiKey = process.env.ELEVENLABS_API_KEY, safe = v => /^[A-Za-z0-9_-]{1,80}$/.test(v);
+  if (!apiKey || !safe(req.params.id) || !safe(req.params.file)) return res.status(404).json({ success: false });
+  try {
+    const answer = await fetch(`https://api.elevenlabs.io/v1/convai/conversations/${req.params.id}/files/${req.params.file}`, { headers: { 'xi-api-key': apiKey }, signal: AbortSignal.timeout(8000) });
+    if (!answer.ok) throw new Error(`ElevenLabs returned ${answer.status}`);
+    const data = Buffer.from(await answer.arrayBuffer()), type = imageType(data) || audioType(data);
+    if (!type || data.length > WA_PHOTO_MAX) return res.status(415).json({ success: false });
+    res.set({ 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=600' }).send(data);
+  } catch (error) {
+    console.error('Reading a conversation picture failed:', error.message);
+    res.status(502).json({ success: false });
   }
 });
 
