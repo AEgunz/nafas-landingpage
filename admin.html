@@ -352,6 +352,7 @@
     .conv-msg { max-width: 85%; margin: 0; padding: 8px 12px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
     .conv-msg.customer { align-self: flex-start; background: #EEF2F6; }
     .conv-msg.agent { align-self: flex-end; background: #DCF5E3; }
+    header [data-do="add"] svg, #menu summary svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
   </style>
 </head>
 <body>
@@ -373,9 +374,9 @@
       <img src="/assets/logo.png" alt="ShriShop">
       <details class="menu lang"><summary class="btn" aria-label="Language / اللغة"><span class="flag"></span></summary><div><button type="button" data-lang="ar" lang="ar" aria-label="العربية" title="العربية"><svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#C1272D"/><path d="M15 4.200 18.410 14.690 9.480 8.210H20.520L11.590 14.690Z" fill="none" stroke="#006233" stroke-width="1.100" stroke-linejoin="round"/></svg></button><button type="button" data-lang="en" lang="en" aria-label="English" title="English"><svg viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#012169"/><path d="M0 0 60 40M60 0 0 40" stroke="#fff" stroke-width="8"/><path d="M0 0 60 40M60 0 0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="13"/><path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="8"/></svg></button></div></details>
       <button class="btn" id="w-bell" aria-label="الرسائل" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15L6 17Z"/><path d="M10 21h4"/></svg><i class="badge" id="w-bell-n" hidden></i></button>
-      <button class="btn main" data-do="add">زيد طلب</button>
+      <button class="btn main" data-do="add" aria-label="زيد طلب" title="زيد طلب"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <details class="menu" id="menu">
-        <summary class="btn">كثر</summary>
+        <summary class="btn" aria-label="كثر" title="كثر"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></summary>
         <div>
           <button data-do="app">التطبيق والإشعارات</button>
           <button data-do="offline">البيع بلا توصيل</button>
