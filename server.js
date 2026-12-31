@@ -881,12 +881,14 @@ app.get('/api/admin/conversations/:id', authenticateAdmin, async (req, res) => {
   try {
     const c = await elevenlabs(`conversations/${req.params.id}`);
     const whatsapp = (c.metadata && c.metadata.whatsapp) || {};
+    const started = c.metadata && typeof c.metadata.start_time_unix_secs === 'number' ? c.metadata.start_time_unix_secs : null;
     res.json({
       success: true,
       phone: whatsapp.customer_phone_number || whatsapp.whatsapp_user_id || '',
       messages: (c.transcript || []).map(t => ({
         from: t.role === 'agent' ? 'agent' : 'customer',
         text: t.message || '',
+        at: started !== null && typeof t.time_in_call_secs === 'number' ? started + t.time_in_call_secs : null,
         voice: t.source_medium === 'audio', // a voice note: the text is what ElevenLabs heard
         files: (t.file_inputs || (t.file_input ? [t.file_input] : [])).filter(f => f.file_id).map(f => ({ id: f.file_id, audio: String(f.mime_type || '').startsWith('audio/') }))
       })).filter(m => m.text || m.voice || m.files.length)

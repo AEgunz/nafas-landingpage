@@ -345,15 +345,80 @@
     }
     @media (max-width: 400px) { .views button { font-size: 12px; } }
     @media (min-width: 720px) { #list, #t-list, #f-list, #m-list, #w-list, #w-sent { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); } .nums b { font-size: 34px; } dialog { padding: 28px; } }
-    .conv { margin: 8px 0; padding: 10px 14px; border: 1px solid #D5DEE7; border-radius: 14px; background: #fff; }
-    .conv summary { cursor: pointer; font-weight: 700; }
-    .conv summary small { display: block; font-weight: 400; opacity: .7; }
-    .conv-body { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow: auto; margin-top: 10px; }
-    .conv-msg { max-width: 85%; margin: 0; padding: 8px 12px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .conv-msg.customer { align-self: flex-start; background: #EEF2F6; }
-    .conv-msg.agent { align-self: flex-end; background: #DCF5E3; }
-    .conv-msg audio { display: block; max-width: 100%; margin-top: 6px; }
-    .conv-msg img { display: block; max-width: 100%; max-height: 320px; margin-top: 6px; border-radius: 10px; }
+    /* Conversations WhatsApp */
+    #conv-box { margin-bottom: 24px; }
+    .conv-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 20px; }
+    .conv-head .title { margin: 0; display: inline-flex; align-items: center; gap: 8px; }
+    .conv-count { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 26px; padding: 0 9px; border-radius: 99px; background: var(--sky); color: var(--ink); font: 700 14px/1 var(--display); }
+    .conv-meta-bar { display: flex; align-items: center; gap: 8px; }
+    .conv-updated { font-size: 13px; color: var(--soft); }
+    .conv-refresh { min-height: 38px; padding: 0 12px; gap: 6px; font-size: 14px; border-radius: 11px; }
+    .conv-refresh svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .conv-refresh.spinning svg { animation: conv-spin .8s linear infinite; }
+    @keyframes conv-spin { to { transform: rotate(360deg); } }
+    .conv-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 14px; }
+    #conv-search { flex: 1 1 220px; min-height: 44px; }
+    .conv-tabs { display: flex; gap: 6px; flex: none; }
+    .conv-tabs button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 99px; background: #fff; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+    .conv-tabs button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .conv-tabs b { font-weight: 700; opacity: .85; }
+    .conv-day { display: flex; align-items: center; gap: 10px; margin: 16px 0 8px; font-size: 13px; font-weight: 600; color: var(--soft); }
+    .conv-day::before, .conv-day::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+    #conv-list { display: grid; gap: 10px; }
+    .conv { border: 1px solid var(--line); border-radius: 18px; background: #fff; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+    .conv:hover { border-color: #9BB7CE; }
+    .conv[open] { border-color: var(--wa); box-shadow: 0 8px 24px rgba(11,42,74,.09); }
+    .conv summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 13px 15px; user-select: none; }
+    .conv summary::-webkit-details-marker { display: none; }
+    .conv[open] summary { background: #F7FBF9; border-bottom: 1px solid #DFECE5; }
+    .conv-avatar { position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--mint); color: var(--wa); display: grid; place-items: center; }
+    .conv-avatar svg { width: 22px; height: 22px; fill: currentColor; }
+    .conv-live-dot { position: absolute; bottom: 0; inset-inline-end: 0; width: 12px; height: 12px; border-radius: 50%; background: #16A34A; border: 2px solid #fff; box-shadow: 0 0 0 0 rgba(22,163,74,.55); animation: conv-pulse 1.8s infinite; }
+    @keyframes conv-pulse { 0% { box-shadow: 0 0 0 0 rgba(22,163,74,.55); } 70% { box-shadow: 0 0 0 7px rgba(22,163,74,0); } 100% { box-shadow: 0 0 0 0 rgba(22,163,74,0); } }
+    .conv-info { flex: 1; min-width: 0; display: grid; gap: 2px; }
+    .conv-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .conv-phone { font-weight: 700; font-size: 16px; color: var(--ink); }
+    .conv-live { display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px; border-radius: 99px; background: #DCFCE7; color: #15803D; font-size: 12px; font-weight: 700; }
+    .conv-live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #16A34A; }
+    .conv-title { font-size: 14px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .conv[open] .conv-title { white-space: normal; }
+    .conv-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 12px; color: var(--soft); }
+    .conv-pills { display: inline-flex; align-items: center; gap: 6px; }
+    .conv-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; background: var(--bg); color: var(--ink); font-weight: 600; font-size: 12px; }
+    .conv-chev { width: 18px; height: 18px; fill: none; stroke: var(--soft); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; flex: none; }
+    .conv[open] .conv-chev { transform: rotate(180deg); stroke: var(--wa); }
+    .conv-panel { position: relative; background: #EFEAE2; }
+    .conv-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 14px; background: #F7FBF9; border-bottom: 1px solid #DFECE5; font-size: 13px; color: var(--soft); }
+    .conv-bar-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .conv-bar .btn { min-height: 34px; padding: 4px 12px; border-radius: 10px; font-size: 13px; gap: 6px; }
+    .conv-bar .btn svg { width: 15px; height: 15px; fill: currentColor; flex: none; }
+    .conv-body { display: flex; flex-direction: column; gap: 10px; max-height: 62vh; overflow-y: auto; overscroll-behavior: contain; padding: 14px; background-image: radial-gradient(rgba(11,42,74,.055) 1px, transparent 1px); background-size: 18px 18px; }
+    .conv-msg { position: relative; max-width: min(84%, 560px); margin: 0; padding: 9px 13px 8px; border-radius: 16px; box-shadow: 0 1px 2px rgba(11,42,74,.08); display: flex; flex-direction: column; gap: 5px; }
+    .conv-msg.customer { align-self: flex-start; background: #fff; border-start-start-radius: 4px; }
+    .conv-msg.agent { align-self: flex-end; background: #D9FDD3; border-start-end-radius: 4px; }
+    .conv-msg-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11.5px; font-weight: 700; }
+    .conv-msg.customer .conv-msg-top { color: var(--blue); }
+    .conv-msg.agent .conv-msg-top { color: var(--wa); }
+    .conv-voice-tag { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 99px; background: rgba(11,42,74,.07); color: var(--ink); font-size: 11px; font-weight: 600; }
+    .conv-msg-text { font-size: 15px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
+    .conv-msg-text.muted { color: var(--soft); font-style: italic; }
+    .conv-files { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
+    .conv-files .btn { align-self: flex-start; min-height: 36px; padding: 4px 12px; font-size: 13.5px; border-radius: 10px; background: rgba(255,255,255,.85); border: 1px solid var(--line); }
+    .conv-msg audio { display: block; width: min(280px, 100%); height: 40px; }
+    .conv-pic-wrap { display: flex; flex-direction: column; gap: 6px; }
+    .conv-pic-wrap img { display: block; max-width: 100%; max-height: 320px; border-radius: 10px; background: #EEF3F7; cursor: zoom-in; }
+    .conv-pic-link { align-self: flex-start; font-size: 12.5px; font-weight: 600; color: var(--blue); text-decoration: none; }
+    .conv-msg-time { align-self: flex-end; font-size: 11px; color: var(--soft); opacity: .85; margin-top: -2px; }
+    .conv-new { position: absolute; bottom: 12px; inset-inline-end: 14px; z-index: 2; min-height: 36px; padding: 4px 14px; border: 0; border-radius: 99px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 600; box-shadow: 0 6px 16px rgba(11,42,74,.25); }
+    .conv-loading { text-align: center; padding: 24px 10px; color: var(--soft); font-size: 14px; }
+    @media (max-width: 540px) {
+      .conv summary { padding: 11px 12px; gap: 10px; }
+      .conv-avatar { width: 38px; height: 38px; }
+      .conv-avatar svg { width: 19px; height: 19px; }
+      .conv-phone { font-size: 15px; }
+      .conv-body { padding: 10px; max-height: 66vh; }
+      .conv-msg { max-width: 90%; }
+    }
     header [data-do="add"] svg, #menu summary svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
   </style>
 </head>
@@ -474,7 +539,23 @@
         <div id="wa-list"></div>
       </div>
       <div id="conv-box">
-        <h2 class="title">محادثات واتساب</h2>
+        <div class="conv-head">
+          <h2 class="title">محادثات واتساب <span class="conv-count" id="conv-count" hidden>0</span></h2>
+          <div class="conv-meta-bar">
+            <span class="conv-updated" id="conv-updated"></span>
+            <button type="button" class="btn conv-refresh" id="conv-refresh" aria-label="تحديث المحادثات">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0 2 5.3"/><path d="M20 4v7h-7"/></svg>
+              <span>تحديث</span>
+            </button>
+          </div>
+        </div>
+        <div class="conv-tools">
+          <input type="search" id="conv-search" placeholder="قلب بالنمرة ولا الموضوع..." aria-label="قلب فالمحادثات">
+          <div class="conv-tabs" id="conv-tabs" role="group" aria-label="تصفية المحادثات">
+            <button type="button" data-cfilter="all" aria-pressed="true">الكل <b id="conv-all-n">0</b></button>
+            <button type="button" data-cfilter="live" aria-pressed="false">خدامة دابا <b id="conv-live-n">0</b></button>
+          </div>
+        </div>
         <p class="err" id="conv-err" role="alert"></p>
         <div id="conv-list"></div>
       </div>
@@ -787,6 +868,20 @@
     "تصويرة الكليان": "Customer's photo",
     "تصاور واتساب": "WhatsApp photos",
     "محادثات واتساب": "WhatsApp conversations",
+    "تحديث المحادثات": "Refresh conversations",
+    "تحديث": "Refresh",
+    "قلب بالنمرة ولا الموضوع...": "Search by phone or topic...",
+    "قلب فالمحادثات": "Search conversations",
+    "تصفية المحادثات": "Filter conversations",
+    "آخر تحديث": "Updated",
+    "كليان واتساب": "WhatsApp customer",
+    "البوت": "Bot",
+    "أوديو": "Voice note",
+    "هبط لتحت": "Jump to latest",
+    "ميساجات جداد": "New messages",
+    "كنجيبو الميساجات...": "Loading messages...",
+    "ما كاينة حتى محادثة خدامة دابا.": "No live conversation right now.",
+    "حل التصويرة": "Open photo",
     "📎 تصويرة": "📎 photo",
     "خدامة دابا": "Live now",
     "ميساج": "messages",
@@ -1451,7 +1546,7 @@
     lang = b.dataset.lang; localStorage.setItem('admin_lang', lang);
     $('toast').hidden = true;
     document.querySelectorAll('.err').forEach(function (x) { x.textContent = ''; });
-    applyLang(); render(); renderTrack(); drawApp(); syncDevice();
+    applyLang(); render(); renderTrack(); drawConversations(true); drawApp(); syncDevice();
   });
 
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -1503,48 +1598,228 @@
   });
 
   /* ---------- Conversations de l'agent WhatsApp ---------- */
-  // Relues toutes les 20 s tant que la page « الرسائل » est ouverte : un nouveau message apparaît tout seul.
-  var convOpen = {}, convTexts = {}, convList = [], convPics = {}, convTimer;
+  // Relues toutes les 20 s tant que la page « الرسائل » est ouverte, sans reconstruire les conversations déjà ouvertes ni remettre le scroll en haut.
+  var convOpen = {}, convTexts = {}, convPhones = {}, convList = [], convPics = {}, convSig = {}, convCount = {}, convTimer;
+  var convFilter = 'all', convLoading = false, convLoadedOnce = false, convLastAt = 0;
+  var WA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.15l-.3-.18-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.7-6.1c-.26-.13-1.52-.75-1.76-.84-.23-.08-.4-.13-.57.13-.17.26-.66.84-.8 1-.15.17-.3.2-.56.07a6.9 6.9 0 0 1-3.45-3.02c-.26-.45.26-.42.74-1.39.08-.17.04-.31-.02-.44l-.8-1.9c-.2-.5-.42-.43-.57-.44h-.49c-.17 0-.44.06-.67.31-.23.26-.88.86-.88 2.1s.9 2.44 1.03 2.6c.13.17 1.78 2.72 4.31 3.81 1.6.69 2.23.75 3.03.63.49-.07 1.52-.62 1.73-1.22.21-.6.21-1.12.15-1.22-.06-.11-.23-.17-.49-.3z"/></svg>';
   function convDigits(v) { return String(v || '').replace(/[^0-9]/g, ''); }
-  function convBody(id) {
-    var list = convTexts[id];
-    if (!list) return '<p class="hint">…</p>';
-    return list.map(function (m) {
-      return '<p class="conv-msg ' + (m.from === 'agent' ? 'agent' : 'customer') + '" dir="auto">' + (m.voice ? '🎤 ' : '') + esc(m.text || (m.voice ? tr('أوديو ما تكتبش') : '')) + m.files.map(function (f) {
-        if (convPics[f.id]) return f.audio ? '<audio controls src="' + convPics[f.id] + '"></audio>' : '<img src="' + convPics[f.id] + '" alt="">';
-        return '<button type="button" class="btn" data-pic="' + esc(f.id) + '">' + tr(f.audio ? '🎤 سمع الأوديو' : '📎 تصويرة') + '</button>';
-      }).join('') + '</p>';
-    }).join('');
+  function convPhoneLabel(phone) {
+    var d = convDigits(phone);
+    if (!d) return '';
+    if (d.length === 12 && d.indexOf('212') === 0) return '+212 ' + d.slice(3, 6) + ' ' + d.slice(6, 9) + ' ' + d.slice(9);
+    return '+' + d;
   }
-  function drawConversations() {
-    $('conv-list').innerHTML = convList.map(function (c) {
-      var live = c.status === 'in-progress' || c.status === 'initiated', phone = convDigits(c.phone);
-      return '<details class="conv" data-conv="' + esc(c.id) + '"' + (convOpen[c.id] ? ' open' : '') + '><summary>' +
-        (live ? '<span class="new-tag">' + tr('خدامة دابا') + '</span> ' : '') +
-        '<bdi dir="ltr">' + (phone ? '+' + phone : '') + '</bdi> <span>' + stamp(new Date(c.at * 1000).toISOString()) + '</span>' +
-        '<small>' + esc(c.messages) + ' ' + tr('ميساج') + (c.title ? ' · <bdi>' + esc(c.title) + '</bdi>' : '') + '</small></summary>' +
-        '<div class="conv-body">' + convBody(c.id) + '</div></details>';
-    }).join('') || '<p class="empty">' + tr('ما كاينة حتى محادثة.') + '</p>';
+  function convTime(unix) {
+    if (!unix) return '';
+    var d = new Date(unix * 1000);
+    return pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function convDayGroup(unix) {
+    var d = new Date(unix * 1000), y = new Date(); y.setDate(y.getDate() - 1);
+    if (isToday(d)) return { key: 'today', label: tr('اليوم') };
+    if (d.toDateString() === y.toDateString()) return { key: 'yesterday', label: tr('البارح') };
+    return { key: dayKey(d), label: pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() };
+  }
+  function convFileHtml(f) {
+    if (convPics[f.id]) {
+      if (f.audio) return '<audio controls src="' + convPics[f.id] + '"></audio>';
+      return '<div class="conv-pic-wrap"><img src="' + convPics[f.id] + '" alt="" data-zoom="' + convPics[f.id] + '"><a class="conv-pic-link" href="' + convPics[f.id] + '" target="_blank" rel="noopener">' + tr('حل التصويرة') + '</a></div>';
+    }
+    return '<button type="button" class="btn" data-pic="' + esc(f.id) + '">' + tr(f.audio ? '🎤 سمع الأوديو' : '📎 تصويرة') + '</button>';
+  }
+  function convMsgHtml(m) {
+    var who = m.from === 'agent' ? 'agent' : 'customer';
+    var sender = tr(who === 'agent' ? 'البوت' : 'الكليان');
+    var muted = !m.text && m.voice;
+    var text = m.text || (m.voice ? tr('أوديو ما تكتبش') : '');
+    return '<div class="conv-msg ' + who + '">' +
+      '<div class="conv-msg-top"><span>' + esc(sender) + '</span>' + (m.voice ? '<span class="conv-voice-tag">🎤 ' + esc(tr('أوديو')) + '</span>' : '') + '</div>' +
+      (text ? '<div class="conv-msg-text' + (muted ? ' muted' : '') + '" dir="auto">' + esc(text) + '</div>' : '') +
+      (m.files && m.files.length ? '<div class="conv-files">' + m.files.map(convFileHtml).join('') + '</div>' : '') +
+      (m.at ? '<span class="conv-msg-time"><bdi dir="ltr">' + convTime(m.at) + '</bdi></span>' : '') +
+      '</div>';
+  }
+  function convSummaryHtml(c) {
+    var live = c.status === 'in-progress' || c.status === 'initiated';
+    var phone = convPhoneLabel(c.phone || convPhones[c.id]);
+    return '<span class="conv-avatar">' + WA_ICON + (live ? '<i class="conv-live-dot" aria-hidden="true"></i>' : '') + '</span>' +
+      '<span class="conv-info">' +
+        '<span class="conv-row"><span class="conv-phone"><bdi dir="ltr">' + esc(phone || tr('كليان واتساب')) + '</bdi></span>' +
+        (live ? '<span class="conv-live">' + tr('خدامة دابا') + '</span>' : '') + '</span>' +
+        (c.title ? '<span class="conv-title" dir="auto">' + esc(c.title) + '</span>' : '') +
+      '</span>' +
+      '<span class="conv-side">' +
+        '<span>' + when(new Date(c.at * 1000).toISOString()) + '</span>' +
+        '<span class="conv-pills"><span class="conv-pill">' + esc(c.messages) + ' ' + tr('ميساج') + '</span>' +
+        '<svg class="conv-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>' +
+      '</span>';
+  }
+  function convBarHtml(c) {
+    var digits = convDigits(c.phone || convPhones[c.id]);
+    return '<span>' + stamp(new Date(c.at * 1000).toISOString()) + ' · ' + esc(c.messages) + ' ' + tr('ميساج') + '</span>' +
+      '<div class="conv-bar-acts">' +
+      (digits ? '<a class="btn wa" href="https://wa.me/' + digits + '" target="_blank" rel="noopener">' + WA_ICON + '<span>' + tr('واتساب') + '</span></a>' : '') +
+      '<button type="button" class="btn" data-conv-bottom>↓ ' + tr('هبط لتحت') + '</button></div>';
+  }
+  function syncConvBody(box, id, force) {
+    var body = box.querySelector('.conv-body'), badge = box.querySelector('.conv-new');
+    var list = convTexts[id];
+    if (!list) {
+      if (!body.querySelector('.conv-loading')) body.innerHTML = '<p class="conv-loading">' + tr('كنجيبو الميساجات...') + '</p>';
+      return;
+    }
+    var sig = lang + '|' + JSON.stringify(list);
+    if (!force && convSig[id] === sig) return;
+    var prevCount = convCount[id] || 0;
+    var prevSig = convSig[id] || '';
+    var prefixSig = prevCount > 0 ? lang + '|' + JSON.stringify(list.slice(0, prevCount)) : '';
+    var wasAtBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 64;
+    if (!force && prevCount > 0 && list.length > prevCount && prevSig === prefixSig && !body.querySelector('.conv-loading')) {
+      // Only append newly arrived messages so existing scroll, text selection and playing audio stay intact
+      var savedTop = body.scrollTop;
+      body.insertAdjacentHTML('beforeend', list.slice(prevCount).map(convMsgHtml).join(''));
+      if (wasAtBottom) { body.scrollTop = body.scrollHeight; if (badge) badge.hidden = true; }
+      else { body.scrollTop = savedTop; if (badge) badge.hidden = false; }
+    } else {
+      var keepTop = !body.querySelector('.conv-loading') ? body.scrollTop : 0;
+      body.innerHTML = list.length ? list.map(convMsgHtml).join('') : '<p class="conv-loading">' + tr('ما كاينة حتى محادثة.') + '</p>';
+      body.scrollTop = keepTop;
+      if (badge) badge.hidden = true;
+    }
+    convSig[id] = sig;
+    convCount[id] = list.length;
+  }
+  function drawConversations(force) {
+    var listEl = $('conv-list'), q = plain($('conv-search').value), qDigits = convDigits(q);
+    var liveCount = convList.filter(function (c) { return c.status === 'in-progress' || c.status === 'initiated'; }).length;
+    $('conv-count').hidden = !convList.length;
+    $('conv-count').textContent = convList.length;
+    $('conv-all-n').textContent = convList.length;
+    $('conv-live-n').textContent = liveCount;
+    $('conv-updated').textContent = convLastAt ? tr('آخر تحديث') + ' ' + convTime(Math.floor(convLastAt / 1000)) : '';
+    document.querySelectorAll('#conv-tabs [data-cfilter]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.cfilter === convFilter); });
+
+    var shown = convList.filter(function (c) {
+      var live = c.status === 'in-progress' || c.status === 'initiated';
+      if (convFilter === 'live' && !live) return false;
+      if (!q) return true;
+      var phone = convDigits(c.phone || convPhones[c.id]);
+      if (qDigits.length >= 2 && phone.indexOf(qDigits) > -1) return true;
+      return plain([c.title, phone, c.id].join(' ')).indexOf(q) > -1;
+    });
+
+    if (!shown.length) {
+      if (convLoadedOnce || q || convFilter === 'live') {
+        var msg = q ? tr('ما لقينا والو بهاد البحث.') : convFilter === 'live' ? tr('ما كاينة حتى محادثة خدامة دابا.') : tr('ما كاينة حتى محادثة.');
+        if (!listEl.firstElementChild || !listEl.firstElementChild.classList.contains('empty') || listEl.firstElementChild.textContent !== msg) {
+          listEl.innerHTML = '<p class="empty">' + msg + '</p>';
+        }
+      }
+      return;
+    }
+
+    // Reconcile existing day headers and <details> nodes in place so open chats never lose scroll position or stop playing audio
+    var existing = {}, existingDays = {}, shownIds = {}, usedDays = {};
+    listEl.querySelectorAll('details.conv[data-conv]').forEach(function (el) { existing[el.dataset.conv] = el; });
+    listEl.querySelectorAll('.conv-day[data-day]').forEach(function (el) { existingDays[el.dataset.day] = el; });
+    shown.forEach(function (c) { shownIds[c.id] = true; usedDays[convDayGroup(c.at).key] = true; });
+    listEl.querySelectorAll('.empty').forEach(function (el) { el.remove(); });
+    Object.keys(existing).forEach(function (id) { if (!shownIds[id]) existing[id].remove(); });
+    Object.keys(existingDays).forEach(function (k) { if (!usedDays[k]) existingDays[k].remove(); });
+
+    var prevDay = '', cursor = null;
+    shown.forEach(function (c) {
+      var grp = convDayGroup(c.at);
+      var box = existing[c.id];
+      if (!box) {
+        box = document.createElement('details');
+        box.className = 'conv';
+        box.dataset.conv = c.id;
+        box.innerHTML = '<summary></summary><div class="conv-panel"><div class="conv-bar"></div><div class="conv-body"></div><button type="button" class="conv-new" hidden>↓ ' + tr('ميساجات جداد') + '</button></div>';
+      }
+      var wantOpen = Boolean(convOpen[c.id]);
+      if (box.open !== wantOpen) box.open = wantOpen;
+      var sumHtml = convSummaryHtml(c), sumEl = box.firstElementChild;
+      if (sumEl.dataset.sig !== sumHtml) { sumEl.innerHTML = sumHtml; sumEl.dataset.sig = sumHtml; }
+      var barHtml = convBarHtml(c), barEl = box.querySelector('.conv-bar');
+      if (barEl.dataset.sig !== barHtml) { barEl.innerHTML = barHtml; barEl.dataset.sig = barHtml; }
+      var newBtn = box.querySelector('.conv-new');
+      if (newBtn) newBtn.textContent = '↓ ' + tr('ميساجات جداد');
+      if (wantOpen) syncConvBody(box, c.id, force);
+
+      if (grp.key !== prevDay) {
+        prevDay = grp.key;
+        var dayEl = existingDays[grp.key];
+        if (!dayEl) {
+          dayEl = document.createElement('div');
+          dayEl.className = 'conv-day';
+          dayEl.dataset.day = grp.key;
+        }
+        if (dayEl.textContent !== grp.label) dayEl.textContent = grp.label;
+        var expectedDay = cursor ? cursor.nextSibling : listEl.firstChild;
+        if (dayEl !== expectedDay) { if (cursor) cursor.after(dayEl); else listEl.prepend(dayEl); }
+        cursor = dayEl;
+      }
+      // Only move an existing <details> node when its position actually changed, and preserve its internal scrollTop
+      var expectedNext = cursor ? cursor.nextSibling : listEl.firstChild;
+      if (box !== expectedNext) {
+        var bodyEl = box.querySelector('.conv-body'), savedScroll = bodyEl ? bodyEl.scrollTop : 0;
+        if (cursor) cursor.after(box); else listEl.prepend(box);
+        if (bodyEl && savedScroll) bodyEl.scrollTop = savedScroll;
+      }
+      cursor = box;
+    });
   }
   async function loadConversation(id) {
     var data = await api('conversations/' + encodeURIComponent(id));
+    if (data.phone) convPhones[id] = data.phone;
     convTexts[id] = data.messages;
   }
-  async function loadConversations() {
+  async function loadConversations(manual) {
     clearTimeout(convTimer);
     if (!token || $('v-messages').hidden) return;
-    if (!document.hidden) {
+    if (!document.hidden && !convLoading) {
+      convLoading = true;
+      var btn = $('conv-refresh');
+      if (manual && btn) btn.classList.add('spinning');
       try {
         convList = (await api('conversations')).conversations;
-        await Promise.all(convList.filter(function (c) { return convOpen[c.id]; }).map(function (c) { return loadConversation(c.id); }));
+        convLoadedOnce = true;
+        convLastAt = Date.now();
+        await Promise.all(convList.filter(function (c) { return convOpen[c.id]; }).map(function (c) { return loadConversation(c.id).catch(function () {}); }));
         $('conv-err').textContent = '';
-        drawConversations();
+        drawConversations(false);
       } catch (x) { $('conv-err').textContent = x.message; }
+      convLoading = false;
+      if (btn) btn.classList.remove('spinning');
     }
     clearTimeout(convTimer);
-    convTimer = setTimeout(loadConversations, 20000);
+    if (token && !$('v-messages').hidden) convTimer = setTimeout(loadConversations, 20000);
   }
+  $('conv-search').addEventListener('input', function () { drawConversations(false); });
+  $('conv-tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cfilter]'); if (!b) return;
+    convFilter = b.dataset.cfilter; drawConversations(false);
+  });
+  $('conv-refresh').addEventListener('click', function () { loadConversations(true); });
+  $('conv-list').addEventListener('scroll', function (e) {
+    var body = e.target;
+    if (!body.classList || !body.classList.contains('conv-body')) return;
+    if (body.scrollHeight - body.scrollTop - body.clientHeight < 64) {
+      var badge = body.parentNode.querySelector('.conv-new');
+      if (badge) badge.hidden = true;
+    }
+  }, true);
   $('conv-list').addEventListener('click', async function (e) {
+    var zoom = e.target.closest('[data-zoom]');
+    if (zoom) { window.open(zoom.dataset.zoom, '_blank', 'noopener'); return; }
+    var bottom = e.target.closest('[data-conv-bottom], .conv-new');
+    if (bottom) {
+      var panel = bottom.closest('.conv-panel'), body = panel && panel.querySelector('.conv-body');
+      if (body) { body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' }); }
+      var badge = panel && panel.querySelector('.conv-new'); if (badge) badge.hidden = true;
+      return;
+    }
     var pic = e.target.closest('[data-pic]');
     if (pic) {
       var file = pic.dataset.pic, conv = pic.closest('[data-conv]').dataset.conv;
@@ -1554,19 +1829,41 @@
         if (!res.ok) throw new Error();
         var blob = await res.blob(), sound = blob.type.indexOf('audio/') === 0;
         convPics[file] = URL.createObjectURL(blob);
-        var el = document.createElement(sound ? 'audio' : 'img'); el.src = convPics[file];
-        if (sound) el.controls = true; else el.alt = '';
-        pic.replaceWith(el);
+        if (sound) {
+          var el = document.createElement('audio'); el.src = convPics[file]; el.controls = true;
+          pic.replaceWith(el);
+        } else {
+          var wrap = document.createElement('div'); wrap.className = 'conv-pic-wrap';
+          wrap.innerHTML = '<img src="' + convPics[file] + '" alt="" data-zoom="' + convPics[file] + '"><a class="conv-pic-link" href="' + convPics[file] + '" target="_blank" rel="noopener">' + tr('حل التصويرة') + '</a>';
+          pic.replaceWith(wrap);
+        }
       } catch (x) { pic.disabled = false; $('conv-err').textContent = tr('ما قدرناش نحلو هاد الملف. عاود من بعد.'); }
       return;
     }
-    var head = e.target.closest('summary'); if (!head) return;
-    var box = head.parentNode, id = box.dataset.conv;
-    convOpen[id] = !box.open; // the browser toggles after this click
-    if (!convOpen[id]) return;
-    try { await loadConversation(id); box.querySelector('.conv-body').innerHTML = convBody(id); }
-    catch (x) { $('conv-err').textContent = x.message; }
   });
+  $('conv-list').addEventListener('toggle', async function (e) {
+    var box = e.target;
+    if (!box || !box.matches || !box.matches('details.conv')) return;
+    var id = box.dataset.conv, wasOpen = Boolean(convOpen[id]);
+    convOpen[id] = box.open;
+    if (!box.open) return;
+    syncConvBody(box, id, false);
+    if (wasOpen && convTexts[id]) return;
+    try {
+      await loadConversation(id);
+      var current = $('conv-list').querySelector('details.conv[data-conv="' + id + '"]');
+      if (current && convOpen[id]) {
+        var item = convList.find(function (c) { return c.id === id; });
+        if (item) {
+          var sumHtml = convSummaryHtml(item), sumEl = current.firstElementChild;
+          if (sumEl.dataset.sig !== sumHtml) { sumEl.innerHTML = sumHtml; sumEl.dataset.sig = sumHtml; }
+          var barHtml = convBarHtml(item), barEl = current.querySelector('.conv-bar');
+          if (barEl.dataset.sig !== barHtml) { barEl.innerHTML = barHtml; barEl.dataset.sig = barHtml; }
+        }
+        syncConvBody(current, id, false);
+      }
+    } catch (x) { $('conv-err').textContent = x.message; }
+  }, true);
 
   /* ---------- Messages ---------- */
   var toastTimer;
@@ -1583,7 +1880,8 @@
   /* ---------- Connexion ---------- */
   function signOut() {
     token = ''; localStorage.removeItem('admin_token');
-    clearInterval(timer); clearInterval(trackTimer);
+    clearInterval(timer); clearInterval(trackTimer); clearTimeout(convTimer);
+    convOpen = {}; convTexts = {}; convPhones = {}; convList = []; convSig = {}; convCount = {}; convLoadedOnce = false; convLastAt = 0; $('conv-list').innerHTML = ''; $('conv-search').value = '';
     track = null; trackJson = ''; hot = {}; told = null; money = null; costs = null; backup = null; setSaved('track'); setSaved('money'); $('views').hidden = true; showView('home');
     orders = []; lastJson = ''; maxId = null; fresh = {};
     document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); });
