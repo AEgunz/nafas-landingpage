@@ -347,10 +347,16 @@
     @media (min-width: 720px) { #list, #t-list, #f-list, #m-list, #w-list, #w-sent { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); } .nums b { font-size: 34px; } dialog { padding: 28px; } }
     /* Conversations WhatsApp */
     #conv-box { margin-bottom: 24px; }
-    .conv-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 20px; }
-    .conv-head .title { margin: 0; display: inline-flex; align-items: center; gap: 8px; }
+    .conv-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 20px; transition: background .15s, border-color .15s; }
+    #conv-box.collapsed .conv-head { padding: 11px 14px; background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+    #conv-box.collapsed .conv-head:hover { border-color: #9BB7CE; }
+    .conv-head .title { margin: 0; flex: 1 1 auto; min-width: 0; }
+    .conv-title-btn { width: 100%; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 0; border: 0; background: none; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+    .conv-toggle-pill { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; padding: 5px 12px; border-radius: 11px; background: var(--sky); color: var(--ink); font: 600 13.5px/1.2 "Readex Pro", sans-serif; }
+    .conv-title-btn[aria-expanded="true"] .conv-chev { transform: rotate(180deg); stroke: var(--ink); }
     .conv-count { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 26px; padding: 0 9px; border-radius: 99px; background: var(--sky); color: var(--ink); font: 700 14px/1 var(--display); }
     .conv-meta-bar { display: flex; align-items: center; gap: 8px; }
+    #conv-box.collapsed .conv-meta-bar { display: none; }
     .conv-updated { font-size: 13px; color: var(--soft); }
     .conv-refresh { min-height: 38px; padding: 0 12px; gap: 6px; font-size: 14px; border-radius: 11px; }
     .conv-refresh svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -367,6 +373,7 @@
     #conv-list { display: grid; gap: 10px; }
     .conv { border: 1px solid var(--line); border-radius: 18px; background: #fff; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
     .conv:hover { border-color: #9BB7CE; }
+    .conv.unread { border-color: #c81e1e; box-shadow: 0 0 0 2px rgba(200,30,30,.2); }
     .conv[open] { border-color: var(--wa); box-shadow: 0 8px 24px rgba(11,42,74,.09); }
     .conv summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 13px 15px; user-select: none; }
     .conv summary::-webkit-details-marker { display: none; }
@@ -540,7 +547,15 @@
       </div>
       <div id="conv-box">
         <div class="conv-head">
-          <h2 class="title">محادثات واتساب <span class="conv-count" id="conv-count" hidden>0</span></h2>
+          <h2 class="title">
+            <button type="button" class="conv-title-btn" id="conv-toggle" aria-expanded="true" aria-controls="conv-content">
+              <span>محادثات واتساب</span>
+              <span class="conv-count" id="conv-count" hidden>0</span>
+              <i class="badge" id="conv-unread-pill" hidden></i>
+              <span class="conv-live" id="conv-live-pill" hidden></span>
+              <span class="conv-toggle-pill"><span id="conv-toggle-text"></span><svg class="conv-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+            </button>
+          </h2>
           <div class="conv-meta-bar">
             <span class="conv-updated" id="conv-updated"></span>
             <button type="button" class="btn conv-refresh" id="conv-refresh" aria-label="تحديث المحادثات">
@@ -549,15 +564,17 @@
             </button>
           </div>
         </div>
-        <div class="conv-tools">
-          <input type="search" id="conv-search" placeholder="قلب بالنمرة ولا الموضوع..." aria-label="قلب فالمحادثات">
-          <div class="conv-tabs" id="conv-tabs" role="group" aria-label="تصفية المحادثات">
-            <button type="button" data-cfilter="all" aria-pressed="true">الكل <b id="conv-all-n">0</b></button>
-            <button type="button" data-cfilter="live" aria-pressed="false">خدامة دابا <b id="conv-live-n">0</b></button>
+        <div id="conv-content">
+          <div class="conv-tools">
+            <input type="search" id="conv-search" placeholder="قلب بالنمرة ولا الموضوع..." aria-label="قلب فالمحادثات">
+            <div class="conv-tabs" id="conv-tabs" role="group" aria-label="تصفية المحادثات">
+              <button type="button" data-cfilter="all" aria-pressed="true">الكل <b id="conv-all-n">0</b></button>
+              <button type="button" data-cfilter="live" aria-pressed="false">خدامة دابا <b id="conv-live-n">0</b></button>
+            </div>
           </div>
+          <p class="err" id="conv-err" role="alert"></p>
+          <div id="conv-list"></div>
         </div>
-        <p class="err" id="conv-err" role="alert"></p>
-        <div id="conv-list"></div>
       </div>
       <h2 class="title">رسائل للكليان</h2>
       <p class="hint">هادو الكليان اللي تبدلات المرحلة ديال الطرد ديالهم فهاد 3 أيام وباقي ما علمتيهمش. كليكي، شوف الرسالة فواتساب وصيفطها.</p>
@@ -868,6 +885,8 @@
     "تصويرة الكليان": "Customer's photo",
     "تصاور واتساب": "WhatsApp photos",
     "محادثات واتساب": "WhatsApp conversations",
+    "خبي": "Hide",
+    "بين": "Show",
     "تحديث المحادثات": "Refresh conversations",
     "تحديث": "Refresh",
     "قلب بالنمرة ولا الموضوع...": "Search by phone or topic...",
@@ -879,6 +898,8 @@
     "أوديو": "Voice note",
     "هبط لتحت": "Jump to latest",
     "ميساجات جداد": "New messages",
+    "ميساج جديد فواتساب": "New WhatsApp message",
+    "ميساجات جداد فواتساب": "new WhatsApp messages",
     "كنجيبو الميساجات...": "Loading messages...",
     "ما كاينة حتى محادثة خدامة دابا.": "No live conversation right now.",
     "حل التصويرة": "Open photo",
@@ -1600,7 +1621,83 @@
   /* ---------- Conversations de l'agent WhatsApp ---------- */
   // Relues toutes les 20 s tant que la page « الرسائل » est ouverte, sans reconstruire les conversations déjà ouvertes ni remettre le scroll en haut.
   var convOpen = {}, convTexts = {}, convPhones = {}, convList = [], convPics = {}, convSig = {}, convCount = {}, convTimer;
+  var convUnread = {}, convSeen = null, parcelTodoCount = 0;
   var convFilter = 'all', convLoading = false, convLoadedOnce = false, convLastAt = 0;
+  var convCollapsed = localStorage.getItem('admin_conv_collapsed') === '1';
+  function readConvSeen() {
+    if (convSeen) return convSeen;
+    try { convSeen = JSON.parse(localStorage.getItem('admin_conv_seen')) || null; } catch (e) { convSeen = null; }
+    return convSeen;
+  }
+  function saveConvSeen(map) {
+    convSeen = map;
+    try { localStorage.setItem('admin_conv_seen', JSON.stringify(map)); } catch (e) {}
+  }
+  function updateMessagesBadge() {
+    var unreadN = Object.keys(convUnread).filter(function (k) { return convUnread[k]; }).length;
+    var total = parcelTodoCount + unreadN;
+    $('w-news').hidden = $('w-bell-n').hidden = !total;
+    $('w-news').textContent = $('w-bell-n').textContent = total || '';
+    $('conv-unread-pill').hidden = !unreadN;
+    $('conv-unread-pill').textContent = unreadN || '';
+    renderHome();
+  }
+  function notifyConvNews(freshList) {
+    if (!freshList.length) return;
+    chime();
+    var first = freshList[0], phone = convPhoneLabel(first.phone || convPhones[first.id]);
+    var text = freshList.length > 1
+      ? freshList.length + ' ' + tr('ميساجات جداد فواتساب')
+      : tr('ميساج جديد فواتساب') + (phone ? ': ' + phone : first.title ? ': ' + first.title : '');
+    toast(text);
+    try {
+      if (!device && 'Notification' in window && Notification.permission === 'granted') {
+        var body = freshList.length > 1
+          ? freshList.slice(0, 4).map(function (c) { return convPhoneLabel(c.phone || convPhones[c.id]) || c.title || tr('كليان واتساب'); }).join(tr('،') + ' ')
+          : [phone, first.title].filter(Boolean).join(' · ');
+        new Notification(tr('ميساج جديد فواتساب'), { body: body, tag: freshList.length === 1 ? 'wa-conv-' + first.id : 'wa-convs' }).onclick = function () { window.focus(); openPage('messages'); };
+      }
+    } catch (e) {}
+  }
+  function checkConvNews(list) {
+    var seen = readConvSeen();
+    if (!seen) {
+      var init = {};
+      list.forEach(function (c) { init[c.id] = Number(c.messages) || 0; });
+      saveConvSeen(init);
+      return;
+    }
+    var watching = !$('v-messages').hidden && !document.hidden && !convCollapsed;
+    var freshList = [], next = {};
+    list.forEach(function (c) {
+      var n = Number(c.messages) || 0;
+      next[c.id] = Math.max(n, seen[c.id] || 0);
+      var prev = seen[c.id];
+      if (prev === undefined || n > prev) {
+        freshList.push(c);
+        if (!(watching && convOpen[c.id])) convUnread[c.id] = true;
+      }
+    });
+    saveConvSeen(next);
+    updateMessagesBadge();
+    if (freshList.length) notifyConvNews(freshList);
+  }
+  function applyConvCollapsed() {
+    $('conv-box').classList.toggle('collapsed', convCollapsed);
+    $('conv-content').hidden = convCollapsed;
+    $('conv-toggle').setAttribute('aria-expanded', String(!convCollapsed));
+    $('conv-toggle-text').textContent = tr(convCollapsed ? 'بين' : 'خبي');
+    var liveCount = convList.filter(function (c) { return c.status === 'in-progress' || c.status === 'initiated'; }).length;
+    $('conv-live-pill').hidden = !convCollapsed || !liveCount;
+    $('conv-live-pill').textContent = liveCount ? tr('خدامة دابا') + ' (' + liveCount + ')' : '';
+  }
+  applyConvCollapsed();
+  $('conv-toggle').addEventListener('click', function () {
+    convCollapsed = !convCollapsed;
+    localStorage.setItem('admin_conv_collapsed', convCollapsed ? '1' : '0');
+    applyConvCollapsed();
+    if (!convCollapsed) loadConversations(false);
+  });
   var WA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.15l-.3-.18-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.7-6.1c-.26-.13-1.52-.75-1.76-.84-.23-.08-.4-.13-.57.13-.17.26-.66.84-.8 1-.15.17-.3.2-.56.07a6.9 6.9 0 0 1-3.45-3.02c-.26-.45.26-.42.74-1.39.08-.17.04-.31-.02-.44l-.8-1.9c-.2-.5-.42-.43-.57-.44h-.49c-.17 0-.44.06-.67.31-.23.26-.88.86-.88 2.1s.9 2.44 1.03 2.6c.13.17 1.78 2.72 4.31 3.81 1.6.69 2.23.75 3.03.63.49-.07 1.52-.62 1.73-1.22.21-.6.21-1.12.15-1.22-.06-.11-.23-.17-.49-.3z"/></svg>';
   function convDigits(v) { return String(v || '').replace(/[^0-9]/g, ''); }
   function convPhoneLabel(phone) {
@@ -1645,6 +1742,7 @@
     return '<span class="conv-avatar">' + WA_ICON + (live ? '<i class="conv-live-dot" aria-hidden="true"></i>' : '') + '</span>' +
       '<span class="conv-info">' +
         '<span class="conv-row"><span class="conv-phone"><bdi dir="ltr">' + esc(phone || tr('كليان واتساب')) + '</bdi></span>' +
+        (convUnread[c.id] ? '<span class="new-tag">' + tr('جديد') + '</span>' : '') +
         (live ? '<span class="conv-live">' + tr('خدامة دابا') + '</span>' : '') + '</span>' +
         (c.title ? '<span class="conv-title" dir="auto">' + esc(c.title) + '</span>' : '') +
       '</span>' +
@@ -1696,6 +1794,7 @@
     $('conv-count').textContent = convList.length;
     $('conv-all-n').textContent = convList.length;
     $('conv-live-n').textContent = liveCount;
+    applyConvCollapsed();
     $('conv-updated').textContent = convLastAt ? tr('آخر تحديث') + ' ' + convTime(Math.floor(convLastAt / 1000)) : '';
     document.querySelectorAll('#conv-tabs [data-cfilter]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.cfilter === convFilter); });
 
@@ -1739,6 +1838,7 @@
       }
       var wantOpen = Boolean(convOpen[c.id]);
       if (box.open !== wantOpen) box.open = wantOpen;
+      box.classList.toggle('unread', Boolean(convUnread[c.id]));
       var sumHtml = convSummaryHtml(c), sumEl = box.firstElementChild;
       if (sumEl.dataset.sig !== sumHtml) { sumEl.innerHTML = sumHtml; sumEl.dataset.sig = sumHtml; }
       var barHtml = convBarHtml(c), barEl = box.querySelector('.conv-bar');
@@ -1777,24 +1877,28 @@
   }
   async function loadConversations(manual) {
     clearTimeout(convTimer);
-    if (!token || $('v-messages').hidden) return;
-    if (!document.hidden && !convLoading) {
+    if (!token) return;
+    if (!convLoading) {
       convLoading = true;
       var btn = $('conv-refresh');
       if (manual && btn) btn.classList.add('spinning');
       try {
-        convList = (await api('conversations')).conversations;
+        var watching = !$('v-messages').hidden && !document.hidden && !convCollapsed;
+        convList = (await api('conversations' + (watching ? '?quiet=1' : ''))).conversations;
         convLoadedOnce = true;
         convLastAt = Date.now();
-        await Promise.all(convList.filter(function (c) { return convOpen[c.id]; }).map(function (c) { return loadConversation(c.id).catch(function () {}); }));
+        checkConvNews(convList);
+        if (watching) {
+          await Promise.all(convList.filter(function (c) { return convOpen[c.id]; }).map(function (c) { return loadConversation(c.id).catch(function () {}); }));
+        }
         $('conv-err').textContent = '';
-        drawConversations(false);
-      } catch (x) { $('conv-err').textContent = x.message; }
+        if (!$('v-messages').hidden) drawConversations(false); else applyConvCollapsed();
+      } catch (x) { if (!$('v-messages').hidden) $('conv-err').textContent = x.message; }
       convLoading = false;
       if (btn) btn.classList.remove('spinning');
     }
     clearTimeout(convTimer);
-    if (token && !$('v-messages').hidden) convTimer = setTimeout(loadConversations, 20000);
+    if (token) convTimer = setTimeout(loadConversations, 20000);
   }
   $('conv-search').addEventListener('input', function () { drawConversations(false); });
   $('conv-tabs').addEventListener('click', function (e) {
@@ -1847,6 +1951,16 @@
     var id = box.dataset.conv, wasOpen = Boolean(convOpen[id]);
     convOpen[id] = box.open;
     if (!box.open) return;
+    if (convUnread[id]) {
+      delete convUnread[id];
+      box.classList.remove('unread');
+      var readItem = convList.find(function (c) { return c.id === id; });
+      if (readItem) {
+        var sHtml = convSummaryHtml(readItem), sEl = box.firstElementChild;
+        if (sEl.dataset.sig !== sHtml) { sEl.innerHTML = sHtml; sEl.dataset.sig = sHtml; }
+      }
+      updateMessagesBadge();
+    }
     syncConvBody(box, id, false);
     if (wasOpen && convTexts[id]) return;
     try {
@@ -1881,7 +1995,7 @@
   function signOut() {
     token = ''; localStorage.removeItem('admin_token');
     clearInterval(timer); clearInterval(trackTimer); clearTimeout(convTimer);
-    convOpen = {}; convTexts = {}; convPhones = {}; convList = []; convSig = {}; convCount = {}; convLoadedOnce = false; convLastAt = 0; $('conv-list').innerHTML = ''; $('conv-search').value = '';
+    convOpen = {}; convTexts = {}; convPhones = {}; convList = []; convSig = {}; convCount = {}; convUnread = {}; parcelTodoCount = 0; convLoadedOnce = false; convLastAt = 0; $('conv-list').innerHTML = ''; $('conv-search').value = ''; updateMessagesBadge();
     track = null; trackJson = ''; hot = {}; told = null; money = null; costs = null; backup = null; setSaved('track'); setSaved('money'); $('views').hidden = true; showView('home');
     orders = []; lastJson = ''; maxId = null; fresh = {};
     document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); });
@@ -1897,6 +2011,7 @@
     loadTrack();
     clearInterval(trackTimer);
     trackTimer = setInterval(loadTrack, 60000);
+    loadConversations();
     syncDevice();
     if (location.hash === '#track') { lookForNews(); showView('track'); }
     if (location.hash === '#orders') showView('orders');
@@ -2613,7 +2728,7 @@
     var all = track.parcels.map(function (p) { var s = p.phone && stageOf(p); return s && new Date(s.at) > limit ? { p: p, id: s.id, kind: s.kind, at: s.at } : null; }).filter(Boolean)
       .sort(function (a, b) { return order.indexOf(a.kind) - order.indexOf(b.kind) || new Date(b.at) - new Date(a.at); });
     var todo = all.filter(function (x) { return !isTold(x.id); }), sent = all.filter(function (x) { return isTold(x.id); });
-    $('w-news').hidden = $('w-bell-n').hidden = !todo.length; $('w-news').textContent = $('w-bell-n').textContent = todo.length;
+    parcelTodoCount = todo.length; updateMessagesBadge();
     $('w-list').innerHTML = todo.map(messageCard).join('') || '<p class="empty">' + tr('كلشي تعلم. ملي يتبدل شي طرد غيبان هنا.') + '</p>';
     $('w-sent').innerHTML = !sent.length ? '' : '<h3>' + tr('علمتيهم') + '</h3>' + sent.map(function (x) {
       return '<div class="ship" data-tell="' + esc(x.id) + '"><span><b>' + esc(x.p.name) + '</b> · ' + tr(STAGES[x.kind].t) + '</span><button class="btn" data-back>' + tr('رجعو') + '</button></div>';
@@ -2851,7 +2966,7 @@
   $('w-bell').addEventListener('click', function () { openPage('messages'); });
   function openPage(v) {
     if (v === 'messages') loadWaPhotos();
-    hot = {}; if (v === 'track') lookForNews(); showView(v); if (v === 'messages') loadConversations(); if (v !== 'orders') { renderTrack(); loadTrack(); }
+    hot = {}; if (v === 'track') lookForNews(); showView(v); if (v === 'messages') { drawConversations(false); loadConversations(); } if (v !== 'orders') { renderTrack(); loadTrack(); }
     if (v === 'money' || v === 'home') loadMoney();
     if (v === 'home') loadCosts();
     scrollTo(0, 0);

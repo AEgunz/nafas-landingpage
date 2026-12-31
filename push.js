@@ -17,12 +17,12 @@ const FIX = ['attempt_failed', 'returning', 'lost'];
 const TEXT = {
   ar: {
     welcome: 'الإشعارات خدامين', welcomeBody: 'غيوصلوك الطلبات الجداد والليفريزون حتى ملي يكون التطبيق مسدود.',
-    order: 'طلب جديد', photo: 'تصويرة جديدة من واتساب', currency: 'درهم', comma: '، ', many: 'حوايج جداد فالتتبع', action: 'خاصك تجاوب عند Shiplayer',
+    order: 'طلب جديد', photo: 'تصويرة جديدة من واتساب', waMsg: 'ميساج جديد فواتساب', waMsgs: 'ميساجات جداد فواتساب', currency: 'درهم', comma: '، ', many: 'حوايج جداد فالتتبع', action: 'خاصك تجاوب عند Shiplayer',
     road: 'خداه الليفرور', delivered: 'توصل', attempt_failed: 'ما توصلش فهاد المحاولة', returning: 'راجع ليك', lost: 'تلف', returned: 'رجع ليك'
   },
   en: {
     welcome: 'Notifications are on', welcomeBody: 'New orders and deliveries will reach you even when the app is closed.',
-    order: 'New order', photo: 'New WhatsApp photo', currency: 'MAD', comma: ', ', many: 'updates in Tracking', action: 'You need to reply on Shiplayer',
+    order: 'New order', photo: 'New WhatsApp photo', waMsg: 'New WhatsApp message', waMsgs: 'new WhatsApp messages', currency: 'MAD', comma: ', ', many: 'updates in Tracking', action: 'You need to reply on Shiplayer',
     road: 'Picked up by courier', delivered: 'Delivered', attempt_failed: 'Delivery attempt failed', returning: 'Coming back to you', lost: 'Lost', returned: 'Returned to you'
   }
 };
@@ -113,6 +113,56 @@ module.exports = function createPush({ dbGet, dbQuery, dbRun }) {
 
   const newPhoto = phone => send(t => ({ title: t.photo, body: phone ? `+${phone}` : '', tag: `wa-photo-${phone}`, view: 'messages' }));
 
+  const newMessage = ({ phone = '', text = '', id = '' } = {}) => {
+    const cleanPhone = String(phone || '').replace(/[^0-9]/g, '').slice(0, 20);
+    const preview = String(text || '').trim().slice(0, 160);
+    const body = [cleanPhone ? `+${cleanPhone}` : '', preview].filter(Boolean).join('\n');
+    return send(t => ({ title: t.waMsg, body, tag: id ? `wa-conv-${id}` : `wa-msg-${cleanPhone || 'new'}`, view: 'messages' }));
+  };
+
+  // Compare les conversations WhatsApp avec la dernière lecture pour notifier les nouveaux messages.
+  async function conversations(list, { silent = false } = {}) {
+    try {
+      const items = (list || []).filter(c => c && c.id).map(c => ({ c, count: Math.max(0, Number(c.messages) || 0) }));
+      const first = !(await setting('push_conversations_ready'));
+      if (first) {
+        if (items.length) {
+          await dbRun(`INSERT INTO push_conversations (id, messages) VALUES ${items.map(() => '(?, ?)').join(', ')} ON CONFLICT (id) DO NOTHING`,
+            items.flatMap(x => [x.c.id, x.count]));
+        }
+        await setting('push_conversations_ready', () => '1');
+        return 0;
+      }
+      const known = new Map((await dbQuery('SELECT id, messages FROM push_conversations')).map(r => [r.id, Number(r.messages) || 0]));
+      const news = [];
+      for (const { c, count } of items) {
+        if (known.has(c.id) && count <= known.get(c.id)) continue;
+        const rows = await dbQuery(`
+          INSERT INTO push_conversations (id, messages) VALUES (?, ?)
+          ON CONFLICT (id) DO UPDATE SET messages = excluded.messages WHERE push_conversations.messages < excluded.messages
+          RETURNING id
+        `, [c.id, count]);
+        if (rows.length) news.push(c);
+      }
+      if (silent || !news.length) return news.length;
+      if (news.length > 3) {
+        const who = news.slice(0, 4).map(c => {
+          const p = String(c.phone || '').replace(/[^0-9]/g, '');
+          return p ? `+${p}` : c.title || c.id;
+        }).join(', ');
+        await send(t => ({ title: `${news.length} ${t.waMsgs}`, body: who, tag: 'wa-convs', view: 'messages' }));
+      } else {
+        for (const c of news) {
+          await newMessage({ phone: c.phone, text: c.title, id: c.id });
+        }
+      }
+      return news.length;
+    } catch (error) {
+      console.error('Conversation notifications failed:', error.message);
+      return 0;
+    }
+  }
+
   // Compare avec ce qui a déjà été annoncé. L'écriture conditionnelle évite les doublons
   // quand deux instances voient le même changement.
   async function parcels(list) {
@@ -168,5 +218,5 @@ module.exports = function createPush({ dbGet, dbQuery, dbRun }) {
     ['shiplayer_hook_at', new Date().toISOString()]);
   const lastHeard = async () => (await setting('shiplayer_hook_at')) || '';
 
-  return { publicKey: async () => (await keys()).publicKey, subscribe, unsubscribe, welcome, newOrder, newPhoto, parcels, hookUrl, isHook, heard, lastHeard };
+  return { publicKey: async () => (await keys()).publicKey, subscribe, unsubscribe, welcome, newOrder, newPhoto, newMessage, conversations, parcels, hookUrl, isHook, heard, lastHeard };
 };

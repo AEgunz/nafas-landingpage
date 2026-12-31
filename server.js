@@ -358,6 +358,13 @@ async function initTables() {
       );
   `);
 
+  await dbExec(`
+      CREATE TABLE IF NOT EXISTS push_conversations (
+        id TEXT PRIMARY KEY,
+        messages INTEGER NOT NULL
+      );
+  `);
+
   // Customers already told about a stage of their parcel. id = "SHP...:road1"
   await dbExec(`
       CREATE TABLE IF NOT EXISTS client_messages (
@@ -864,13 +871,48 @@ async function elevenlabs(path) {
   return answer.json();
 }
 const CONVERSATIONS_DOWN = 'ما قدرناش نجيبو المحادثات. عاود من بعد.';
+async function listWaConversations() {
+  const { conversations } = await elevenlabs(`conversations?agent_id=${encodeURIComponent(WA_AGENT)}&page_size=30`);
+  return conversations.map(c => ({
+    id: c.conversation_id, at: c.start_time_unix_secs, seconds: c.call_duration_secs, status: c.status,
+    messages: c.message_count, phone: c.user_phone_number || '', title: c.call_summary_title || ''
+  }));
+}
+function checkWaKey(req) {
+  const hookKey = process.env.WA_PHOTOS_KEY;
+  const given = Buffer.from(String(req.headers['x-wa-key'] || req.query.key || '')), key = Buffer.from(String(hookKey || ''));
+  return Boolean(hookKey) && given.length === key.length && crypto.timingSafeEqual(given, key);
+}
+// Optional webhook for ElevenLabs to notify immediately when a customer sends a WhatsApp message (even when the admin app is closed)
+app.post('/api/hooks/wa-message', async (req, res) => {
+  if (!checkWaKey(req)) return res.status(404).json({ success: false });
+  const body = req.body || {}, data = body.data || body;
+  const wa = (data.metadata && data.metadata.whatsapp) || {};
+  const lastCustomer = Array.isArray(data.transcript) ? [...data.transcript].reverse().find(t => t && t.role !== 'agent' && t.message) : null;
+  const phone = body.phone || data.phone || data.user_phone_number || wa.customer_phone_number || wa.whatsapp_user_id || '';
+  const text = body.message || body.text || (lastCustomer && lastCustomer.message) || (data.analysis && data.analysis.call_summary_title) || '';
+  const id = body.conversation_id || data.conversation_id || '';
+  await Promise.race([push.newMessage({ phone, text, id }), new Promise(done => setTimeout(done, 3000))]);
+  res.json({ success: true });
+});
+// Optional check endpoint (can be pinged by a cron to push new WhatsApp messages even when the admin is closed)
+app.get('/api/hooks/wa-check', async (req, res) => {
+  if (!checkWaKey(req)) return res.status(404).json({ success: false });
+  try {
+    const conversations = await listWaConversations();
+    const notified = await Promise.race([push.conversations(conversations), new Promise(done => setTimeout(() => done(0), 3000))]);
+    res.json({ success: true, checked: conversations.length, notified });
+  } catch (error) {
+    console.error('Checking conversations failed:', error.message);
+    res.status(502).json({ success: false });
+  }
+});
 app.get('/api/admin/conversations', authenticateAdmin, async (req, res) => {
   try {
-    const { conversations } = await elevenlabs(`conversations?agent_id=${encodeURIComponent(WA_AGENT)}&page_size=30`);
-    res.json({ success: true, conversations: conversations.map(c => ({
-      id: c.conversation_id, at: c.start_time_unix_secs, seconds: c.call_duration_secs, status: c.status,
-      messages: c.message_count, phone: c.user_phone_number || '', title: c.call_summary_title || ''
-    })) });
+    const conversations = await listWaConversations();
+    const silent = req.query.quiet === '1';
+    await Promise.race([push.conversations(conversations, { silent }), new Promise(done => setTimeout(done, 2000))]);
+    res.json({ success: true, conversations });
   } catch (error) {
     console.error('Listing conversations failed:', error.message);
     res.status(502).json({ success: false, message: CONVERSATIONS_DOWN });
