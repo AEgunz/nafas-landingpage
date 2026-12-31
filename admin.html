@@ -345,6 +345,13 @@
     }
     @media (max-width: 400px) { .views button { font-size: 12px; } }
     @media (min-width: 720px) { #list, #t-list, #f-list, #m-list, #w-list, #w-sent { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); } .nums b { font-size: 34px; } dialog { padding: 28px; } }
+    .conv { margin: 8px 0; padding: 10px 14px; border: 1px solid #D5DEE7; border-radius: 14px; background: #fff; }
+    .conv summary { cursor: pointer; font-weight: 700; }
+    .conv summary small { display: block; font-weight: 400; opacity: .7; }
+    .conv-body { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow: auto; margin-top: 10px; }
+    .conv-msg { max-width: 85%; margin: 0; padding: 8px 12px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .conv-msg.customer { align-self: flex-start; background: #EEF2F6; }
+    .conv-msg.agent { align-self: flex-end; background: #DCF5E3; }
   </style>
 </head>
 <body>
@@ -462,6 +469,11 @@
         <h2 class="title">تصاور واتساب</h2>
         <p class="err" id="wa-err" role="alert"></p>
         <div id="wa-list"></div>
+      </div>
+      <div id="conv-box">
+        <h2 class="title">محادثات واتساب</h2>
+        <p class="err" id="conv-err" role="alert"></p>
+        <div id="conv-list"></div>
       </div>
       <h2 class="title">رسائل للكليان</h2>
       <p class="hint">هادو الكليان اللي تبدلات المرحلة ديال الطرد ديالهم فهاد 3 أيام وباقي ما علمتيهمش. كليكي، شوف الرسالة فواتساب وصيفطها.</p>
@@ -771,6 +783,12 @@
   var EN = {
     "تصويرة الكليان": "Customer's photo",
     "تصاور واتساب": "WhatsApp photos",
+    "محادثات واتساب": "WhatsApp conversations",
+    "📎 تصويرة": "📎 photo",
+    "خدامة دابا": "Live now",
+    "ميساج": "messages",
+    "ما كاينة حتى محادثة.": "No conversation yet.",
+    "ما قدرناش نجيبو المحادثات. عاود من بعد.": "Could not load the conversations. Try again later.",
     "مسح": "Delete",
     "واش متأكد بغيتي تمسح هاد التصويرة؟ ما يمكنش ترجعها.": "Delete this photo? This cannot be undone.",
     "التصويرة الأصلية": "Original photo",
@@ -1476,6 +1494,54 @@
     if (!b || !confirm(tr('واش متأكد بغيتي تمسح هاد التصويرة؟ ما يمكنش ترجعها.'))) return;
     try { await api('wa-photos/' + b.dataset.wa, 'DELETE'); await loadWaPhotos(); }
     catch (x) { $('wa-err').textContent = x.message; }
+  });
+
+  /* ---------- Conversations de l'agent WhatsApp ---------- */
+  // Relues toutes les 20 s tant que la page « الرسائل » est ouverte : un nouveau message apparaît tout seul.
+  var convOpen = {}, convTexts = {}, convList = [], convTimer;
+  function convDigits(v) { return String(v || '').replace(/[^0-9]/g, ''); }
+  function convBody(id) {
+    var list = convTexts[id];
+    if (!list) return '<p class="hint">…</p>';
+    return list.map(function (m) {
+      return '<p class="conv-msg ' + (m.from === 'agent' ? 'agent' : 'customer') + '" dir="auto">' + esc(m.text) + (m.files ? ' <b>' + tr('📎 تصويرة') + '</b>' : '') + '</p>';
+    }).join('');
+  }
+  function drawConversations() {
+    $('conv-list').innerHTML = convList.map(function (c) {
+      var live = c.status === 'in-progress' || c.status === 'initiated', phone = convDigits(c.phone);
+      return '<details class="conv" data-conv="' + esc(c.id) + '"' + (convOpen[c.id] ? ' open' : '') + '><summary>' +
+        (live ? '<span class="new-tag">' + tr('خدامة دابا') + '</span> ' : '') +
+        '<bdi dir="ltr">' + (phone ? '+' + phone : '') + '</bdi> <span>' + stamp(new Date(c.at * 1000).toISOString()) + '</span>' +
+        '<small>' + esc(c.messages) + ' ' + tr('ميساج') + (c.title ? ' · <bdi>' + esc(c.title) + '</bdi>' : '') + '</small></summary>' +
+        '<div class="conv-body">' + convBody(c.id) + '</div></details>';
+    }).join('') || '<p class="empty">' + tr('ما كاينة حتى محادثة.') + '</p>';
+  }
+  async function loadConversation(id) {
+    var data = await api('conversations/' + encodeURIComponent(id));
+    convTexts[id] = data.messages;
+  }
+  async function loadConversations() {
+    clearTimeout(convTimer);
+    if (!token || $('v-messages').hidden) return;
+    if (!document.hidden) {
+      try {
+        convList = (await api('conversations')).conversations;
+        await Promise.all(convList.filter(function (c) { return convOpen[c.id]; }).map(function (c) { return loadConversation(c.id); }));
+        $('conv-err').textContent = '';
+        drawConversations();
+      } catch (x) { $('conv-err').textContent = x.message; }
+    }
+    clearTimeout(convTimer);
+    convTimer = setTimeout(loadConversations, 20000);
+  }
+  $('conv-list').addEventListener('click', async function (e) {
+    var head = e.target.closest('summary'); if (!head) return;
+    var box = head.parentNode, id = box.dataset.conv;
+    convOpen[id] = !box.open; // the browser toggles after this click
+    if (!convOpen[id]) return;
+    try { await loadConversation(id); box.querySelector('.conv-body').innerHTML = convBody(id); }
+    catch (x) { $('conv-err').textContent = x.message; }
   });
 
   /* ---------- Messages ---------- */
@@ -2463,7 +2529,7 @@
   $('w-bell').addEventListener('click', function () { openPage('messages'); });
   function openPage(v) {
     if (v === 'messages') loadWaPhotos();
-    hot = {}; if (v === 'track') lookForNews(); showView(v); if (v !== 'orders') { renderTrack(); loadTrack(); }
+    hot = {}; if (v === 'track') lookForNews(); showView(v); if (v === 'messages') loadConversations(); if (v !== 'orders') { renderTrack(); loadTrack(); }
     if (v === 'money' || v === 'home') loadMoney();
     if (v === 'home') loadCosts();
     scrollTo(0, 0);

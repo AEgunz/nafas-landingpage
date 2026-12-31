@@ -854,6 +854,48 @@ app.post('/api/hooks/wa-photos', async (req, res) => {
   res.status(failed ? 502 : 200).json({ success: !failed, saved });
 });
 
+// The WhatsApp agent's conversations, read from ElevenLabs when the admin looks at them (nothing is copied here).
+const WA_AGENT = process.env.ELEVENLABS_AGENT_ID || 'agent_7301mb40ze4teseat6c29bmp15h9';
+async function elevenlabs(path) {
+  const apiKey = process.env.ELEVENLABS_API_KEY;
+  if (!apiKey) throw new Error('ELEVENLABS_API_KEY is missing');
+  const answer = await fetch(`https://api.elevenlabs.io/v1/convai/${path}`, { headers: { 'xi-api-key': apiKey }, signal: AbortSignal.timeout(8000) });
+  if (!answer.ok) throw new Error(`ElevenLabs returned ${answer.status}`);
+  return answer.json();
+}
+const CONVERSATIONS_DOWN = 'ما قدرناش نجيبو المحادثات. عاود من بعد.';
+app.get('/api/admin/conversations', authenticateAdmin, async (req, res) => {
+  try {
+    const { conversations } = await elevenlabs(`conversations?agent_id=${encodeURIComponent(WA_AGENT)}&page_size=30`);
+    res.json({ success: true, conversations: conversations.map(c => ({
+      id: c.conversation_id, at: c.start_time_unix_secs, seconds: c.call_duration_secs, status: c.status,
+      messages: c.message_count, phone: c.user_phone_number || '', title: c.call_summary_title || ''
+    })) });
+  } catch (error) {
+    console.error('Listing conversations failed:', error.message);
+    res.status(502).json({ success: false, message: CONVERSATIONS_DOWN });
+  }
+});
+app.get('/api/admin/conversations/:id', authenticateAdmin, async (req, res) => {
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(req.params.id)) return res.status(404).json({ success: false });
+  try {
+    const c = await elevenlabs(`conversations/${req.params.id}`);
+    const whatsapp = (c.metadata && c.metadata.whatsapp) || {};
+    res.json({
+      success: true,
+      phone: whatsapp.customer_phone_number || whatsapp.whatsapp_user_id || '',
+      messages: (c.transcript || []).map(t => ({
+        from: t.role === 'agent' ? 'agent' : 'customer',
+        text: t.message || '',
+        files: (t.file_inputs || (t.file_input ? [t.file_input] : [])).length
+      })).filter(m => m.text || m.files)
+    });
+  } catch (error) {
+    console.error('Reading a conversation failed:', error.message);
+    res.status(502).json({ success: false, message: CONVERSATIONS_DOWN });
+  }
+});
+
 app.get('/api/admin/wa-photos', authenticateAdmin, async (req, res) => {
   try {
     res.json({ success: true, photos: await dbQuery('SELECT id, phone, type, created_at FROM wa_photos ORDER BY id DESC LIMIT 60') });
